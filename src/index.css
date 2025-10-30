@@ -2,6 +2,116 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :root {
+    /* Brand colors */
+    --brand-50: 0 100% 97%;
+    --brand-100: 0 100% 94%;
+    --brand-400: 0 100% 71%;
+    --brand-600: 0 78% 60%;
+
+    /* Neutral/Ink colors */
+    --ink-900: 215 28% 17%;
+    --ink-600: 218 15% 25%;
+    --ink-400: 215 16% 47%;
+    --ink-200: 214 32% 91%;
+    
+    /* Surface */
+    --surface: 0 0% 100%;
+    --surface-alt: 220 13% 95%;
+
+    /* Feedback colors */
+    --success: 158 64% 52%;
+    --warning: 32 95% 51%;
+    --danger: 4 90% 58%;
+    --info: 217 89% 64%;
+
+    /* Semantic tokens mapped to brand */
+    --background: var(--surface);
+    --foreground: var(--ink-900);
+    
+    --primary: var(--brand-400);
+    --primary-foreground: var(--surface);
+    
+    --secondary: var(--brand-50);
+    --secondary-foreground: var(--ink-900);
+    
+    --muted: var(--surface-alt);
+    --muted-foreground: var(--ink-600);
+    
+    --accent: var(--brand-100);
+    --accent-foreground: var(--ink-900);
+    
+    --destructive: var(--danger);
+    --destructive-foreground: var(--surface);
+    
+    --border: var(--ink-200);
+    --input: var(--ink-200);
+    --ring: var(--brand-400);
+    
+    --card: var(--surface);
+    --card-foreground: var(--ink-900);
+    
+    --popover: var(--surface);
+    --popover-foreground: var(--ink-900);
+
+    --radius: 1rem;
+
+    /* Shadows */
+    --shadow-e1: 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-e2: 0 4px 12px rgba(0, 0, 0, 0.08);
+    --shadow-e3: 0 12px 28px rgba(0, 0, 0, 0.14);
+
+    /* Transitions */
+    --transition-smooth: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .dark {
+    --background: var(--ink-900);
+    --foreground: var(--surface);
+    --primary: var(--brand-400);
+    --primary-foreground: var(--surface);
+    --secondary: var(--ink-600);
+    --secondary-foreground: var(--surface);
+    --muted: var(--ink-600);
+    --muted-foreground: var(--ink-200);
+    --accent: var(--ink-600);
+    --accent-foreground: var(--surface);
+    --destructive: var(--danger);
+    --destructive-foreground: var(--surface);
+    --border: var(--ink-600);
+    --input: var(--ink-600);
+    --ring: var(--brand-400);
+    --card: var(--ink-900);
+    --card-foreground: var(--surface);
+    --popover: var(--ink-900);
+    --popover-foreground: var(--surface);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
 All colors MUST be HSL.
 */
