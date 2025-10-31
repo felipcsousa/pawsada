@@ -13,6 +13,10 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["Inter", "sans-serif"],
+        display: ["Fraunces", "serif"],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -90,6 +94,16 @@ export default {
         "2xl": ["1.5rem", { lineHeight: "2rem" }],
         "3xl": ["2rem", { lineHeight: "2.5rem" }],
         "4xl": ["2.5rem", { lineHeight: "3rem" }],
+        caption: ["0.75rem", { lineHeight: "1.125rem" }],
+        small: ["0.875rem", { lineHeight: "1.375rem" }],
+        body: ["1rem", { lineHeight: "1.5rem" }],
+        h3: ["1.25rem", { lineHeight: "1.75rem" }],
+        h2: ["1.5rem", { lineHeight: "2rem" }],
+        "h2-lg": ["1.75rem", { lineHeight: "2.25rem" }],
+        h1: ["2rem", { lineHeight: "2.5rem" }],
+        "h1-lg": ["2.5rem", { lineHeight: "3rem" }],
+        hero: ["2.5rem", { lineHeight: "3rem" }],
+        "hero-lg": ["3rem", { lineHeight: "3.3rem" }],
       },
       keyframes: {
         "accordion-down": {
