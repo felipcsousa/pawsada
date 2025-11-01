@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MaskedInput } from "@/components/ui/masked-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
@@ -111,12 +112,12 @@ export function Step1Identity() {
                 CEP <span className="text-destructive">*</span>
               </Label>
               <div className="relative">
-                <Input
+                <MaskedInput
                   id="cep"
+                  mask="cep"
                   {...register('address.cep')}
                   onBlur={handleCEPBlur}
                   placeholder="00000-000"
-                  maxLength={9}
                   className="h-12"
                 />
                 {loadingCEP && (
@@ -204,12 +205,12 @@ export function Step1Identity() {
               <Label htmlFor="state" className="text-sm font-medium text-ink-900">
                 UF <span className="text-destructive">*</span>
               </Label>
-              <Input
+              <MaskedInput
                 id="state"
+                mask="uf"
                 {...register('address.state')}
                 placeholder="SP"
-                maxLength={2}
-                className="h-12 uppercase"
+                className="h-12"
               />
               {errors.address?.state && (
                 <p className="text-sm text-destructive" role="alert">{errors.address.state.message}</p>
@@ -227,8 +228,9 @@ export function Step1Identity() {
               <Label htmlFor="whatsapp" className="text-sm font-medium text-ink-900">
                 WhatsApp <span className="text-destructive">*</span>
               </Label>
-              <Input
+              <MaskedInput
                 id="whatsapp"
+                mask="phone"
                 {...register('whatsapp')}
                 placeholder="(11) 99999-9999"
                 className="h-12"

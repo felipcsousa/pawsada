@@ -7,7 +7,8 @@ export const step1Schema = z.object({
   
   address: z.object({
     cep: z.string()
-      .regex(/^\d{5}-?\d{3}$/, "CEP inválido")
+      .min(1, "CEP obrigatório")
+      .regex(/^\d{5}-\d{3}$/, "CEP inválido")
       .transform(val => val.replace(/\D/g, '')),
     street: z.string().min(1, "Rua obrigatória"),
     number: z.string().min(1, "Número obrigatório"),
@@ -18,7 +19,8 @@ export const step1Schema = z.object({
   }),
   
   whatsapp: z.string()
-    .regex(/^\+?55\s?\(?\d{2}\)?\s?\d{4,5}-?\d{4}$/, "WhatsApp inválido")
+    .min(1, "WhatsApp obrigatório")
+    .regex(/^\(\d{2}\) \d{4,5}-\d{4}$/, "WhatsApp inválido")
     .transform(val => val.replace(/\D/g, '')),
   
   showWhatsappPublic: z.boolean().default(true),
