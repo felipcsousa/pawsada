@@ -1,0 +1,122 @@
+import { Building2, MapPin, Phone, Mail, Clock, PawPrint, Shield, FileText } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import type { Step1Data, Step2Data, Step3Data } from "@/lib/schemas/onboardingSchemas";
+
+interface OnboardingSummaryProps {
+  step1Data: Step1Data;
+  step2Data: Step2Data;
+  step3Data: Step3Data;
+}
+
+export function OnboardingSummary({ step1Data, step2Data, step3Data }: OnboardingSummaryProps) {
+  const dogSizeLabels = {
+    small: 'Pequeno',
+    medium: 'Médio',
+    large: 'Grande'
+  };
+
+  return (
+    <Card className="p-6 bg-brand-50 border-brand-200">
+      <h3 className="text-lg font-semibold text-ink-900 mb-4 flex items-center gap-2">
+        <FileText className="w-5 h-5 text-brand-400" />
+        Revise suas informações
+      </h3>
+      
+      <div className="space-y-4">
+        {/* Hotel Info */}
+        <div className="flex items-start gap-3">
+          <Building2 className="w-5 h-5 text-brand-400 mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="text-sm font-medium text-ink-900">{step1Data.hotelName}</p>
+          </div>
+        </div>
+
+        {/* Address */}
+        <div className="flex items-start gap-3">
+          <MapPin className="w-5 h-5 text-brand-400 mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="text-sm text-ink-700">
+              {step1Data.address.street}, {step1Data.address.number}
+              {step1Data.address.complement && ` - ${step1Data.address.complement}`}
+            </p>
+            <p className="text-sm text-ink-500">
+              {step1Data.address.neighborhood}, {step1Data.address.city} - {step1Data.address.state}
+            </p>
+          </div>
+        </div>
+
+        {/* Contact */}
+        <div className="flex items-start gap-3">
+          <Phone className="w-5 h-5 text-brand-400 mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="text-sm text-ink-700">
+              {step1Data.whatsapp.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3')}
+              {step1Data.showWhatsappPublic && (
+                <Badge variant="secondary" className="ml-2 text-xs">Público</Badge>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-start gap-3">
+          <Mail className="w-5 h-5 text-brand-400 mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="text-sm text-ink-700">{step1Data.email}</p>
+          </div>
+        </div>
+
+        {/* Hours */}
+        <div className="flex items-start gap-3">
+          <Clock className="w-5 h-5 text-brand-400 mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="text-sm text-ink-700">
+              Check-in: {step1Data.checkInTime} • Check-out: {step1Data.checkOutTime}
+            </p>
+          </div>
+        </div>
+
+        {/* Species */}
+        <div className="flex items-start gap-3">
+          <PawPrint className="w-5 h-5 text-brand-400 mt-0.5 flex-shrink-0" />
+          <div>
+            <div className="flex flex-wrap gap-2">
+              {step2Data.acceptsDogs && (
+                <Badge variant="outline" className="border-brand-400 text-brand-400">
+                  Cães: {step2Data.dogSizes?.map(size => dogSizeLabels[size]).join(', ')}
+                </Badge>
+              )}
+              {step2Data.acceptsCats && (
+                <Badge variant="outline" className="border-brand-400 text-brand-400">
+                  Gatos
+                </Badge>
+              )}
+            </div>
+            {step2Data.notes && (
+              <p className="text-sm text-ink-500 mt-2">{step2Data.notes}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Vaccination */}
+        <div className="flex items-start gap-3">
+          <Shield className="w-5 h-5 text-brand-400 mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="text-sm text-ink-700">
+              {step3Data.requiresVaccination 
+                ? 'Exige vacinação em dia' 
+                : 'Não exige comprovação de vacinação'}
+            </p>
+          </div>
+        </div>
+
+        {/* Description */}
+        {step3Data.description && (
+          <div className="pt-3 border-t border-brand-200">
+            <p className="text-sm text-ink-700 italic">"{step3Data.description}"</p>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}

@@ -46,11 +46,11 @@ export default function Signup() {
     
     toast({
       title: "Conta criada com sucesso! 🎉",
-      description: "Bem-vindo ao Furry Haven HQ. Redirecionando...",
+      description: "Bem-vindo ao Furry Haven HQ. Redirecionando para configuração...",
     });
     
     setTimeout(() => {
-      navigate("/");
+      navigate("/onboarding");
     }, 1000);
   };
 

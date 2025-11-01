@@ -1,0 +1,224 @@
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { SpeciesToggle3D } from "@/components/onboarding/SpeciesToggle3D";
+import { useOnboardingStore } from "@/hooks/useOnboardingStore";
+import { step2Schema, type Step2Data } from "@/lib/schemas/onboardingSchemas";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+export function Step2Species() {
+  const { step2Data, updateStep2Data, setCurrentStep, markStepComplete } = useOnboardingStore();
+  
+  const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue } = useForm<Step2Data>({
+    resolver: zodResolver(step2Schema),
+    defaultValues: step2Data || {
+      acceptsDogs: false,
+      acceptsCats: false,
+      dogSizes: [],
+      notes: ''
+    }
+  });
+
+  const acceptsDogs = watch('acceptsDogs');
+  const acceptsCats = watch('acceptsCats');
+  const dogSizes = watch('dogSizes') || [];
+
+  const onSubmit = (data: Step2Data) => {
+    updateStep2Data(data);
+    markStepComplete(2);
+    setCurrentStep(3);
+    toast.success('Passo 2 concluído!');
+  };
+
+  const handleBack = () => {
+    setCurrentStep(1);
+  };
+
+  const handleSkip = () => {
+    toast.info('Você pode configurar isso depois no painel.');
+  };
+
+  const toggleDogSize = (size: 'small' | 'medium' | 'large') => {
+    const currentSizes = dogSizes || [];
+    const newSizes = currentSizes.includes(size)
+      ? currentSizes.filter(s => s !== size)
+      : [...currentSizes, size];
+    setValue('dogSizes', newSizes);
+  };
+
+  return (
+    <div className="space-y-8">
+      <div className="text-center">
+        <h2 className="text-2xl md:text-3xl font-display font-bold text-ink-900 mb-2">
+          Quais pets seu hotel aceita?
+        </h2>
+        <p className="text-base text-ink-500 font-light">
+          Escolha as espécies e portes atendidos. Isso ajuda a filtrar pedidos e comunicar expectativas.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {/* Species Selection */}
+        <div className="space-y-4">
+          <Label className="text-sm font-medium text-ink-900">
+            Espécies aceitas <span className="text-destructive">*</span>
+          </Label>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <Controller
+              name="acceptsDogs"
+              control={control}
+              render={({ field }) => (
+                <SpeciesToggle3D
+                  type="dog"
+                  label="Cães"
+                  selected={field.value}
+                  onToggle={() => {
+                    field.onChange(!field.value);
+                    if (field.value) {
+                      setValue('dogSizes', []);
+                    }
+                  }}
+                />
+              )}
+            />
+
+            <Controller
+              name="acceptsCats"
+              control={control}
+              render={({ field }) => (
+                <SpeciesToggle3D
+                  type="cat"
+                  label="Gatos"
+                  selected={field.value}
+                  onToggle={() => field.onChange(!field.value)}
+                />
+              )}
+            />
+          </div>
+          
+          {errors.acceptsDogs && (
+            <p className="text-sm text-destructive" role="alert">{errors.acceptsDogs.message}</p>
+          )}
+        </div>
+
+        {/* Dog Sizes */}
+        {acceptsDogs && (
+          <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
+            <Label className="text-sm font-medium text-ink-900">
+              Portes de cães aceitos <span className="text-destructive">*</span>
+            </Label>
+            
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { value: 'small' as const, label: 'Pequeno', description: 'Até 10kg' },
+                { value: 'medium' as const, label: 'Médio', description: '10-25kg' },
+                { value: 'large' as const, label: 'Grande', description: 'Acima de 25kg' }
+              ].map((size) => (
+                <button
+                  key={size.value}
+                  type="button"
+                  onClick={() => toggleDogSize(size.value)}
+                  className={cn(
+                    "flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all",
+                    "hover:shadow-e2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2",
+                    dogSizes.includes(size.value)
+                      ? "border-brand-400 bg-brand-50"
+                      : "border-ink-200 bg-white hover:border-brand-200"
+                  )}
+                >
+                  <Checkbox
+                    checked={dogSizes.includes(size.value)}
+                    className="pointer-events-none"
+                  />
+                  <div className="text-center">
+                    <p className={cn(
+                      "text-sm font-medium",
+                      dogSizes.includes(size.value) ? "text-brand-400" : "text-ink-900"
+                    )}>
+                      {size.label}
+                    </p>
+                    <p className="text-xs text-ink-500">{size.description}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+            
+            {errors.dogSizes && (
+              <p className="text-sm text-destructive" role="alert">{errors.dogSizes.message}</p>
+            )}
+          </div>
+        )}
+
+        {/* Notes */}
+        <div className="space-y-2">
+          <Label htmlFor="notes" className="text-sm font-medium text-ink-900">
+            Observações rápidas (opcional)
+          </Label>
+          <Controller
+            name="notes"
+            control={control}
+            render={({ field }) => (
+              <Textarea
+                id="notes"
+                placeholder="Ex: Não aceitamos fêmeas no cio"
+                className="min-h-[100px] resize-none"
+                maxLength={240}
+                {...field}
+              />
+            )}
+          />
+          <div className="flex justify-between items-center">
+            <p className="text-xs text-ink-500">Máximo 240 caracteres</p>
+            <p className="text-xs text-ink-400">
+              {watch('notes')?.length || 0}/240
+            </p>
+          </div>
+          {errors.notes && (
+            <p className="text-sm text-destructive" role="alert">{errors.notes.message}</p>
+          )}
+        </div>
+
+        {/* Actions */}
+        <div className="flex flex-col sm:flex-row gap-3 pt-6">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleBack}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Voltar
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleSkip}
+            className="sm:ml-auto"
+          >
+            Pular por agora
+          </Button>
+          
+          <Button
+            type="submit"
+            disabled={isSubmitting || (!acceptsDogs && !acceptsCats)}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Salvando...
+              </>
+            ) : (
+              'Continuar'
+            )}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

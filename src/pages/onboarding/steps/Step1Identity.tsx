@@ -1,0 +1,337 @@
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { Loader2, MapPin } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { useOnboardingStore } from "@/hooks/useOnboardingStore";
+import { step1Schema, type Step1Data } from "@/lib/schemas/onboardingSchemas";
+import { fetchAddressByCEP } from "@/lib/utils/addressUtils";
+import { toast } from "sonner";
+
+export function Step1Identity() {
+  const { step1Data, updateStep1Data, setCurrentStep, markStepComplete } = useOnboardingStore();
+  const [loadingCEP, setLoadingCEP] = useState(false);
+  
+  const { register, handleSubmit, formState: { errors, isSubmitting }, setValue, watch } = useForm<Step1Data>({
+    resolver: zodResolver(step1Schema),
+    defaultValues: step1Data || {
+      hotelName: '',
+      address: {
+        cep: '',
+        street: '',
+        number: '',
+        complement: '',
+        neighborhood: '',
+        city: '',
+        state: ''
+      },
+      whatsapp: '',
+      showWhatsappPublic: true,
+      email: '',
+      checkInTime: '14:00',
+      checkOutTime: '12:00'
+    }
+  });
+
+  const showWhatsappPublic = watch('showWhatsappPublic');
+
+  const handleCEPBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
+    const cep = e.target.value.replace(/\D/g, '');
+    
+    if (cep.length === 8) {
+      setLoadingCEP(true);
+      try {
+        const addressData = await fetchAddressByCEP(cep);
+        setValue('address.street', addressData.street);
+        setValue('address.neighborhood', addressData.neighborhood);
+        setValue('address.city', addressData.city);
+        setValue('address.state', addressData.state);
+        toast.success('Endereço encontrado!');
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Erro ao buscar CEP');
+      } finally {
+        setLoadingCEP(false);
+      }
+    }
+  };
+
+  const onSubmit = (data: Step1Data) => {
+    updateStep1Data(data);
+    markStepComplete(1);
+    setCurrentStep(2);
+    toast.success('Passo 1 concluído!');
+  };
+
+  const handleSaveAndExit = () => {
+    toast.info('Progresso salvo! Você pode continuar depois.');
+    // Redirect to dashboard (to be implemented)
+  };
+
+  return (
+    <div className="space-y-8">
+      <div className="text-center">
+        <h2 className="text-2xl md:text-3xl font-display font-bold text-ink-900 mb-2">
+          Qual é a cara do seu hotel pet?
+        </h2>
+        <p className="text-base text-ink-500 font-light">
+          Preencha com seus dados principais para exibir na página pública e facilitar o contato.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {/* Hotel Name */}
+        <div className="space-y-2">
+          <Label htmlFor="hotelName" className="text-sm font-medium text-ink-900">
+            Nome do hotel <span className="text-destructive">*</span>
+          </Label>
+          <Input
+            id="hotelName"
+            {...register('hotelName')}
+            placeholder="Ex: Pet Paradise Hotel"
+            className="h-12"
+          />
+          {errors.hotelName && (
+            <p className="text-sm text-destructive" role="alert">{errors.hotelName.message}</p>
+          )}
+        </div>
+
+        {/* Address Section */}
+        <div className="pt-4 border-t border-ink-200">
+          <h3 className="text-lg font-semibold text-ink-900 mb-4 flex items-center gap-2">
+            <MapPin className="w-5 h-5 text-brand-400" />
+            Endereço
+          </h3>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="cep" className="text-sm font-medium text-ink-900">
+                CEP <span className="text-destructive">*</span>
+              </Label>
+              <div className="relative">
+                <Input
+                  id="cep"
+                  {...register('address.cep')}
+                  onBlur={handleCEPBlur}
+                  placeholder="00000-000"
+                  maxLength={9}
+                  className="h-12"
+                />
+                {loadingCEP && (
+                  <Loader2 className="absolute right-3 top-3 w-5 h-5 animate-spin text-brand-400" />
+                )}
+              </div>
+              {errors.address?.cep && (
+                <p className="text-sm text-destructive" role="alert">{errors.address.cep.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="number" className="text-sm font-medium text-ink-900">
+                Número <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="number"
+                {...register('address.number')}
+                placeholder="123"
+                className="h-12"
+              />
+              {errors.address?.number && (
+                <p className="text-sm text-destructive" role="alert">{errors.address.number.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor="street" className="text-sm font-medium text-ink-900">
+                Rua <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="street"
+                {...register('address.street')}
+                placeholder="Rua das Flores"
+                className="h-12"
+              />
+              {errors.address?.street && (
+                <p className="text-sm text-destructive" role="alert">{errors.address.street.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="complement" className="text-sm font-medium text-ink-900">
+                Complemento
+              </Label>
+              <Input
+                id="complement"
+                {...register('address.complement')}
+                placeholder="Apto 101"
+                className="h-12"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="neighborhood" className="text-sm font-medium text-ink-900">
+                Bairro <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="neighborhood"
+                {...register('address.neighborhood')}
+                placeholder="Centro"
+                className="h-12"
+              />
+              {errors.address?.neighborhood && (
+                <p className="text-sm text-destructive" role="alert">{errors.address.neighborhood.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="city" className="text-sm font-medium text-ink-900">
+                Cidade <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="city"
+                {...register('address.city')}
+                placeholder="São Paulo"
+                className="h-12"
+              />
+              {errors.address?.city && (
+                <p className="text-sm text-destructive" role="alert">{errors.address.city.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="state" className="text-sm font-medium text-ink-900">
+                UF <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="state"
+                {...register('address.state')}
+                placeholder="SP"
+                maxLength={2}
+                className="h-12 uppercase"
+              />
+              {errors.address?.state && (
+                <p className="text-sm text-destructive" role="alert">{errors.address.state.message}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Contact Section */}
+        <div className="pt-4 border-t border-ink-200">
+          <h3 className="text-lg font-semibold text-ink-900 mb-4">Contato</h3>
+          
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="whatsapp" className="text-sm font-medium text-ink-900">
+                WhatsApp <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="whatsapp"
+                {...register('whatsapp')}
+                placeholder="(11) 99999-9999"
+                className="h-12"
+              />
+              {errors.whatsapp && (
+                <p className="text-sm text-destructive" role="alert">{errors.whatsapp.message}</p>
+              )}
+              
+              <div className="flex items-center gap-3 pt-2">
+                <Switch
+                  id="showWhatsappPublic"
+                  checked={showWhatsappPublic}
+                  onCheckedChange={(checked) => setValue('showWhatsappPublic', checked)}
+                />
+                <Label htmlFor="showWhatsappPublic" className="text-sm text-ink-700 cursor-pointer">
+                  Exibir WhatsApp na página pública
+                </Label>
+              </div>
+              <p className="text-xs text-ink-500">Tutores poderão entrar em contato diretamente</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-sm font-medium text-ink-900">
+                E-mail de contato <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="email"
+                type="email"
+                {...register('email')}
+                placeholder="contato@seupethotel.com"
+                className="h-12"
+              />
+              {errors.email && (
+                <p className="text-sm text-destructive" role="alert">{errors.email.message}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Hours Section */}
+        <div className="pt-4 border-t border-ink-200">
+          <h3 className="text-lg font-semibold text-ink-900 mb-4">Horários padrão</h3>
+          
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="checkInTime" className="text-sm font-medium text-ink-900">
+                Check-in
+              </Label>
+              <Input
+                id="checkInTime"
+                type="time"
+                {...register('checkInTime')}
+                className="h-12"
+              />
+              {errors.checkInTime && (
+                <p className="text-sm text-destructive" role="alert">{errors.checkInTime.message}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="checkOutTime" className="text-sm font-medium text-ink-900">
+                Check-out
+              </Label>
+              <Input
+                id="checkOutTime"
+                type="time"
+                {...register('checkOutTime')}
+                className="h-12"
+              />
+              {errors.checkOutTime && (
+                <p className="text-sm text-destructive" role="alert">{errors.checkOutTime.message}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div className="flex flex-col sm:flex-row gap-3 pt-6">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleSaveAndExit}
+            className="sm:order-1"
+          >
+            Salvar e sair
+          </Button>
+          
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="sm:order-2 sm:ml-auto"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Salvando...
+              </>
+            ) : (
+              'Continuar'
+            )}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}
