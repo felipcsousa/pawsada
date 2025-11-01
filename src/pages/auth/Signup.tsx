@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { signUpWithEmail } from "@/lib/supabase/auth";
 
 const signupSchema = z.object({
@@ -30,6 +31,7 @@ export default function Signup() {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, loading } = useAuth();
   
   const { register, handleSubmit, formState: { errors }, watch, control } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
@@ -39,6 +41,13 @@ export default function Signup() {
   });
 
   const password = watch("password");
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (!loading && user) {
+      navigate("/app/today", { replace: true });
+    }
+  }, [user, loading, navigate]);
 
   const onSubmit = async (data: SignupFormData) => {
     setIsLoading(true);
@@ -71,6 +80,14 @@ export default function Signup() {
       setIsLoading(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+      </div>
+    );
+  }
 
   return (
     <AuthLayout

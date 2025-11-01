@@ -1,21 +1,55 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import MobileAppShell from "@/components/layouts/MobileAppShell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { LogOut, Shield, UserRound } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { signOut } from "@/lib/supabase/auth";
+import { useToast } from "@/hooks/use-toast";
 
-const ProfilePage = () => (
-  <MobileAppShell>
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6">
-      <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-lg font-semibold text-brand-600">
-          A
+const ProfilePage = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleLogout = async () => {
+    setIsLoading(true);
+    try {
+      await signOut();
+      toast({
+        title: "Logout realizado com sucesso",
+      });
+      navigate("/auth/login", { replace: true });
+    } catch (error) {
+      toast({
+        title: "Erro ao fazer logout",
+        description: error instanceof Error ? error.message : "Não foi possível sair. Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const userInitial = user?.user_metadata?.full_name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U";
+  const userName = user?.user_metadata?.full_name || "Usuário";
+  const userEmail = user?.email || "";
+
+  return (
+    <MobileAppShell>
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-lg font-semibold text-brand-600">
+            {userInitial}
+          </div>
+          <div>
+            <h1 className="text-2xl font-semibold text-ink-900">{userName}</h1>
+            <p className="text-sm text-ink-500">{userEmail}</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-semibold text-ink-900">Ana Souza</h1>
-          <p className="text-sm text-ink-500">Proprietária • Hotel Pet Encantos</p>
-        </div>
-      </div>
 
       <Card className="mt-6 space-y-4 rounded-[var(--radius-md)] border border-ink-200 bg-surface px-5 py-5 shadow-[var(--shadow-soft-sm)]">
         <div>
@@ -34,13 +68,19 @@ const ProfilePage = () => (
           <UserRound className="mr-2 h-4 w-4" aria-hidden="true" />
           Gerenciar equipe
         </Button>
-        <Button className="w-full rounded-full" variant="ghost">
+        <Button 
+          className="w-full rounded-full" 
+          variant="ghost"
+          onClick={handleLogout}
+          disabled={isLoading}
+        >
           <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
-          Sair
+          {isLoading ? "Saindo..." : "Sair"}
         </Button>
       </Card>
     </main>
   </MobileAppShell>
-);
+  );
+};
 
 export default ProfilePage;
