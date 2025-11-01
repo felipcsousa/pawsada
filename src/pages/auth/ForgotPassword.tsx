@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { resetPasswordForEmail } from "@/lib/supabase/auth";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("E-mail inválido")
@@ -29,27 +30,44 @@ export default function ForgotPassword() {
   const onSubmit = async (data: ForgotPasswordFormData) => {
     setIsLoading(true);
     
-    // Mock API call - simulating password reset request
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    console.log("Mock password reset for:", data.email);
-    
-    setSentEmail(data.email);
-    setEmailSent(true);
-    setIsLoading(false);
+    try {
+      await resetPasswordForEmail(data.email);
+      setSentEmail(data.email);
+      setEmailSent(true);
+      toast({
+        title: "E-mail enviado!",
+        description: "Verifique sua caixa de entrada para redefinir a senha."
+      });
+    } catch (error) {
+      console.error("Erro ao solicitar redefinição de senha no Supabase:", error);
+      toast({
+        title: "Não foi possível enviar o e-mail",
+        description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleResend = async () => {
     setIsLoading(true);
-    
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "E-mail reenviado!",
-      description: "Verifique sua caixa de entrada novamente.",
-    });
-    
-    setIsLoading(false);
+    try {
+      await resetPasswordForEmail(sentEmail);
+      toast({
+        title: "E-mail reenviado!",
+        description: "Verifique sua caixa de entrada novamente."
+      });
+    } catch (error) {
+      console.error("Erro ao reenviar e-mail de recuperação:", error);
+      toast({
+        title: "Não foi possível reenviar o e-mail",
+        description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

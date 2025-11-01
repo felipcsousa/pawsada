@@ -22,7 +22,7 @@ const MaskedInput = React.forwardRef<HTMLInputElement, MaskedInputProps>(
         maskChar={null}
         {...props}
       >
-        {(inputProps: any) => (
+        {(inputProps: React.InputHTMLAttributes<HTMLInputElement>) => (
           <input
             {...inputProps}
             ref={ref}

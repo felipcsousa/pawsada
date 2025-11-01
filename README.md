@@ -60,6 +60,19 @@ This project is built with:
 - shadcn-ui
 - Tailwind CSS
 
+## Supabase integration
+
+Este projeto está preparado para usar Supabase como backend de autenticação. Para habilitar:
+
+1. Crie um arquivo `.env` na raiz com base em `.env.example` e configure:
+   - `VITE_SUPABASE_URL` (URL do projeto Supabase)
+   - `VITE_SUPABASE_ANON_KEY` (chave pública `anon`)
+2. Execute `npm install` para instalar `@supabase/supabase-js`.
+3. No painel do Supabase, habilite o provedor Google (opcional) e adicione `http://localhost:5173/` e a URL pública do app como URLs de redirecionamento.
+4. Configure o e-mail de recuperação de senha no Supabase e defina `http://localhost:5173/auth/reset-password` (e a URL pública do app) como URL de redirecionamento.
+
+Após o login os usuários são redirecionados para `/` e o fluxo de redefinição de senha é realizado em `/auth/reset-password`.
+
 ## How can I deploy this project?
 
 Simply open [Lovable](https://lovable.dev/projects/475b27f2-d87e-4ad0-bbd0-e7fc20b4080d) and click on Share -> Publish.

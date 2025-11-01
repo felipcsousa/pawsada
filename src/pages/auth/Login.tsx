@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
+import { signInWithEmail } from "@/lib/supabase/auth";
+import { supabase } from "@/lib/supabase/client";
 
 const loginSchema = z.object({
   email: z.string().email("E-mail inválido"),
@@ -31,26 +33,55 @@ export default function Login() {
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true);
     
-    // Mock API call - simulating login
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    console.log("Mock login:", { email: data.email, rememberMe: data.rememberMe });
-    
-    toast({
-      title: "Login realizado com sucesso! 🎉",
-      description: "Redirecionando para o painel...",
-    });
-    
-    setTimeout(() => {
+    try {
+      await signInWithEmail({ email: data.email, password: data.password });
+
+      toast({
+        title: "Login realizado com sucesso! 🎉",
+        description: "Redirecionando para o painel..."
+      });
+
       navigate("/");
-    }, 1000);
+    } catch (error) {
+      console.error("Erro ao realizar login com Supabase:", error);
+      toast({
+        title: "Não foi possível entrar",
+        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleGoogleLogin = async () => {
-    toast({
-      title: "Em breve!",
-      description: "Login com Google será implementado em breve.",
-    });
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: typeof window !== "undefined" ? `${window.location.origin}/` : undefined
+        }
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      if (data?.url) {
+        window.location.href = data.url;
+      } else {
+        throw new Error("URL de redirecionamento não retornada pelo Supabase.");
+      }
+    } catch (error) {
+      console.error("Erro ao iniciar login com Google:", error);
+      toast({
+        title: "Não foi possível iniciar o login com Google",
+        description: error instanceof Error ? error.message : "Verifique as credenciais do provedor e tente novamente.",
+        variant: "destructive"
+      });
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -146,6 +177,7 @@ export default function Login() {
           variant="outline"
           size="lg"
           className="w-full"
+          disabled={isLoading}
           onClick={handleGoogleLogin}
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24">

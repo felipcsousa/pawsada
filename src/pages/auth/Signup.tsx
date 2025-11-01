@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { useToast } from "@/hooks/use-toast";
+import { signUpWithEmail } from "@/lib/supabase/auth";
 
 const signupSchema = z.object({
   name: z.string().min(3, "Nome deve ter ao menos 3 caracteres").max(100),
@@ -39,19 +40,33 @@ export default function Signup() {
   const onSubmit = async (data: SignupFormData) => {
     setIsLoading(true);
     
-    // Mock API call - simulating signup
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    console.log("Mock signup:", { name: data.name, email: data.email });
-    
-    toast({
-      title: "Conta criada com sucesso! 🎉",
-      description: "Bem-vindo ao Furry Haven HQ. Redirecionando para configuração...",
-    });
-    
-    setTimeout(() => {
-      navigate("/onboarding");
-    }, 1000);
+    try {
+      const { session, user } = await signUpWithEmail({
+        name: data.name,
+        email: data.email,
+        password: data.password
+      });
+
+      const requiresEmailConfirmation = !session && !user?.email_confirmed_at;
+
+      toast({
+        title: "Conta criada com sucesso! 🎉",
+        description: requiresEmailConfirmation
+          ? "Enviamos um e-mail de confirmação. Verifique sua caixa de entrada para concluir o cadastro."
+          : "Bem-vindo ao Furry Haven HQ. Redirecionando para configuração..."
+      });
+
+      navigate(requiresEmailConfirmation ? "/auth/login" : "/onboarding");
+    } catch (error) {
+      console.error("Erro ao criar conta no Supabase:", error);
+      toast({
+        title: "Não foi possível criar a conta",
+        description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
