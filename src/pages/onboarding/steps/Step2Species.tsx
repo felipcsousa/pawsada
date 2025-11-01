@@ -1,10 +1,9 @@
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { SpeciesToggle3D } from "@/components/onboarding/SpeciesToggle3D";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import { step2Schema, type Step2Data } from "@/lib/schemas/onboardingSchemas";
@@ -26,7 +25,6 @@ export function Step2Species() {
 
   const acceptsDogs = watch('acceptsDogs');
   const acceptsCats = watch('acceptsCats');
-  const dogSizes = watch('dogSizes') || [];
 
   const onSubmit = (data: Step2Data) => {
     updateStep2Data(data);
@@ -43,13 +41,6 @@ export function Step2Species() {
     toast.info('Você pode configurar isso depois no painel.');
   };
 
-  const toggleDogSize = (size: 'small' | 'medium' | 'large') => {
-    const currentSizes = dogSizes || [];
-    const newSizes = currentSizes.includes(size)
-      ? currentSizes.filter(s => s !== size)
-      : [...currentSizes, size];
-    setValue('dogSizes', newSizes);
-  };
 
   return (
     <div className="space-y-8">
@@ -114,40 +105,62 @@ export function Step2Species() {
               Portes de cães aceitos <span className="text-destructive">*</span>
             </Label>
             
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { value: 'small' as const, label: 'Pequeno', description: 'Até 10kg' },
-                { value: 'medium' as const, label: 'Médio', description: '10-25kg' },
-                { value: 'large' as const, label: 'Grande', description: 'Acima de 25kg' }
-              ].map((size) => (
-                <button
-                  key={size.value}
-                  type="button"
-                  onClick={() => toggleDogSize(size.value)}
-                  className={cn(
-                    "flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all",
-                    "hover:shadow-e2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2",
-                    dogSizes.includes(size.value)
-                      ? "border-brand-400 bg-brand-50"
-                      : "border-ink-200 bg-white hover:border-brand-200"
-                  )}
-                >
-                  <Checkbox
-                    checked={dogSizes.includes(size.value)}
-                    className="pointer-events-none"
-                  />
-                  <div className="text-center">
-                    <p className={cn(
-                      "text-sm font-medium",
-                      dogSizes.includes(size.value) ? "text-brand-400" : "text-ink-900"
-                    )}>
-                      {size.label}
-                    </p>
-                    <p className="text-xs text-ink-500">{size.description}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
+            <Controller
+              name="dogSizes"
+              control={control}
+              render={({ field }) => (
+                <div className="grid grid-cols-3 gap-3">
+                  {[
+                    { value: 'small' as const, label: 'Pequeno', description: 'Até 10kg' },
+                    { value: 'medium' as const, label: 'Médio', description: '10-25kg' },
+                    { value: 'large' as const, label: 'Grande', description: 'Acima de 25kg' }
+                  ].map((size) => {
+                    const isSelected = (field.value || []).includes(size.value);
+                    
+                    return (
+                      <button
+                        key={size.value}
+                        type="button"
+                        onClick={() => {
+                          const current = field.value || [];
+                          const newValue = current.includes(size.value)
+                            ? current.filter(s => s !== size.value)
+                            : [...current, size.value];
+                          field.onChange(newValue);
+                        }}
+                        className={cn(
+                          "flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all",
+                          "hover:shadow-e2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2",
+                          isSelected
+                            ? "border-brand-400 bg-brand-50"
+                            : "border-ink-200 bg-white hover:border-brand-200"
+                        )}
+                      >
+                        <div className={cn(
+                          "w-5 h-5 rounded border-2 flex items-center justify-center transition-colors",
+                          isSelected
+                            ? "bg-brand-400 border-brand-400"
+                            : "border-ink-300 bg-white"
+                        )}>
+                          {isSelected && (
+                            <Check className="w-3 h-3 text-white" strokeWidth={3} />
+                          )}
+                        </div>
+                        <div className="text-center">
+                          <p className={cn(
+                            "text-sm font-medium",
+                            isSelected ? "text-brand-400" : "text-ink-900"
+                          )}>
+                            {size.label}
+                          </p>
+                          <p className="text-xs text-ink-500">{size.description}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            />
             
             {errors.dogSizes && (
               <p className="text-sm text-destructive" role="alert">{errors.dogSizes.message}</p>

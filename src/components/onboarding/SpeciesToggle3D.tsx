@@ -14,8 +14,7 @@ export function SpeciesToggle3D({ type, selected, onToggle, label }: SpeciesTogg
   return (
     <button
       type="button"
-      role="checkbox"
-      aria-checked={selected}
+      aria-pressed={selected}
       aria-label={`${label} — ${selected ? 'selecionado' : 'não selecionado'}`}
       onClick={onToggle}
       className={cn(
