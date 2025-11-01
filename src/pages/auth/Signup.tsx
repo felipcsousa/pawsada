@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Heart, Loader2 } from "lucide-react";
@@ -31,8 +31,11 @@ export default function Signup() {
   const navigate = useNavigate();
   const { toast } = useToast();
   
-  const { register, handleSubmit, formState: { errors }, watch } = useForm<SignupFormData>({
-    resolver: zodResolver(signupSchema)
+  const { register, handleSubmit, formState: { errors }, watch, control } = useForm<SignupFormData>({
+    resolver: zodResolver(signupSchema),
+    defaultValues: {
+      acceptTerms: false
+    }
   });
 
   const password = watch("password");
@@ -143,10 +146,18 @@ export default function Signup() {
 
         {/* Terms checkbox */}
         <div className="flex items-start gap-3">
-          <Checkbox
-            id="acceptTerms"
-            {...register("acceptTerms")}
-            className={errors.acceptTerms ? "border-red-500" : ""}
+          <Controller
+            name="acceptTerms"
+            control={control}
+            defaultValue={false}
+            render={({ field }) => (
+              <Checkbox
+                id="acceptTerms"
+                checked={field.value}
+                onCheckedChange={field.onChange}
+                className={errors.acceptTerms ? "border-red-500" : ""}
+              />
+            )}
           />
           <div className="space-y-1 leading-none">
             <Label
