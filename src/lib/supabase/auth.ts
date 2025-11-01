@@ -1,5 +1,5 @@
 import type { AuthError } from "@supabase/supabase-js";
-import { supabase } from "./client";
+import { supabase } from "@/integrations/supabase/client";
 
 type SignUpParams = {
   email: string;
