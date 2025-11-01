@@ -18,9 +18,11 @@ import {
   Sparkles,
   Clock,
   Award,
-  ChevronDown
+  ChevronDown,
+  ArrowRight
 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import dashboardMockup from "@/assets/dashboard-mockup.png";
 import checkinMockup from "@/assets/checkin-mockup.png";
 
@@ -51,9 +53,13 @@ const Index = () => {
               <div className="flex flex-col sm:flex-row gap-4">
                 <Button 
                   size="lg" 
-                  className="rounded-full px-8 shadow-e2 hover:shadow-e3 focus-visible:outline-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="rounded-full px-8 shadow-e2 hover:shadow-e3 focus-visible:outline-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 gap-2 group"
+                  asChild
                 >
-                  Quero testar grátis
+                  <Link to="/auth/signup">
+                    Quero testar grátis
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </Link>
                 </Button>
                 <Button 
                   variant="outline" 
@@ -123,7 +129,7 @@ const Index = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-24 bg-surface">
+      <section id="features" className="py-24 bg-surface">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16 space-y-4">
             <p className="text-brand-600 font-medium tracking-wide uppercase text-sm">Veja sua operação com clareza</p>
@@ -422,7 +428,7 @@ const Index = () => {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-24 bg-white">
+      <section id="faq" className="py-24 bg-white">
         <div className="container mx-auto px-4">
           <div className="max-w-3xl mx-auto">
             <div className="text-center mb-12">
@@ -488,9 +494,13 @@ const Index = () => {
           <Button 
             size="lg" 
             variant="outline"
-            className="rounded-full px-10 py-6 bg-white text-brand-600 hover:bg-brand-50 border-0 shadow-e3 text-lg font-semibold focus-visible:outline-white focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="rounded-full px-10 py-6 bg-white text-brand-600 hover:bg-brand-50 border-0 shadow-e3 text-lg font-semibold focus-visible:outline-white focus-visible:outline-2 focus-visible:outline-offset-2 gap-2 group"
+            asChild
           >
-            Criar conta grátis
+            <Link to="/auth/signup">
+              Criar conta grátis
+              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+            </Link>
           </Button>
         </div>
         
@@ -506,42 +516,42 @@ const Index = () => {
             <div>
               <h3 className="font-bold text-white mb-4">Produto</h3>
               <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-white transition-colors font-light">Recursos</a></li>
-                <li><a href="#" className="hover:text-white transition-colors font-light">Preços</a></li>
-                <li><a href="#" className="hover:text-white transition-colors font-light">Demonstração</a></li>
+                <li><a href="#features" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">Recursos</a></li>
+                <li><a href="#" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">Preços</a></li>
+                <li><a href="#" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">Demonstração</a></li>
               </ul>
             </div>
             
             <div>
               <h3 className="font-bold text-white mb-4">Empresa</h3>
               <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-white transition-colors font-light">Sobre</a></li>
-                <li><a href="#" className="hover:text-white transition-colors font-light">Blog</a></li>
-                <li><a href="#" className="hover:text-white transition-colors font-light">Contato</a></li>
+                <li><a href="#" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">Sobre</a></li>
+                <li><a href="#" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">Blog</a></li>
+                <li><a href="#" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">Contato</a></li>
               </ul>
             </div>
             
             <div>
               <h3 className="font-bold text-white mb-4">Suporte</h3>
               <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-white transition-colors font-light">Central de ajuda</a></li>
-                <li><a href="#" className="hover:text-white transition-colors font-light">FAQ</a></li>
-                <li><a href="#" className="hover:text-white transition-colors font-light">WhatsApp</a></li>
+                <li><a href="#" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">Central de ajuda</a></li>
+                <li><a href="#faq" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">FAQ</a></li>
+                <li><a href="#" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded" aria-label="Fale conosco no WhatsApp">WhatsApp</a></li>
               </ul>
             </div>
             
             <div>
               <h3 className="font-bold text-white mb-4">Legal</h3>
               <ul className="space-y-2 text-sm">
-                <li><a href="#" className="hover:text-white transition-colors font-light">Privacidade</a></li>
-                <li><a href="#" className="hover:text-white transition-colors font-light">Termos de Uso</a></li>
-                <li><a href="#" className="hover:text-white transition-colors font-light">LGPD</a></li>
+                <li><a href="/privacy" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">Privacidade</a></li>
+                <li><a href="/terms" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">Termos de Uso</a></li>
+                <li><a href="#" className="hover:text-white transition-colors font-light focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2 rounded">LGPD</a></li>
               </ul>
             </div>
           </div>
           
           <div className="pt-8 border-t border-ink-700 text-center text-sm text-ink-400">
-            <p className="font-light">&copy; 2024 Furry Haven HQ. Todos os direitos reservados.</p>
+            <p className="font-light">&copy; {new Date().getFullYear()} Furry Haven HQ. Todos os direitos reservados.</p>
           </div>
         </div>
       </footer>

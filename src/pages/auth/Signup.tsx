@@ -1,0 +1,186 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Heart, Loader2 } from "lucide-react";
+import { AuthLayout } from "@/components/layouts/AuthLayout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { PasswordStrength } from "@/components/ui/password-strength";
+import { useToast } from "@/hooks/use-toast";
+
+const signupSchema = z.object({
+  name: z.string().min(3, "Nome deve ter ao menos 3 caracteres").max(100),
+  email: z.string().email("E-mail inválido").max(255),
+  password: z.string().min(8, "Senha deve ter no mínimo 8 caracteres"),
+  confirmPassword: z.string(),
+  acceptTerms: z.boolean().refine(val => val === true, "Você precisa aceitar os termos")
+}).refine(data => data.password === data.confirmPassword, {
+  message: "As senhas não coincidem",
+  path: ["confirmPassword"]
+});
+
+type SignupFormData = z.infer<typeof signupSchema>;
+
+export default function Signup() {
+  const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  
+  const { register, handleSubmit, formState: { errors }, watch } = useForm<SignupFormData>({
+    resolver: zodResolver(signupSchema)
+  });
+
+  const password = watch("password");
+
+  const onSubmit = async (data: SignupFormData) => {
+    setIsLoading(true);
+    
+    // Mock API call - simulating signup
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    console.log("Mock signup:", { name: data.name, email: data.email });
+    
+    toast({
+      title: "Conta criada com sucesso! 🎉",
+      description: "Bem-vindo ao Furry Haven HQ. Redirecionando...",
+    });
+    
+    setTimeout(() => {
+      navigate("/");
+    }, 1000);
+  };
+
+  return (
+    <AuthLayout
+      title="Criar conta grátis"
+      subtitle="Comece a transformar a gestão do seu hotel pet hoje mesmo"
+      heroContent={{
+        title: "Bem-vindo ao Furry Haven HQ",
+        description: "Gerencie seu hotel pet com simplicidade e encante seus clientes com uma experiência profissional",
+        image: <Heart className="w-24 h-24 text-white" strokeWidth={1.5} />
+      }}
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        {/* Name field */}
+        <div className="space-y-2">
+          <Label htmlFor="name">Nome completo</Label>
+          <Input
+            id="name"
+            type="text"
+            placeholder="Seu nome"
+            className={errors.name ? "border-red-500 focus-visible:ring-red-500" : ""}
+            {...register("name")}
+          />
+          {errors.name && (
+            <p className="text-sm text-red-500" role="alert">{errors.name.message}</p>
+          )}
+        </div>
+
+        {/* Email field */}
+        <div className="space-y-2">
+          <Label htmlFor="email">E-mail</Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="seu@email.com"
+            className={errors.email ? "border-red-500 focus-visible:ring-red-500" : ""}
+            {...register("email")}
+          />
+          {errors.email && (
+            <p className="text-sm text-red-500" role="alert">{errors.email.message}</p>
+          )}
+        </div>
+
+        {/* Password field */}
+        <div className="space-y-2">
+          <Label htmlFor="password">Senha</Label>
+          <Input
+            id="password"
+            type="password"
+            placeholder="••••••••"
+            className={errors.password ? "border-red-500 focus-visible:ring-red-500" : ""}
+            {...register("password")}
+          />
+          <PasswordStrength password={password || ""} />
+          {errors.password && (
+            <p className="text-sm text-red-500" role="alert">{errors.password.message}</p>
+          )}
+        </div>
+
+        {/* Confirm password field */}
+        <div className="space-y-2">
+          <Label htmlFor="confirmPassword">Confirmar senha</Label>
+          <Input
+            id="confirmPassword"
+            type="password"
+            placeholder="••••••••"
+            className={errors.confirmPassword ? "border-red-500 focus-visible:ring-red-500" : ""}
+            {...register("confirmPassword")}
+          />
+          {errors.confirmPassword && (
+            <p className="text-sm text-red-500" role="alert">{errors.confirmPassword.message}</p>
+          )}
+        </div>
+
+        {/* Terms checkbox */}
+        <div className="flex items-start gap-3">
+          <Checkbox
+            id="acceptTerms"
+            {...register("acceptTerms")}
+            className={errors.acceptTerms ? "border-red-500" : ""}
+          />
+          <div className="space-y-1 leading-none">
+            <Label
+              htmlFor="acceptTerms"
+              className="text-sm font-normal text-ink-300 cursor-pointer"
+            >
+              Li e aceito os{" "}
+              <Link to="/terms" className="text-brand-400 hover:text-brand-600 underline-offset-4 hover:underline">
+                Termos de Uso
+              </Link>{" "}
+              e{" "}
+              <Link to="/privacy" className="text-brand-400 hover:text-brand-600 underline-offset-4 hover:underline">
+                Política de Privacidade
+              </Link>
+            </Label>
+            {errors.acceptTerms && (
+              <p className="text-sm text-red-500" role="alert">{errors.acceptTerms.message}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Submit button */}
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Criando conta...
+            </>
+          ) : (
+            "Criar conta grátis"
+          )}
+        </Button>
+
+        {/* Sign in link */}
+        <p className="text-center text-sm text-ink-300">
+          Já tem conta?{" "}
+          <Link
+            to="/auth/login"
+            className="text-brand-400 hover:text-brand-600 underline-offset-4 hover:underline font-medium focus-visible:outline-2 focus-visible:outline-brand-400 focus-visible:outline-offset-2 rounded"
+          >
+            Faça login
+          </Link>
+        </p>
+      </form>
+    </AuthLayout>
+  );
+}
