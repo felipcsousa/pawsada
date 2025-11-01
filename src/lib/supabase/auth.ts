@@ -51,6 +51,20 @@ export const signInWithEmail = async ({ email, password }: SignInParams) => {
     throw new Error(translateAuthError(error));
   }
 
+  if (!data.session) {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+
+    if (sessionError) {
+      throw new Error(translateAuthError(sessionError));
+    }
+
+    if (!sessionData.session) {
+      throw new Error("Não foi possível validar a sessão. Verifique as credenciais ou confirme seu e-mail.");
+    }
+
+    return sessionData;
+  }
+
   return data;
 };
 

@@ -64,6 +64,14 @@
 
     /* Transitions */
     --transition-smooth: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    /* Additional tokens referenced by mobile dashboard */
+    --radius-md: 0.75rem;
+    --shadow-soft-sm: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --icon-size-sm: 1.25rem;
+    --spacing-8: 2rem;
+    --text-md: 1rem;
+    --font-medium: 500;
   }
 
   .dark {

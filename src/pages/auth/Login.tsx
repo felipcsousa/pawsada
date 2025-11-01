@@ -41,7 +41,7 @@ export default function Login() {
         description: "Redirecionando para o painel..."
       });
 
-      navigate("/");
+      navigate("/app/today");
     } catch (error) {
       console.error("Erro ao realizar login com Supabase:", error);
       toast({
@@ -60,7 +60,7 @@ export default function Login() {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: typeof window !== "undefined" ? `${window.location.origin}/` : undefined
+          redirectTo: typeof window !== "undefined" ? `${window.location.origin}/app/today` : undefined
         }
       });
 
