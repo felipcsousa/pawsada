@@ -392,6 +392,8 @@ const SidebarMenuButton = React.forwardRef<
   React.ComponentProps<"button"> & {
     asChild?: boolean;
     isActive?: boolean;
+    variant?: "default" | "outline";
+    size?: "default" | "sm" | "lg";
     tooltip?: string | React.ComponentProps<typeof TooltipContent>;
   }
 >(({ asChild = false, isActive = false, variant = "default", size = "default", tooltip, className, ...props }, ref) => {
