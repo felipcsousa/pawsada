@@ -1,4 +1,4 @@
-import { MobileAppShell } from "@/components/layouts/MobileAppShell";
+import AppShell from "@/components/layouts/AppShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -610,9 +610,9 @@ const TodayDashboard = () => {
   };
 
   return (
-    <MobileAppShell>
+    <AppShell>
       <main
-        className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-10 pt-6"
+        className="mx-auto flex w-full max-w-3xl lg:max-w-6xl flex-1 flex-col px-4 lg:px-8 pb-10 pt-6 lg:py-8"
         style={{ gap: "var(--spacing-8)" }}
       >
         <section className="space-y-4">
@@ -634,7 +634,7 @@ const TodayDashboard = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3 lg:grid lg:grid-cols-4 lg:flex-nowrap">
             {kpis.map(({ id, count }) => {
               const isActive = activeFilter === id;
               return (
@@ -979,7 +979,7 @@ const TodayDashboard = () => {
           onPerformAction={handleSheetAction}
         />
       </main>
-    </MobileAppShell>
+    </AppShell>
   );
 };
 

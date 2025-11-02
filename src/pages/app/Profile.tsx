@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import MobileAppShell from "@/components/layouts/MobileAppShell";
+import AppShell from "@/components/layouts/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -39,8 +39,8 @@ const ProfilePage = () => {
   const userEmail = user?.email || "";
 
   return (
-    <MobileAppShell>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6">
+    <AppShell>
+      <main className="mx-auto flex w-full max-w-3xl lg:max-w-6xl flex-1 flex-col px-4 lg:px-8 py-6 lg:py-8">
         <div className="flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-lg font-semibold text-brand-600">
             {userInitial}
@@ -78,8 +78,8 @@ const ProfilePage = () => {
           {isLoading ? "Saindo..." : "Sair"}
         </Button>
       </Card>
-    </main>
-  </MobileAppShell>
+      </main>
+    </AppShell>
   );
 };
 
