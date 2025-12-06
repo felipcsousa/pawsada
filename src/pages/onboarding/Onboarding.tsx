@@ -3,9 +3,11 @@ import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import { Step1Identity } from "./steps/Step1Identity";
 import { Step2Species } from "./steps/Step2Species";
 import { Step3Requirements } from "./steps/Step3Requirements";
+import { useOnboardingAutosave } from "@/hooks/useOnboardingAutosave";
 
 export default function Onboarding() {
   const { currentStep, completedSteps } = useOnboardingStore();
+  useOnboardingAutosave();
   
   return (
     <div className="min-h-screen bg-gradient-to-br from-brand-50 via-surface to-brand-50/30 py-8 md:py-12">

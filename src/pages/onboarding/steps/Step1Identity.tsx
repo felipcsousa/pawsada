@@ -18,26 +18,37 @@ export function Step1Identity() {
   
   const { register, handleSubmit, formState: { errors, isSubmitting }, setValue, watch } = useForm<Step1Data>({
     resolver: zodResolver(step1Schema),
-    defaultValues: step1Data || {
-      hotelName: '',
-      address: {
-        cep: '',
-        street: '',
-        number: '',
-        complement: '',
-        neighborhood: '',
-        city: '',
-        state: ''
-      },
-      whatsapp: '',
-      showWhatsappPublic: true,
-      email: '',
-      checkInTime: '14:00',
-      checkOutTime: '12:00'
-    }
+    defaultValues: step1Data
+      ? {
+          ...step1Data,
+          showWhatsappPublic: step1Data.showWhatsappPublic ?? true,
+          showEmailPublic: step1Data.showEmailPublic ?? true,
+          showHoursPublic: step1Data.showHoursPublic ?? true
+        }
+      : {
+          hotelName: '',
+          address: {
+            cep: '',
+            street: '',
+            number: '',
+            complement: '',
+            neighborhood: '',
+            city: '',
+            state: ''
+          },
+          whatsapp: '',
+          showWhatsappPublic: true,
+          showEmailPublic: true,
+          showHoursPublic: true,
+          email: '',
+          checkInTime: '14:00',
+          checkOutTime: '12:00'
+        }
   });
 
   const showWhatsappPublic = watch('showWhatsappPublic');
+  const showEmailPublic = watch('showEmailPublic');
+  const showHoursPublic = watch('showHoursPublic');
 
   const handleCEPBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
     const cep = e.target.value.replace(/\D/g, '');
@@ -266,6 +277,16 @@ export function Step1Identity() {
               {errors.email && (
                 <p className="text-sm text-destructive" role="alert">{errors.email.message}</p>
               )}
+              <div className="flex items-center gap-3 pt-2">
+                <Switch
+                  id="showEmailPublic"
+                  checked={showEmailPublic}
+                  onCheckedChange={(checked) => setValue('showEmailPublic', checked)}
+                />
+                <Label htmlFor="showEmailPublic" className="text-sm text-ink-700 cursor-pointer">
+                  Exibir e-mail na página pública
+                </Label>
+              </div>
             </div>
           </div>
         </div>
@@ -304,6 +325,16 @@ export function Step1Identity() {
                 <p className="text-sm text-destructive" role="alert">{errors.checkOutTime.message}</p>
               )}
             </div>
+          </div>
+          <div className="flex items-center gap-3 pt-3">
+            <Switch
+              id="showHoursPublic"
+              checked={showHoursPublic}
+              onCheckedChange={(checked) => setValue('showHoursPublic', checked)}
+            />
+            <Label htmlFor="showHoursPublic" className="text-sm text-ink-700 cursor-pointer">
+              Exibir horários na página pública
+            </Label>
           </div>
         </div>
 

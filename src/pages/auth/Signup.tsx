@@ -13,6 +13,7 @@ import { PasswordStrength } from "@/components/ui/password-strength";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { signUpWithEmail } from "@/lib/supabase/auth";
+import { navigateToApp } from "@/lib/appDomain";
 
 const signupSchema = z.object({
   name: z.string().min(3, "Nome deve ter ao menos 3 caracteres").max(100),
@@ -32,7 +33,7 @@ export default function Signup() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, loading } = useAuth();
-  
+
   const { register, handleSubmit, formState: { errors }, watch, control } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
@@ -45,13 +46,13 @@ export default function Signup() {
   // Redirect if already logged in
   useEffect(() => {
     if (!loading && user) {
-      navigate("/app/today", { replace: true });
+      navigateToApp("/today", { replace: true, navigate });
     }
   }, [user, loading, navigate]);
 
   const onSubmit = async (data: SignupFormData) => {
     setIsLoading(true);
-    
+
     try {
       const { session, user } = await signUpWithEmail({
         name: data.name,
@@ -68,7 +69,11 @@ export default function Signup() {
           : "Bem-vindo ao Furry Haven HQ. Redirecionando para configuração..."
       });
 
-      navigate(requiresEmailConfirmation ? "/auth/login" : "/onboarding");
+      if (requiresEmailConfirmation) {
+        navigateToApp("/auth/login", { navigate, replace: true });
+      } else {
+        navigateToApp("/onboarding", { navigate, replace: true });
+      }
     } catch (error) {
       console.error("Erro ao criar conta no Supabase:", error);
       toast({
@@ -99,7 +104,7 @@ export default function Signup() {
         image: <Heart className="w-24 h-24 text-white" strokeWidth={1.5} />
       }}
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
         {/* Name field */}
         <div className="space-y-2">
           <Label htmlFor="name">Nome completo</Label>

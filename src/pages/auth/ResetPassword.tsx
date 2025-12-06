@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { navigateToApp } from "@/lib/appDomain";
 
 const resetPasswordSchema = z
   .object({
@@ -82,7 +83,7 @@ const ResetPassword = () => {
         description: "Você já pode entrar com sua nova senha."
       });
 
-      navigate("/auth/login");
+      navigateToApp("/auth/login", { navigate, replace: true });
     } catch (error) {
       console.error("Erro ao atualizar senha:", error);
       toast({

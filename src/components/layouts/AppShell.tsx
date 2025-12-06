@@ -17,23 +17,28 @@ type AppShellProps = {
 const NAV_ITEMS = [
   {
     label: "Hoje",
-    to: "/app/today",
+    to: "/today",
     icon: LayoutDashboard,
   },
   {
     label: "Calendário",
-    to: "/app/calendar",
+    to: "/calendar",
     icon: CalendarDays,
   },
   {
     label: "Inbox",
-    to: "/app/inbox",
+    to: "/inbox",
     icon: Inbox,
     hasBadge: true,
   },
   {
+    label: "Página pública",
+    to: "/public-page",
+    icon: LayoutDashboard,
+  },
+  {
     label: "Perfil",
-    to: "/app/profile",
+    to: "/profile",
     icon: UserRound,
   },
 ];

@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import AppDomainGuard from "@/components/auth/AppDomainGuard";
+import { APP_HOME_PATH } from "@/lib/appDomain";
 import Index from "./pages/Index";
 import Signup from "./pages/auth/Signup";
 import Login from "./pages/auth/Login";
@@ -17,6 +19,7 @@ import CalendarPage from "./pages/app/Calendar";
 import InboxPage from "./pages/app/Inbox";
 import ProfilePage from "./pages/app/Profile";
 import PublicHotelPage from "./pages/hotel/PublicHotelPage";
+import PublicPageManager from "./pages/app/PublicPageManager";
 
 const queryClient = new QueryClient();
 
@@ -27,22 +30,25 @@ const App = () => (
       <Sonner />
       <AuthProvider>
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth/signup" element={<Signup />} />
-            <Route path="/auth/login" element={<Login />} />
-            <Route path="/auth/forgot-password" element={<ForgotPassword />} />
-            <Route path="/auth/reset-password" element={<ResetPassword />} />
-            <Route path="/onboarding" element={<Onboarding />} />
-            <Route path="/hotel/:slug" element={<PublicHotelPage />} />
-            <Route path="/app/today" element={<ProtectedRoute><TodayDashboard /></ProtectedRoute>} />
-            <Route path="/app/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
-            <Route path="/app/inbox" element={<ProtectedRoute><InboxPage /></ProtectedRoute>} />
-            <Route path="/app/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-            <Route path="/app" element={<Navigate to="/app/today" replace />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <AppDomainGuard>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/auth/signup" element={<Signup />} />
+              <Route path="/auth/login" element={<Login />} />
+              <Route path="/auth/forgot-password" element={<ForgotPassword />} />
+              <Route path="/auth/reset-password" element={<ResetPassword />} />
+              <Route path="/onboarding" element={<Onboarding />} />
+              <Route path="/hotel/:slug" element={<PublicHotelPage />} />
+              <Route path="/today" element={<ProtectedRoute><TodayDashboard /></ProtectedRoute>} />
+              <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
+              <Route path="/inbox" element={<ProtectedRoute><InboxPage /></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+              <Route path="/public-page" element={<ProtectedRoute><PublicPageManager /></ProtectedRoute>} />
+              <Route path="/app/*" element={<Navigate to={APP_HOME_PATH} replace />} />
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AppDomainGuard>
         </BrowserRouter>
       </AuthProvider>
     </TooltipProvider>

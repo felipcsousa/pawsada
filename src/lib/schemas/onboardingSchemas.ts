@@ -24,6 +24,8 @@ export const step1Schema = z.object({
     .transform(val => val.replace(/\D/g, '')),
   
   showWhatsappPublic: z.boolean().default(true),
+  showEmailPublic: z.boolean().default(true),
+  showHoursPublic: z.boolean().default(true),
   
   email: z.string()
     .email("E-mail inválido")
@@ -66,6 +68,7 @@ export const step3Schema = z.object({
   description: z.string()
     .min(40, "Descrição muito curta (mínimo 40 caracteres)")
     .max(240, "Máximo 240 caracteres"),
+  showDescriptionPublic: z.boolean().default(true),
   
   coverImage: z.instanceof(File).optional()
     .refine((file) => {
@@ -75,7 +78,8 @@ export const step3Schema = z.object({
     .refine((file) => {
       if (!file) return true;
       return ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
-    }, "Formato inválido (use JPG, PNG ou WebP)")
+    }, "Formato inválido (use JPG, PNG ou WebP)"),
+  coverImageUrl: z.string().url().optional().nullable()
 });
 
 export type Step1Data = z.infer<typeof step1Schema>;

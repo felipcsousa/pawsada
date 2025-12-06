@@ -1,6 +1,7 @@
+
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Calendar, Loader2 } from "lucide-react";
@@ -12,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { signInWithEmail } from "@/lib/supabase/auth";
+import { navigateToApp } from "@/lib/appDomain";
 
 const loginSchema = z.object({
   email: z.string().email("E-mail inválido"),
@@ -26,21 +28,26 @@ export default function Login() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, loading } = useAuth();
-  
-  const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema)
+
+  const { register, handleSubmit, control, formState: { errors } } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+      rememberMe: false
+    }
   });
 
   // Redirect if already logged in
   useEffect(() => {
     if (!loading && user) {
-      navigate("/app/today", { replace: true });
+      navigateToApp("/today", { replace: true, navigate });
     }
   }, [user, loading, navigate]);
 
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true);
-    
+
     try {
       const result = await signInWithEmail({ email: data.email, password: data.password });
 
@@ -49,7 +56,7 @@ export default function Login() {
           title: "Login realizado com sucesso! 🎉",
           description: "Redirecionando para o painel..."
         });
-        navigate("/app/today", { replace: true });
+        navigateToApp("/today", { replace: true, navigate });
       } else {
         throw new Error("Sessão não foi estabelecida. Tente novamente.");
       }
@@ -83,7 +90,11 @@ export default function Login() {
         image: <Calendar className="w-24 h-24 text-white" strokeWidth={1.5} />
       }}
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="space-y-5"
+        noValidate
+      >
         {/* Email field */}
         <div className="space-y-2">
           <Label htmlFor="email">E-mail</Label>
@@ -124,7 +135,17 @@ export default function Login() {
 
         {/* Remember me checkbox */}
         <div className="flex items-center gap-2">
-          <Checkbox id="rememberMe" {...register("rememberMe")} />
+          <Controller
+            control={control}
+            name="rememberMe"
+            render={({ field }) => (
+              <Checkbox
+                id="rememberMe"
+                checked={field.value}
+                onCheckedChange={field.onChange}
+              />
+            )}
+          />
           <Label
             htmlFor="rememberMe"
             className="text-sm font-normal text-ink-300 cursor-pointer"

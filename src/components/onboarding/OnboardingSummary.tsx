@@ -52,9 +52,9 @@ export function OnboardingSummary({ step1Data, step2Data, step3Data }: Onboardin
           <div>
             <p className="text-sm text-ink-700">
               {step1Data.whatsapp.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3')}
-              {step1Data.showWhatsappPublic && (
-                <Badge variant="secondary" className="ml-2 text-xs">Público</Badge>
-              )}
+              <Badge variant="secondary" className="ml-2 text-xs">
+                {step1Data.showWhatsappPublic ? "Visível" : "Oculto"}
+              </Badge>
             </p>
           </div>
         </div>
@@ -62,7 +62,12 @@ export function OnboardingSummary({ step1Data, step2Data, step3Data }: Onboardin
         <div className="flex items-start gap-3">
           <Mail className="w-5 h-5 text-brand-400 mt-0.5 flex-shrink-0" />
           <div>
-            <p className="text-sm text-ink-700">{step1Data.email}</p>
+            <p className="text-sm text-ink-700">
+              {step1Data.email}
+              <Badge variant="secondary" className="ml-2 text-xs">
+                {step1Data.showEmailPublic ? "Visível" : "Oculto"}
+              </Badge>
+            </p>
           </div>
         </div>
 
@@ -73,6 +78,9 @@ export function OnboardingSummary({ step1Data, step2Data, step3Data }: Onboardin
             <p className="text-sm text-ink-700">
               Check-in: {step1Data.checkInTime} • Check-out: {step1Data.checkOutTime}
             </p>
+            {!step1Data.showHoursPublic && (
+              <p className="text-xs text-ink-400">Horários não serão exibidos publicamente</p>
+            )}
           </div>
         </div>
 
@@ -114,6 +122,9 @@ export function OnboardingSummary({ step1Data, step2Data, step3Data }: Onboardin
         {step3Data.description && (
           <div className="pt-3 border-t border-brand-200">
             <p className="text-sm text-ink-700 italic">"{step3Data.description}"</p>
+            {!step3Data.showDescriptionPublic && (
+              <p className="text-xs text-ink-400 mt-1">Descrição marcada como interna</p>
+            )}
           </div>
         )}
       </div>

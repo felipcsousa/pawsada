@@ -4,18 +4,18 @@
 
 @layer base {
   :root {
-    /* Brand colors */
-    --brand-50: 0 100% 97%;
-    --brand-100: 0 100% 94%;
-    --brand-400: 0 100% 71%;
-    --brand-600: 0 78% 60%;
+    /* Brand colors - Airbnb Style (Vibrant/Friendly) */
+    --brand-50: 351 100% 98%;
+    --brand-100: 351 90% 96%;
+    --brand-400: 351 85% 72%;
+    --brand-600: 351 83% 61%;
 
     /* Neutral/Ink colors */
-    --ink-900: 215 28% 17%;
-    --ink-600: 218 15% 25%;
+    --ink-900: 220 35% 15%;
+    --ink-600: 220 15% 40%;
     --ink-400: 215 16% 47%;
     --ink-200: 214 32% 91%;
-    
+
     /* Surface */
     --surface: 0 0% 100%;
     --surface-alt: 220 13% 95%;
@@ -29,29 +29,29 @@
     /* Semantic tokens mapped to brand */
     --background: var(--surface);
     --foreground: var(--ink-900);
-    
+
     --primary: var(--brand-400);
     --primary-foreground: var(--surface);
-    
+
     --secondary: var(--brand-50);
     --secondary-foreground: var(--ink-900);
-    
+
     --muted: var(--surface-alt);
     --muted-foreground: var(--ink-600);
-    
+
     --accent: var(--brand-100);
     --accent-foreground: var(--ink-900);
-    
+
     --destructive: var(--danger);
     --destructive-foreground: var(--surface);
-    
+
     --border: var(--ink-200);
     --input: var(--ink-200);
     --ring: var(--brand-400);
-    
+
     --card: var(--surface);
     --card-foreground: var(--ink-900);
-    
+
     --popover: var(--surface);
     --popover-foreground: var(--ink-900);
 
@@ -101,12 +101,23 @@
   * {
     @apply border-border;
   }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
     font-family: "Inter", system-ui, -apple-system, sans-serif;
   }
-  h1, h2, h3, h4, h5, h6 {
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     letter-spacing: -0.01em;
   }
 }
@@ -115,6 +126,7 @@
   .text-balance {
     text-wrap: balance;
   }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }

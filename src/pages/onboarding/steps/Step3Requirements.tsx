@@ -1,34 +1,57 @@
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
-import { ArrowLeft, Loader2, Rocket, Upload, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, BadgeCheck, Loader2, Rocket, Upload, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import { OnboardingSummary } from "@/components/onboarding/OnboardingSummary";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import { step3Schema, type Step3Data } from "@/lib/schemas/onboardingSchemas";
 import { toast } from "sonner";
+import { generateSlug } from "@/lib/utils/slug";
+import { checkSlugAvailability, publishHotel, uploadHotelCover } from "@/lib/supabase/hotels";
+import { useAuth } from "@/hooks/useAuth";
 
 export function Step3Requirements() {
   const navigate = useNavigate();
-  const { step1Data, step2Data, step3Data, updateStep3Data, setCurrentStep, markStepComplete, resetOnboarding } = useOnboardingStore();
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const { user } = useAuth();
+  const { step1Data, step2Data, step3Data, updateStep3Data, setCurrentStep, markStepComplete, resetOnboarding, slug, originalSlug, hotelId, updateSlug, setHotelMeta } = useOnboardingStore();
+  const [imagePreview, setImagePreview] = useState<string | null>(step3Data?.coverImageUrl ?? null);
+  const initialSlug = useMemo(() => slug ?? (step1Data?.hotelName ? generateSlug(step1Data.hotelName) : ""), [slug, step1Data?.hotelName]);
+  const [slugInput, setSlugInput] = useState(initialSlug);
+  const [slugError, setSlugError] = useState<string | null>(null);
+  useEffect(() => {
+    if (slug && slug !== slugInput) {
+      setSlugInput(slug);
+    }
+  }, [slug, slugInput]);
   
   const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue } = useForm<Step3Data>({
     resolver: zodResolver(step3Schema),
-    defaultValues: step3Data || {
-      requiresVaccination: true,
-      description: '',
-      coverImage: undefined
-    }
+    defaultValues: step3Data
+      ? {
+          ...step3Data,
+          showDescriptionPublic: step3Data.showDescriptionPublic ?? true,
+          coverImageUrl: step3Data.coverImageUrl ?? null
+        }
+      : {
+          requiresVaccination: true,
+          description: '',
+          showDescriptionPublic: true,
+          coverImage: undefined,
+          coverImageUrl: null
+        }
   });
 
   const requiresVaccination = watch('requiresVaccination');
   const description = watch('description');
   const coverImage = watch('coverImage');
+  const coverImageUrl = watch('coverImageUrl');
+  const showDescriptionPublic = watch('showDescriptionPublic');
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -44,7 +67,15 @@ export function Step3Requirements() {
 
   const removeImage = () => {
     setValue('coverImage', undefined);
+    setValue('coverImageUrl', null);
     setImagePreview(null);
+  };
+
+  const handleSlugChange = (value: string) => {
+    const formatted = generateSlug(value);
+    setSlugInput(formatted);
+    updateSlug(formatted);
+    setSlugError(null);
   };
 
   const handleBack = () => {
@@ -57,25 +88,90 @@ export function Step3Requirements() {
   };
 
   const onSubmitPublish = async (data: Step3Data) => {
+    if (!user) {
+      toast.error('É preciso estar autenticado para publicar.');
+      return;
+    }
+
     if (!step1Data || !step2Data) {
       toast.error('Dados incompletos. Por favor, complete os passos anteriores.');
       return;
     }
 
-    updateStep3Data(data);
+    const finalSlug = slugInput || generateSlug(step1Data.hotelName);
+
+    if (!finalSlug) {
+      toast.error('Defina um endereço público válido.');
+      return;
+    }
+
+    try {
+      setSlugError(null);
+      const slugCheck = await checkSlugAvailability(finalSlug, hotelId ?? undefined);
+      if (!slugCheck.available) {
+        setSlugError('Esse endereço já está em uso.');
+        const suggestionText = slugCheck.suggestions.slice(0, 2).join(' ou ');
+        toast.error(`Slug indisponível. Tente: ${suggestionText}`);
+        if (slugCheck.suggestions[0]) {
+          const suggestion = slugCheck.suggestions[0];
+          setSlugInput(suggestion);
+          updateSlug(suggestion);
+        }
+        return;
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível verificar o slug.');
+      return;
+    }
+
+    let coverImageUrl = data.coverImageUrl ?? null;
+    if (data.coverImage) {
+      try {
+        coverImageUrl = await uploadHotelCover(data.coverImage, user.id, finalSlug);
+        setValue('coverImageUrl', coverImageUrl);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'Erro ao enviar a capa');
+        return;
+      }
+    }
+
+    updateStep3Data({ ...data, coverImageUrl });
     markStepComplete(3);
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    try {
+      const published = await publishHotel({
+        id: hotelId,
+        ownerId: user.id,
+        step1: step1Data,
+        step2: step2Data,
+        step3: {
+          requiresVaccination: data.requiresVaccination,
+          description: data.description,
+          showDescriptionPublic: data.showDescriptionPublic,
+          coverImageUrl,
+        },
+        slug: finalSlug,
+        originalSlug: originalSlug ?? undefined,
+        isPublished: true,
+      });
 
-    const slug = step1Data.hotelName.toLowerCase().replace(/\s+/g, '-');
-    
-    toast.success('🎉 Hotel publicado com sucesso!', {
-      description: 'Sua página pública já está disponível.'
-    });
+      if (published) {
+        setHotelMeta({
+          hotelId: published.id,
+          slug: published.slug,
+          originalSlug: published.original_slug,
+        });
+      }
+      
+      toast.success('🎉 Hotel publicado com sucesso!', {
+        description: 'Sua página pública já está disponível.',
+      });
 
-    resetOnboarding();
-    navigate('/?onboarding=completed');
+      resetOnboarding();
+      navigate(`/hotel/${finalSlug}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Não foi possível publicar o hotel.');
+    }
   };
 
   if (!step1Data || !step2Data) {
@@ -101,6 +197,35 @@ export function Step3Requirements() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmitPublish)} className="space-y-6">
+        {/* Slug / URL */}
+        <div className="space-y-2">
+          <Label htmlFor="slug" className="text-sm font-medium text-ink-900">
+            Endereço da página pública
+          </Label>
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+            <div className="flex-1">
+              <Input
+                id="slug"
+                value={slugInput}
+                onChange={(e) => handleSlugChange(e.target.value)}
+                placeholder="ex: pet-paradise"
+                className="h-11"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-xs text-ink-500">
+              <BadgeCheck className="h-4 w-4 text-brand-400" aria-hidden="true" />
+              <span>/hotel/{slugInput || 'seu-hotel'}</span>
+            </div>
+          </div>
+          {slugError ? (
+            <p className="text-sm text-destructive">{slugError}</p>
+          ) : (
+            <p className="text-xs text-ink-500">
+              Endereço usado para compartilhar com tutores. O slug será travado após publicar.
+            </p>
+          )}
+        </div>
+
         {/* Vaccination Requirement */}
         <div className="space-y-4 p-6 bg-surface rounded-xl border border-ink-200">
           <div className="flex items-start justify-between gap-4">
@@ -155,6 +280,16 @@ export function Step3Requirements() {
           {errors.description && (
             <p className="text-sm text-destructive" role="alert">{errors.description.message}</p>
           )}
+          <div className="flex items-center gap-3 pt-2">
+            <Switch
+              id="showDescriptionPublic"
+              checked={showDescriptionPublic}
+              onCheckedChange={(checked) => setValue('showDescriptionPublic', checked)}
+            />
+            <Label htmlFor="showDescriptionPublic" className="text-sm text-ink-700 cursor-pointer">
+              Exibir descrição na página pública
+            </Label>
+          </div>
         </div>
 
         {/* Cover Image */}
@@ -211,7 +346,9 @@ export function Step3Requirements() {
             step3Data={{
               requiresVaccination,
               description: description || '',
-              coverImage
+              showDescriptionPublic,
+              coverImage,
+              coverImageUrl
             }}
           />
         </div>

@@ -12,10 +12,11 @@ import { LayoutDashboard, CalendarDays, Inbox, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { title: "Hoje", url: "/app/today", icon: LayoutDashboard },
-  { title: "Calendário", url: "/app/calendar", icon: CalendarDays },
-  { title: "Inbox", url: "/app/inbox", icon: Inbox, hasBadge: true },
-  { title: "Perfil", url: "/app/profile", icon: UserRound },
+  { title: "Hoje", url: "/today", icon: LayoutDashboard },
+  { title: "Calendário", url: "/calendar", icon: CalendarDays },
+  { title: "Inbox", url: "/inbox", icon: Inbox, hasBadge: true },
+  { title: "Página pública", url: "/public-page", icon: LayoutDashboard },
+  { title: "Perfil", url: "/profile", icon: UserRound },
 ];
 
 export function AppSidebar() {
