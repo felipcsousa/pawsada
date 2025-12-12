@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { buildHotelUpsertPayload, type HotelDraftInput } from "@/lib/supabase/hotels";
+import type { Database } from "@/integrations/supabase/types";
+
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  throw new Error("Supabase URL/anon key não configurados para o autosave.");
+}
+
+export async function POST(request: NextRequest) {
+  const text = await request.text();
+  if (!text) {
+    return NextResponse.json({ error: "Payload ausente" }, { status: 400 });
+  }
+
+  let payload: HotelDraftInput;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    return NextResponse.json({ error: "Payload inválido" }, { status: 400 });
+  }
+
+  if (!payload.ownerId) {
+    return NextResponse.json({ error: "ownerId é obrigatório" }, { status: 400 });
+  }
+
+  const supabase = createServerClient<Database>(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll: () =>
+        request.cookies.getAll().map((cookie) => ({
+          name: cookie.name,
+          value: cookie.value,
+        })),
+      setAll: () => undefined,
+    },
+  });
+
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase as any)
+      .from("hotels")
+      .upsert(buildHotelUpsertPayload(payload), { onConflict: "owner_id" })
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      throw error;
+    }
+
+    return NextResponse.json({ success: true, data });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Erro ao salvar draft" },
+      { status: 500 },
+    );
+  }
+}

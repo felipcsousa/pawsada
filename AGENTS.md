@@ -1,34 +1,41 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- Frontend code lives in `src/`, with feature screens under `src/pages` and shared UI primitives in `src/components/ui`.
-- Mobile-authenticated flows sit in `src/pages/app`, while marketing content remains in `src/pages/Index.tsx`.
-- Design tokens are centralized in `src/index.css`; global helpers (e.g., `cn`) reside in `src/lib`.
-- Static assets (illustrations, mockups) are stored in `src/assets` and exposed via Vite.
+- Next app router em `app/` (landing em `app/page.tsx`; auth/onboarding em `app/(app)/auth/*` e `app/(app)/onboarding`; área logada em `app/(app)/(today|calendar|inbox|profile|public-page)`).  
+- UI, hooks e utilitários compartilhados em `src/` (`src/components`, `src/views/**` usados como client components, `src/lib`, estilos em `src/index.css`).  
+- Supabase clients/tipos em `src/integrations/supabase`; assets estáticos em `src/assets`; testes atuais em `src/views/auth/__tests__`.
 
 ## Build, Test, and Development Commands
-- `npm run dev` – start the Vite dev server with hot reload at `http://localhost:5173`.
-- `npm run build` – produce the production bundle; CI should run this before deploys.
-- `npm run build:dev` – create a development-mode bundle for quick manual validation.
-- `npm run lint` – execute ESLint across the repository; fix findings before opening a PR.
+- `npm run dev` – inicia Next em modo dev.  
+- `npm run build` – build de produção (SSR/ISR) e checagem de tipos.  
+- `npm run lint` – roda ESLint em todo o repositório.  
+- `npm run test` – Jest com Testing Library.  
+Use Node 18+ e configure `.env` a partir de `.env.example` (`NEXT_PUBLIC_SUPABASE_*`, `NEXT_PUBLIC_APP_ORIGIN`).
 
 ## Coding Style & Naming Conventions
-- Use TypeScript with ES modules; prefer functional React components and hooks.
-- Adhere to Tailwind utility classes for styling; share repeated patterns via components in `src/components`.
-- Stick to `camelCase` for variables/functions, `PascalCase` for React components, and `kebab-case` for file names except React components (`ComponentName.tsx`).
-- Run `npm run lint` after significant changes; do not commit files skipped by the linter (e.g., `node_modules`).
+- TypeScript + React funcional; use `next/link`/`next/navigation` (não use React Router).  
+- Tailwind utilitário; reutilize primitivos em `src/components/ui` e layouts em `src/components/layouts`.  
+- Para componentes de UI, sempre use shadcn/ui como base, aplicando os design tokens já definidos na plataforma (`src/index.css`).
+- Nomes: `PascalCase` para componentes, `camelCase` para variáveis/funções, arquivos de página em kebab-case dentro de `app/`.  
+- Comentários só quando necessários; evite `any` e mantenha imports limpos.
+
+## Frontend UX Premises
+- Páginas novas da área logada devem ter `loading.tsx` com skeleton que espelha a hierarquia real (mesmos blocos/grades do layout final), usando o `Skeleton` de `src/components/ui/skeleton`; evitar spinners genéricos.  
+- Skeletons devem ser leves (sem gráficos reais ou lógica de dados), respeitar espaçamentos/tipografia do layout e não introduzir shimmer excessivo.
 
 ## Testing Guidelines
-- The project currently has no automated test suite; when adding tests, use React Testing Library and colocate specs next to components (`ComponentName.test.tsx`).
-- Ensure new hooks/components include at least smoke tests and verify key interactions.
-- Always run `npm run build` locally to catch type or bundler issues before submitting changes.
+- Framework: Jest + Testing Library.  
+- Coloque specs próximas ao código (`ComponentName.test.tsx`); cubra fluxos críticos (auth, redirects, formulários, página pública de hotel).  
+- Antes de PR: rode `npm run test` e `npm run build`.
 
 ## Commit & Pull Request Guidelines
-- Follow concise, imperative commit messages (e.g., `Add Today dashboard mock data`, `Fix bottom nav focus state`).
-- Each PR should include: goal summary, screenshots or recordings for UI updates, and references to tracking issues.
-- Rebase on the default branch before requesting review; remove `console.log` statements and unused imports.
+- Commits curtos e imperativos (ex.: `Add hotel ISR page`, `Fix auth redirect`).  
+- PRs devem incluir objetivo, passos de teste, screenshots para mudanças visuais e links para issues/tickets.  
+- Rebase antes de pedir review; remova `console.log` e imports não usados.
+- Prefira commits atômicos: uma mudança lógica por commit, mantida pequena (ex.: “Ajustar middleware de domínio” separado de “Atualizar testes de login”). Evite misturar refactor, feature e fix no mesmo commit.
+- Prefixos sugeridos para commits/PRs: `feat:` para novas funcionalidades, `fix:` para correções, `chore:` para manutenção/config, `refactor:` para mudanças internas sem alterar comportamento, `docs:` para documentação e `test:` para cobertura de testes. Use frases imperativas após o prefixo (ex.: `feat: add calendar filters`).
 
 ## Security & Configuration Tips
-- Secrets live in `.env`; copy from `.env.example` and avoid committing environment files.
-- Supabase client keys are generated in `src/integrations/supabase`; rotate publishable keys if shared externally.
-- Confirm that production builds finish without warnings, and review dependency updates for security notes.
+- Não versione `.env`; use `.env.example` como referência.  
+- Supabase: mantenha `NEXT_PUBLIC_SUPABASE_*` corretos e atualize redirect URLs ao trocar domínios.  
+- Domínios: alinhe middleware/vercel.json com o domínio do app/marketing e verifique DNS/SSL na Vercel.

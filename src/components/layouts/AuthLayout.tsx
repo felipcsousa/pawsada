@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 interface AuthLayoutProps {
@@ -21,7 +21,7 @@ export const AuthLayout = ({ children, title, subtitle, heroContent }: AuthLayou
           <div className="w-full max-w-md mx-auto">
             {/* Back to home link */}
             <Link
-              to="/"
+              href="/"
               className="inline-flex items-center gap-2 text-sm text-ink-300 hover:text-brand-400 transition-colors mb-8 focus-visible:outline-2 focus-visible:outline-brand-400 focus-visible:outline-offset-2 rounded-lg"
               aria-label="Voltar para a página inicial"
             >

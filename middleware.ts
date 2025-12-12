@@ -1,0 +1,64 @@
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import {
+  envAppHost,
+  envMarketingHost,
+  fallbackMarketingHostFromApp,
+  isAppAreaPath,
+  isProtectedPath,
+} from "@/lib/appDomain";
+import { createMiddlewareClient } from "@/integrations/supabase/middlewareClient";
+
+const appHost = envAppHost;
+const marketingHost = envMarketingHost;
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const host = request.headers.get("host");
+  const isAppPath = isAppAreaPath(pathname);
+
+  // 1. Domain-based redirects (app <-> marketing)
+  if (appHost) {
+    // If accessing app paths from marketing host, redirect to app host
+    if (host && host !== appHost && isAppPath) {
+      const url = new URL(request.url);
+      url.host = appHost;
+      return NextResponse.redirect(url);
+    }
+
+    // If accessing non-app paths from app host, redirect to marketing host
+    if (host === appHost && !isAppPath) {
+      const targetHost = marketingHost || fallbackMarketingHostFromApp(appHost);
+      if (targetHost && targetHost !== appHost) {
+        const url = new URL(request.url);
+        url.host = targetHost;
+        return NextResponse.redirect(url);
+      }
+      // Se não houver host de marketing configurado, não redireciona para evitar loop
+    }
+  }
+
+  // 2. Auth guard for protected routes
+  if (isProtectedPath(pathname)) {
+    const { supabase, response } = createMiddlewareClient(request);
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      const loginUrl = new URL("/auth/login", request.url);
+      const pathWithQuery = `${pathname}${request.nextUrl.search}`;
+      loginUrl.searchParams.set("next", pathWithQuery);
+      return NextResponse.redirect(loginUrl);
+    }
+
+    // User is authenticated, proceed with cookies synced
+    return response;
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+};

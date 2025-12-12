@@ -1,5 +1,6 @@
+'use client';
+
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
 import { Menu, X, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -24,7 +25,7 @@ const Navbar = () => {
         >
             <div className="container mx-auto px-4 flex items-center justify-between">
                 {/* Logo */}
-                <Link to="/" className="flex items-center gap-2 group">
+                <a href="/" className="flex items-center gap-2 group">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-400 flex items-center justify-center text-white shadow-lg group-hover:shadow-brand-200 transition-all duration-300">
                         <svg
                             viewBox="0 0 24 24"
@@ -38,7 +39,7 @@ const Navbar = () => {
                     <span className={`text-xl font-bold tracking-tight transition-colors ${isScrolled ? "text-ink-900" : "text-ink-900 bg-white/50 px-2 py-0.5 rounded-lg backdrop-blur-sm lg:text-white"}`}>
                         Furry Haven
                     </span>
-                </Link>
+                </a>
 
                 {/* Desktop Menu */}
                 <div className="hidden md:flex items-center gap-8">
@@ -70,7 +71,7 @@ const Navbar = () => {
                             className={`font-semibold ${isScrolled ? "text-ink-900 hover:bg-ink-100" : "text-white hover:bg-white/20"}`}
                             asChild
                         >
-                            <Link to="/auth/login">Entrar</Link>
+                            <a href="/auth/login">Entrar</a>
                         </Button>
                         <Button
                             className={`rounded-full px-6 font-semibold shadow-md transition-all ${isScrolled
@@ -79,7 +80,7 @@ const Navbar = () => {
                                 }`}
                             asChild
                         >
-                            <Link to="/auth/signup">Começar Grátis</Link>
+                            <a href="/auth/signup">Começar Grátis</a>
                         </Button>
                     </div>
                 </div>
@@ -119,13 +120,13 @@ const Navbar = () => {
                     </a>
                     <hr className="border-ink-100" />
                     <Button variant="outline" className="w-full justify-center" asChild>
-                        <Link to="/auth/login">Entrar</Link>
+                        <a href="/auth/login">Entrar</a>
                     </Button>
                     <Button className="w-full justify-center bg-brand-600 hover:bg-brand-700" asChild>
-                        <Link to="/auth/signup">
+                        <a href="/auth/signup">
                             Criar conta grátis
                             <ArrowRight className="w-4 h-4 ml-2" />
-                        </Link>
+                        </a>
                     </Button>
                 </div>
             )}

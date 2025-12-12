@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Step1Data, Step2Data, Step3Data } from "@/lib/schemas/onboardingSchemas";
 
-interface OnboardingState {
+interface OnboardingDataState {
   currentStep: 1 | 2 | 3;
   completedSteps: number[];
 
@@ -14,6 +14,23 @@ interface OnboardingState {
   originalSlug: string | null;
   lastSavedAt: number | null;
   lastSaveError: string | null;
+}
+
+const createDefaultData = (): OnboardingDataState => ({
+  currentStep: 1,
+  completedSteps: [],
+  step1Data: null,
+  step2Data: null,
+  step3Data: null,
+  hotelId: null,
+  slug: null,
+  originalSlug: null,
+  lastSavedAt: null,
+  lastSaveError: null,
+});
+
+interface OnboardingState extends OnboardingDataState {
+  ownerId: string | null;
 
   setCurrentStep: (step: 1 | 2 | 3) => void;
   markStepComplete: (step: number) => void;
@@ -23,28 +40,23 @@ interface OnboardingState {
   updateSlug: (slug: string) => void;
   setHotelMeta: (meta: { hotelId: string; slug: string; originalSlug: string }) => void;
   setLastSaveStatus: (timestamp: number, error?: string | null) => void;
-  resetOnboarding: () => void;
+  resetOnboarding: (options?: { preserveOwnerId?: boolean }) => void;
+  syncOwner: (userId: string | null) => void;
 }
 
 export const useOnboardingStore = create<OnboardingState>()(
   persist(
     (set) => ({
-      currentStep: 1,
-      completedSteps: [],
-      step1Data: null,
-      step2Data: null,
-      step3Data: null,
-      hotelId: null,
-      slug: null,
-      originalSlug: null,
-      lastSavedAt: null,
-      lastSaveError: null,
+      ...createDefaultData(),
+      ownerId: null,
 
       setCurrentStep: (step) => set({ currentStep: step }),
 
       markStepComplete: (step) =>
         set((state) => ({
-          completedSteps: [...new Set([...state.completedSteps, step])],
+          completedSteps: state.completedSteps.includes(step)
+            ? state.completedSteps
+            : [...state.completedSteps, step],
         })),
 
       updateStep1Data: (data) => set({ step1Data: data }),
@@ -67,18 +79,29 @@ export const useOnboardingStore = create<OnboardingState>()(
           lastSaveError: error ?? null,
         }),
 
-      resetOnboarding: () =>
-        set({
-          currentStep: 1,
-          completedSteps: [],
-          step1Data: null,
-          step2Data: null,
-          step3Data: null,
-          hotelId: null,
-          slug: null,
-          originalSlug: null,
-          lastSavedAt: null,
-          lastSaveError: null,
+      resetOnboarding: (options = {}) =>
+        set((state) => ({
+          ...createDefaultData(),
+          ownerId: options.preserveOwnerId === false ? null : state.ownerId,
+        })),
+
+      syncOwner: (userId) =>
+        set((state) => {
+          if (!userId) {
+            return {
+              ...createDefaultData(),
+              ownerId: null,
+            };
+          }
+
+          if (state.ownerId === userId) {
+            return state;
+          }
+
+          return {
+            ...createDefaultData(),
+            ownerId: userId,
+          };
         }),
     }),
     {

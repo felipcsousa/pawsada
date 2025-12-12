@@ -1,18 +1,18 @@
-import { createClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "./types";
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+const SUPABASE_URL = (typeof process !== "undefined" && process.env.NEXT_PUBLIC_SUPABASE_URL) || "";
+
+const SUPABASE_PUBLISHABLE_KEY =
+  (typeof process !== "undefined" && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) || "";
 
 if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
   // Fail fast to surface misconfiguration early
   throw new Error("Supabase URL/anon key não configurados. Verifique seu .env.");
 }
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: {
-    storage: localStorage,
-    persistSession: true,
-    autoRefreshToken: true,
-  },
-});
+/**
+ * Client-side Supabase client using @supabase/ssr.
+ * This ensures sessions are stored in cookies, making them accessible to Middleware and Server Components.
+ */
+export const supabase = createBrowserClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);

@@ -43,7 +43,7 @@ export type HotelDraftInput = {
   accentColor?: string | null;
 };
 
-function mapToUpsertPayload(input: HotelDraftInput): TablesInsert<"hotels"> & TablesUpdate<"hotels"> {
+export function buildHotelUpsertPayload(input: HotelDraftInput): TablesInsert<"hotels"> & TablesUpdate<"hotels"> {
   const slug = input.slug ?? generateSlug(input.step1.hotelName);
   const originalSlug = input.originalSlug ?? slug;
 
@@ -75,9 +75,10 @@ function mapToUpsertPayload(input: HotelDraftInput): TablesInsert<"hotels"> & Ta
 }
 
 export async function saveHotelDraft(input: HotelDraftInput) {
-  const payload = mapToUpsertPayload(input);
+  const payload = buildHotelUpsertPayload(input);
 
-  const { data, error } = await supabase
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
     .from("hotels")
     .upsert(payload, { onConflict: "owner_id" })
     .select()
@@ -101,16 +102,19 @@ export async function checkSlugAvailability(slug: string, ignoreHotelId?: string
     throw error;
   }
 
-  if (!data) return { available: true, suggestions: [] };
-  if (ignoreHotelId && data.id === ignoreHotelId) return { available: true, suggestions: [] };
+  const record = data as HotelRecord | null;
+
+  if (!record) return { available: true, suggestions: [] };
+  if (ignoreHotelId && record.id === ignoreHotelId) return { available: true, suggestions: [] };
 
   return { available: false, suggestions: suggestAlternativeSlugs(slug) };
 }
 
 export async function publishHotel(input: HotelDraftInput & { slug: string }) {
-  const payload = mapToUpsertPayload({ ...input, isPublished: true, slug: input.slug });
+  const payload = buildHotelUpsertPayload({ ...input, isPublished: true, slug: input.slug });
 
-  const { data, error } = await supabase
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
     .from("hotels")
     .upsert(payload, { onConflict: "owner_id" })
     .select()
@@ -197,7 +201,7 @@ export async function fetchHotelByOwner(ownerId: string) {
     throw error;
   }
 
-  return data;
+  return data as HotelRecord | null;
 }
 
 export async function updateHotel(
@@ -219,7 +223,8 @@ export async function updateHotel(
     >
   >,
 ) {
-  const { data, error } = await supabase
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
     .from("hotels")
     .update(updates)
     .eq("id", id)

@@ -1,86 +1,29 @@
-# Welcome to your Lovable project
+# Pawsada (Next.js)
 
-## Project info
+Aplicação Next.js (App Router) com Tailwind e Supabase para gestão de hotéis pet.
 
-**URL**: https://lovable.dev/projects/475b27f2-d87e-4ad0-bbd0-e7fc20b4080d
+## Como rodar
+- Node 18+.
+- Instale dependências: `npm install`.
+- Dev server: `npm run dev`.
+- Lint: `npm run lint`.
+- Build: `npm run build`.
+- Testes: `npm run test`.
 
-## How can I edit this code?
+## Variáveis de ambiente
+Copie `.env.example` para `.env` e ajuste:
+- `NEXT_PUBLIC_SUPABASE_URL` – URL do projeto Supabase.
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` – chave pública `anon`.
+- `NEXT_PUBLIC_APP_ORIGIN` – origem do app (ex.: `http://localhost:3000`).
+- `NEXT_PUBLIC_MARKETING_ORIGIN` – origem do marketing (ex.: `http://localhost:3000`).
 
-There are several ways of editing your application.
+## Estrutura
+- `app/` – rotas Next (landing em `app/page.tsx`, área autenticada em `app/(app)/...`).
+- `src/components` e `src/components/ui` – componentes reutilizáveis.
+- `src/views` – componentes client-side mais completos.
+- `src/integrations/supabase` – clientes/tipos Supabase.
+- `src/lib` – utilitários compartilhados.
+- `public/` – assets estáticos.
 
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/475b27f2-d87e-4ad0-bbd0-e7fc20b4080d) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## Supabase integration
-
-Este projeto está preparado para usar Supabase como backend de autenticação. Para habilitar:
-
-1. Crie um arquivo `.env` na raiz com base em `.env.example` e configure:
-   - `VITE_SUPABASE_URL` (URL do projeto Supabase)
-   - `VITE_SUPABASE_ANON_KEY` (chave pública `anon`)
-2. Execute `npm install` para instalar `@supabase/supabase-js`.
-3. No painel do Supabase, habilite o provedor Google (opcional) e adicione `http://localhost:5173/` e a URL pública do app como URLs de redirecionamento.
-4. Configure o e-mail de recuperação de senha no Supabase e defina `http://localhost:5173/auth/reset-password` (e a URL pública do app) como URL de redirecionamento.
-
-Após o login os usuários são redirecionados para `/` e o fluxo de redefinição de senha é realizado em `/auth/reset-password`.
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/475b27f2-d87e-4ad0-bbd0-e7fc20b4080d) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## Supabase
+O cliente usa `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Configure os redirecionamentos do Supabase para `http://localhost:3000` (e o domínio público) conforme fluxos de auth/reset presentes no app.

@@ -1,0 +1,150 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { describe, it, expect, beforeEach, jest } from "@jest/globals";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import * as authService from "@/lib/supabase/auth";
+
+const signUpWithEmailMock = jest.fn();
+const useAuthMock = jest.fn(() => ({
+  user: null,
+  loading: false,
+  session: null,
+}));
+
+jest.mock("next/navigation", () => {
+  const actual = jest.requireActual("next/navigation");
+  return {
+    __esModule: true,
+    ...actual,
+    useSearchParams: jest.fn(() => new URLSearchParams("")),
+  };
+});
+
+jest.mock("@/hooks/useAuth", () => ({
+  __esModule: true,
+  useAuth: useAuthMock,
+}));
+
+jest.mock("@/lib/supabase/auth", () => ({
+  __esModule: true,
+  signUpWithEmail: signUpWithEmailMock,
+  signOut: jest.fn(),
+}));
+
+jest.mock("@/components/ui/password-strength", () => ({
+  __esModule: true,
+  PasswordStrength: () => <div data-testid="password-strength">Strength Meter</div>,
+}));
+
+const mockRouter = {
+  push: jest.fn(),
+  replace: jest.fn(),
+  prefetch: jest.fn(),
+  refresh: jest.fn(),
+  back: jest.fn(),
+  forward: jest.fn(),
+} as const;
+
+process.env.NEXT_PUBLIC_APP_ORIGIN = "";
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { default: Signup } = require("../Signup");
+
+const renderSignup = () => {
+  render(
+    <AppRouterContext.Provider value={mockRouter as AppRouterInstance}>
+      <Signup />
+    </AppRouterContext.Provider>
+  );
+};
+
+describe("Signup Component", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    signUpWithEmailMock.mockReset();
+    useAuthMock.mockReturnValue({
+      user: null,
+      loading: false,
+      session: null,
+    });
+    mockRouter.push.mockReset();
+    mockRouter.replace.mockReset();
+    mockRouter.prefetch.mockReset();
+    mockRouter.refresh.mockReset();
+    mockRouter.back.mockReset();
+    mockRouter.forward.mockReset();
+  });
+
+  it("renders signup form correctly", () => {
+    renderSignup();
+
+    expect(screen.getByRole("heading", { name: /criar conta grátis/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/nome completo/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^senha$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/confirmar senha/i)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /criar conta grátis/i })).toBeInTheDocument();
+  });
+
+  it("shows validation errors for empty fields", async () => {
+    renderSignup();
+
+    const submitButton = screen.getByRole("button", { name: /criar conta grátis/i });
+    fireEvent.click(submitButton);
+
+    await waitFor(() => {
+      expect(screen.getByText(/nome deve ter ao menos 3 caracteres/i)).toBeInTheDocument();
+      expect(screen.getByText(/e-mail inválido/i)).toBeInTheDocument();
+      expect(screen.getByText(/senha deve ter no mínimo 8 caracteres/i)).toBeInTheDocument();
+      expect(screen.getByText(/você precisa aceitar os termos/i)).toBeInTheDocument();
+    });
+  });
+
+  it("redirects to onboarding on successful signup with session", async () => {
+    signUpWithEmailMock.mockResolvedValue({
+      session: { user: { id: "123" } },
+      user: { email_confirmed_at: "now" },
+    });
+
+    renderSignup();
+
+    fireEvent.change(screen.getByLabelText(/nome completo/i), { target: { value: "John Doe" } });
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: "john@example.com" } });
+    fireEvent.change(screen.getByLabelText(/^senha$/i), { target: { value: "password123" } });
+    fireEvent.change(screen.getByLabelText(/confirmar senha/i), { target: { value: "password123" } });
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /criar conta grátis/i }));
+
+    await waitFor(() => {
+      expect(signUpWithEmailMock).toHaveBeenCalledWith({
+        name: "John Doe",
+        email: "john@example.com",
+        password: "password123",
+      });
+      expect(mockRouter.push).toHaveBeenCalledWith("/onboarding", { replace: true });
+    });
+  });
+
+  it("redirects to login if email confirmation is required", async () => {
+    signUpWithEmailMock.mockResolvedValue({
+      session: null,
+      user: { id: "123", email_confirmed_at: null },
+    });
+
+    renderSignup();
+
+    fireEvent.change(screen.getByLabelText(/nome completo/i), { target: { value: "Jane Doe" } });
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: "jane@example.com" } });
+    fireEvent.change(screen.getByLabelText(/^senha$/i), { target: { value: "password123" } });
+    fireEvent.change(screen.getByLabelText(/confirmar senha/i), { target: { value: "password123" } });
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /criar conta grátis/i }));
+
+    await waitFor(() => {
+      expect(mockRouter.push).toHaveBeenCalledWith("/auth/login", { replace: true });
+    });
+  });
+});

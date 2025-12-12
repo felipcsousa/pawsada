@@ -1,6 +1,6 @@
-import { NavigateFunction } from "react-router-dom";
-
-const envAppOrigin = import.meta.env.VITE_APP_ORIGIN as string | undefined;
+const envAppOrigin = (typeof process !== "undefined" && process.env.NEXT_PUBLIC_APP_ORIGIN) || "";
+const envMarketingOrigin =
+  (typeof process !== "undefined" && process.env.NEXT_PUBLIC_MARKETING_ORIGIN) || "";
 
 const stripTrailingSlash = (value: string) => value.replace(/\/$/, "");
 const stripAppPrefix = (value: string) =>
@@ -17,6 +17,14 @@ const resolveAppOrigin = () => {
 
 const resolvedOrigin = resolveAppOrigin();
 
+const extractHost = (origin: string) => {
+  try {
+    return origin ? new URL(origin).host : null;
+  } catch {
+    return null;
+  }
+};
+
 const appHost = (() => {
   try {
     const url = new URL(resolvedOrigin);
@@ -25,6 +33,11 @@ const appHost = (() => {
     return null;
   }
 })();
+
+export const envAppHost = extractHost(envAppOrigin);
+export const envMarketingHost = extractHost(envMarketingOrigin);
+export const fallbackMarketingHostFromApp = (host: string | null) =>
+  host && host.startsWith("app.") ? host.replace(/^app\./, "") : null;
 
 const normalizePath = (path: string) => (path.startsWith("/") ? path : `/${path}`);
 
@@ -37,16 +50,34 @@ export const isOnAppHost = () => {
   return window.location.host === appHost;
 };
 
-const APP_AREA_PREFIXES = [
+export const APP_AREA_PREFIXES = [
   "/app",
   "/auth",
   "/onboarding",
   "/today",
   "/calendar",
-  "/inbox",
+  "/reservations",
   "/profile",
   "/public-page",
+  "/settings",
 ];
+
+/**
+ * Routes that require authentication (a subset of APP_AREA_PREFIXES).
+ * `/auth` and `/onboarding` are explicitly excluded as they handle unauthenticated users.
+ */
+export const PROTECTED_APP_PREFIXES = [
+  "/today",
+  "/calendar",
+  "/reservations",
+  "/profile",
+  "/public-page",
+  "/settings",
+  "/onboarding",
+];
+
+export const isProtectedPath = (pathname: string) =>
+  PROTECTED_APP_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
 export const APP_HOME_PATH = "/today";
 
@@ -55,11 +86,40 @@ export const normalizeAppPath = (path: string) => stripAppPrefix(normalizePath(p
 export const isAppAreaPath = (pathname: string) =>
   APP_AREA_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
+export const getSafeRedirectPath = (nextParam?: string | null, fallback = APP_HOME_PATH) => {
+  if (!nextParam) return normalizeAppPath(fallback);
+
+  try {
+    const decoded = decodeURIComponent(nextParam);
+
+    // Ignore absolute URLs to avoid open redirects
+    if (/^https?:\/\//i.test(decoded)) {
+      return normalizeAppPath(fallback);
+    }
+
+    const url = new URL(decoded.startsWith("/") ? `http://app.local${decoded}` : decoded, "http://app.local");
+    const pathOnly = url.pathname;
+
+    if (!isAppAreaPath(pathOnly)) {
+      return normalizeAppPath(fallback);
+    }
+
+    return normalizeAppPath(`${pathOnly}${url.search}${url.hash}`);
+  } catch {
+    return normalizeAppPath(fallback);
+  }
+};
+
+interface NavigateOptions {
+  replace?: boolean;
+}
+
 export const navigateToApp = (
   path: string,
   options?: {
     replace?: boolean;
-    navigate?: NavigateFunction;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    navigate?: (path: string, options?: any) => void;
   }
 ) => {
   const normalizedPath = normalizeAppPath(path);
