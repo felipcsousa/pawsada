@@ -292,6 +292,7 @@ export type Database = {
           last_status_note: string | null
           last_status_actor: string | null
           last_status_changed_at: string | null
+          tutor_id: string | null
         }
         Insert: {
           id?: string
@@ -322,6 +323,7 @@ export type Database = {
           last_status_note?: string | null
           last_status_actor?: string | null
           last_status_changed_at?: string | null
+          tutor_id?: string | null
         }
         Update: {
           id?: string
@@ -352,6 +354,103 @@ export type Database = {
           last_status_changed_at?: string | null
           created_at?: string
           updated_at?: string
+          tutor_id?: string | null
+        }
+      }
+      hotel_pet_tutors: {
+        Row: {
+          id: string
+          hotel_id: string
+          pet_id: string
+          tutor_id: string
+          relationship: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          hotel_id: string
+          pet_id: string
+          tutor_id: string
+          relationship?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          hotel_id?: string
+          pet_id?: string
+          tutor_id?: string
+          relationship?: string | null
+          created_at?: string
+        }
+      }
+      hotel_pets: {
+        Row: {
+          id: string
+          hotel_id: string
+          name: string
+          normalized_name: string
+          species: Database["public"]["Enums"]["pet_species"]
+          breed: string | null
+          color: string | null
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          hotel_id: string
+          name: string
+          normalized_name: string
+          species: Database["public"]["Enums"]["pet_species"]
+          breed?: string | null
+          color?: string | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          hotel_id?: string
+          name?: string
+          normalized_name?: string
+          species?: Database["public"]["Enums"]["pet_species"]
+          breed?: string | null
+          color?: string | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      hotel_reservation_pets: {
+        Row: {
+          id: string
+          hotel_id: string
+          reservation_id: string
+          pet_id: string | null
+          pet_name_snapshot: string
+          pet_species_snapshot: Database["public"]["Enums"]["pet_species"]
+          notes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          hotel_id: string
+          reservation_id: string
+          pet_id?: string | null
+          pet_name_snapshot: string
+          pet_species_snapshot: Database["public"]["Enums"]["pet_species"]
+          notes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          hotel_id?: string
+          reservation_id?: string
+          pet_id?: string | null
+          pet_name_snapshot?: string
+          pet_species_snapshot?: Database["public"]["Enums"]["pet_species"]
+          notes?: string | null
+          created_at?: string
         }
       }
       hotel_reservation_events: {
@@ -387,6 +486,47 @@ export type Database = {
           actor_name?: string | null
           actor_email?: string | null
           created_at?: string
+        }
+      }
+      hotel_tutors: {
+        Row: {
+          id: string
+          hotel_id: string
+          full_name: string
+          normalized_name: string
+          whatsapp: string
+          normalized_whatsapp: string
+          email: string | null
+          notes: string | null
+          last_seen_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          hotel_id: string
+          full_name: string
+          normalized_name: string
+          whatsapp: string
+          normalized_whatsapp: string
+          email?: string | null
+          notes?: string | null
+          last_seen_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          hotel_id?: string
+          full_name?: string
+          normalized_name?: string
+          whatsapp?: string
+          normalized_whatsapp?: string
+          email?: string | null
+          notes?: string | null
+          last_seen_at?: string | null
+          created_at?: string
+          updated_at?: string
         }
       }
     }

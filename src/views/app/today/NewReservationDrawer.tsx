@@ -14,15 +14,12 @@ import type { HotelRecord } from "@/lib/supabase/hotels";
 import { calculateStayQuote } from "@/lib/capacity/capacityEngine";
 import {
   addDaysISO,
-  deriveSpeciesOptions,
-  determineAllocation,
-  getAllocationValidationMessage,
-  nextDay,
   type WingAvailabilityPayload,
 } from "@/lib/reservations/newReservationHelpers";
 import { Loader2, PawPrint, Users, CalendarDays, AlertCircle } from "lucide-react";
 import { createInternalReservation } from "../../../../app/(app)/(protected)/today/actions";
 import type { Database } from "@/integrations/supabase/types";
+import { useReservationSelection } from "@/hooks/useReservationSelection";
 
 type DrawerProps = {
   open: boolean;
@@ -49,90 +46,68 @@ export function NewReservationDrawer({
   onCreated,
 }: DrawerProps) {
   const { toast } = useToast();
-  const [species, setSpecies] = useState<Database["public"]["Enums"]["pet_species"]>("dog");
-  const [petCount, setPetCount] = useState(1);
-  const [checkIn, setCheckIn] = useState(availabilityStart);
-  const [checkOut, setCheckOut] = useState(nextDay(availabilityStart, availabilityEnd));
+  const {
+    species,
+    setSpecies,
+    petCount,
+    setPetCount,
+    checkIn,
+    setCheckIn,
+    checkOut,
+    setCheckOut,
+    speciesOptions,
+    allocation,
+    quote,
+    validationMessage,
+  } = useReservationSelection({
+    wings,
+    availabilityStart,
+    availabilityEnd,
+  });
+
   const [tutorName, setTutorName] = useState("");
   const [tutorWhatsapp, setTutorWhatsapp] = useState("");
   const [tutorEmail, setTutorEmail] = useState("");
   const [notes, setNotes] = useState("");
+  const [petForms, setPetForms] = useState<string[]>(() => Array.from({ length: petCount }, () => ""));
   const [isSubmitting, startTransition] = useTransition();
 
-  const speciesOptions = useMemo(() => deriveSpeciesOptions(wings), [wings]);
-
+  // Reset internal fields on open
   useEffect(() => {
     if (open) {
-      setCheckIn(availabilityStart);
-      setCheckOut(nextDay(availabilityStart, availabilityEnd));
-      setPetCount(1);
       setTutorName("");
       setTutorWhatsapp("");
       setTutorEmail("");
       setNotes("");
-      if (speciesOptions.length) {
-        setSpecies(speciesOptions[0]);
-      }
+      setPetForms([""]);
     }
-  }, [open, availabilityStart, availabilityEnd, speciesOptions]);
+  }, [open]);
 
   useEffect(() => {
-    if (speciesOptions.length && !speciesOptions.includes(species)) {
-      setSpecies(speciesOptions[0]);
-    }
-  }, [speciesOptions, species]);
+    setPetForms((current) => {
+      if (current.length === petCount) return current;
+      const next = [...current];
+      if (petCount > current.length) {
+        for (let i = current.length; i < petCount; i += 1) {
+          next.push("");
+        }
+      } else {
+        next.length = petCount;
+      }
+      return next;
+    });
+  }, [petCount]);
 
-  const allocation = useMemo(
-    () =>
-      determineAllocation({
-        wings,
-        species,
-        petCount,
-        checkIn,
-        checkOut,
-      }),
-    [wings, species, petCount, checkIn, checkOut],
-  );
-
-  const quote = useMemo(() => {
-    if (allocation.status !== "success") return null;
-    const assignmentQuotes = allocation.assignments
-      .map((assignment) => {
-        const baseQuote = calculateStayQuote({
-          wing: assignment.wing,
-          petCount: assignment.petCount,
-          checkInDate: checkIn,
-          checkOutDate: checkOut,
-          pricingTiers: assignment.wing.pricing_tiers,
-          specialRates: assignment.wing.special_rates,
-        });
-        if (!baseQuote) return null;
-        return {
-          totalAmount: baseQuote.totalAmount,
-          totalNights: baseQuote.totalNights,
-        };
-      })
-      .filter(Boolean) as Array<{ totalAmount: number; totalNights: number }>;
-
-    if (!assignmentQuotes.length) return null;
-
-    const totalAmount = assignmentQuotes.reduce((sum, item) => sum + item.totalAmount, 0);
-    const totalNights = assignmentQuotes[0].totalNights;
-
-    return {
-      totalAmount,
-      totalNights,
-      allocationCount: allocation.assignments.length,
-    };
-  }, [allocation, checkIn, checkOut]);
-
-  const validationMessage = useMemo(() => getAllocationValidationMessage(allocation), [allocation]);
+  const hotelPublished = Boolean(hotel?.is_published);
+  const petsValid = petForms.every((pet) => pet.trim().length > 0);
 
   const canSubmit =
     Boolean(hotel?.id) &&
+    hotelPublished &&
     allocation.status === "success" &&
     tutorName.trim().length > 2 &&
-    whatsappMask(tutorWhatsapp).length >= 10;
+    whatsappMask(tutorWhatsapp).length >= 10 &&
+    petsValid;
 
   const handleSubmit = () => {
     if (!hotel?.id) {
@@ -143,9 +118,18 @@ export function NewReservationDrawer({
       toast({ title: "Sem disponibilidade", description: validationMessage ?? "Ajuste as datas ou o número de pets.", variant: "destructive" });
       return;
     }
+    if (!petsValid) {
+      toast({ title: "Informe os pets", description: "Digite o nome de todos os pets desta reserva.", variant: "destructive" });
+      return;
+    }
     startTransition(async () => {
       try {
         const multi = allocation.assignments.length > 1;
+        const petQueue = petForms.map((pet) => ({
+          name: pet.trim(),
+          species,
+        }));
+        let petOffset = 0;
         await createInternalReservation({
           hotelId: hotel.id,
           checkInDate: checkIn,
@@ -157,10 +141,18 @@ export function NewReservationDrawer({
           notes: notes.trim(),
           assignments: allocation.assignments.map((assignment, index) => {
             const autoNote = multi ? `[Pawsada] Parte ${index + 1}/${allocation.assignments.length} de um pedido total com ${petCount} pet(s).` : undefined;
+            const assignmentPets = petQueue.slice(petOffset, petOffset + assignment.petCount);
+            petOffset += assignment.petCount;
+            if (assignmentPets.length !== assignment.petCount) {
+              throw new Error("Os dados dos pets estão inconsistentes.");
+            }
             return {
               wingId: assignment.wing.id,
               petCount: assignment.petCount,
-              petDetails: [{ species, count: assignment.petCount }],
+              petDetails: assignmentPets.map((pet) => ({
+                name: pet.name,
+                species: pet.species,
+              })),
               notes: autoNote,
             };
           }),
@@ -181,11 +173,13 @@ export function NewReservationDrawer({
     });
   };
 
-  const disabledReason = !wings.length
-    ? "Cadastre pelo menos uma ala ativa antes de criar reservas internas."
-    : !speciesOptions.length
-      ? "Atualize as alas para aceitar pelo menos uma espécie."
-      : null;
+  const disabledReason = !hotelPublished
+    ? "Publique o hotel para criar reservas internas."
+    : !wings.length
+      ? "Cadastre pelo menos uma ala ativa antes de criar reservas internas."
+      : !speciesOptions.length
+        ? "Atualize as alas para aceitar pelo menos uma espécie."
+        : null;
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
@@ -239,9 +233,8 @@ export function NewReservationDrawer({
                     key={value}
                     type="button"
                     onClick={() => setSpecies(value)}
-                    className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition ${
-                      species === value ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-500 hover:border-ink-300"
-                    }`}
+                    className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition ${species === value ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-500 hover:border-ink-300"
+                      }`}
                   >
                     <PawPrint className="h-4 w-4" />
                     {value === "dog" ? "Cães" : "Gatos"}
@@ -268,6 +261,27 @@ export function NewReservationDrawer({
                     +
                   </button>
                 </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
+              <div className="text-sm font-semibold text-ink-700">Pets nesta reserva</div>
+              <p className="mt-2 text-xs text-ink-500">Preencha os nomes para facilitar o atendimento.</p>
+              <div className="mt-4 space-y-2">
+                {petForms.map((value, index) => (
+                  <Input
+                    key={`pet-${index}`}
+                    value={value}
+                    onChange={(event) =>
+                      setPetForms((current) => {
+                        const next = [...current];
+                        next[index] = event.target.value;
+                        return next;
+                      })
+                    }
+                    placeholder={`Nome do pet ${index + 1}`}
+                  />
+                ))}
               </div>
             </div>
           </section>

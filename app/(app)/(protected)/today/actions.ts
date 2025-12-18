@@ -1,46 +1,29 @@
 'use server';
 
 import { randomUUID } from "crypto";
-import { addDays, addHours, eachDayOfInterval, parseISO } from "date-fns";
+import { addHours } from "date-fns";
 import { z } from "zod";
 import { supabaseServer } from "@/integrations/supabase/serverClient";
 import { supabaseServiceRole } from "@/integrations/supabase/serviceRoleClient";
+import type { Tables } from "@/integrations/supabase/types";
 import { calculateStayQuote, wingSupportsRequest } from "@/lib/capacity/capacityEngine";
-import { createReservation, type ReservationStatus } from "@/lib/supabase/reservations";
+import { createReservation } from "@/lib/supabase/reservations";
+import { findOrCreateTutor } from "@/lib/supabase/tutors";
+import { ensurePetsForTutor, getPetRecordByDescriptor } from "@/lib/supabase/pets";
+import { linkPetsToReservation } from "@/lib/supabase/reservationPets";
 import type { WingWithRelations } from "@/lib/supabase/wings";
+import {
+  assertWingAvailability,
+  fetchWingReservations,
+  isRangeBlocked,
+  type ReservationStatus,
+  type WingReservationSnapshot,
+} from "@/lib/reservations/reservationValidation";
+import { internalReservationSchema } from "@/lib/reservations/reservationSchemas";
 
-const speciesValues = ["dog", "cat"] as const;
-const speciesEnum = z.enum(speciesValues);
-
-const assignmentSchema = z.object({
-  wingId: z.string().uuid(),
-  petCount: z.number().int().positive(),
-  petDetails: z
-    .array(
-      z.object({
-        species: speciesEnum,
-        count: z.number().int().positive(),
-      }),
-    )
-    .min(1),
-  notes: z.string().max(500).optional().or(z.literal("")),
-});
-
-const reservationSchema = z.object({
-  hotelId: z.string().uuid(),
-  checkInDate: z.string().min(10),
-  checkOutDate: z.string().min(10),
-  petCount: z.number().int().positive(),
-  tutorName: z.string().min(2),
-  tutorWhatsapp: z.string().min(10),
-  tutorEmail: z.string().email().optional().or(z.literal("")),
-  notes: z.string().max(500).optional().or(z.literal("")),
-  allocationGroupId: z.string().uuid().optional(),
-  assignments: z.array(assignmentSchema).min(1),
-});
 
 export async function createInternalReservation(rawInput: unknown) {
-  const input = reservationSchema.parse(rawInput);
+  const input = internalReservationSchema.parse(rawInput);
 
   const {
     data: authData,
@@ -54,11 +37,13 @@ export async function createInternalReservation(rawInput: unknown) {
     throw new Error("É preciso estar autenticado para criar reservas.");
   }
 
+  type MinimalHotel = Pick<Tables<"hotels">, "id" | "owner_id" | "reservation_hold_hours" | "is_published">;
+
   const { data: hotel, error: hotelError } = await supabaseServer
     .from("hotels")
-    .select("id, owner_id, reservation_hold_hours")
+    .select("id, owner_id, reservation_hold_hours, is_published")
     .eq("id", input.hotelId)
-    .maybeSingle();
+    .maybeSingle<MinimalHotel>();
 
   if (hotelError) {
     throw hotelError;
@@ -69,6 +54,9 @@ export async function createInternalReservation(rawInput: unknown) {
   if (hotel.owner_id !== authData.user.id) {
     throw new Error("Você não tem permissão para criar reservas neste hotel.");
   }
+  if (!hotel.is_published) {
+    throw new Error("Publique o hotel antes de criar reservas internas.");
+  }
 
   const assignmentTotal = input.assignments.reduce((sum, assignment) => sum + assignment.petCount, 0);
   if (assignmentTotal !== input.petCount) {
@@ -76,8 +64,7 @@ export async function createInternalReservation(rawInput: unknown) {
   }
 
   input.assignments.forEach((assignment, index) => {
-    const detailTotal = assignment.petDetails.reduce((sum, item) => sum + item.count, 0);
-    if (detailTotal !== assignment.petCount) {
+    if (assignment.petDetails.length !== assignment.petCount) {
       throw new Error(`Quantidade de pets não confere no segmento ${index + 1}.`);
     }
   });
@@ -87,13 +74,15 @@ export async function createInternalReservation(rawInput: unknown) {
   }
 
   const wingIds = Array.from(new Set(input.assignments.map((assignment) => assignment.wingId)));
-  const { data: wingsRaw, error: wingsError } = await supabaseServer
+  const { data: wingsRaw, error: wingsError } = (await supabaseServer
     .from("hotel_wings")
     .select(
       "*, special_rates:hotel_wing_special_rates(*), pricing_tiers:hotel_wing_pricing_tiers(*), blocked_periods:hotel_wing_blocked_periods(*)",
     )
     .eq("hotel_id", hotel.id)
-    .in("id", wingIds);
+    .in("id", wingIds)) as {
+      data: WingWithRelations[] | null; error: Error | null;
+    };
 
   if (wingsError) {
     throw wingsError;
@@ -113,8 +102,55 @@ export async function createInternalReservation(rawInput: unknown) {
   const holdDuration = hotel.reservation_hold_hours ?? 24;
   const wingReservationCache = new Map<string, Awaited<ReturnType<typeof fetchWingReservations>>>();
 
+  const tutor = await findOrCreateTutor(
+    {
+      hotelId: hotel.id,
+      fullName: input.tutorName,
+      whatsapp: input.tutorWhatsapp,
+      email: input.tutorEmail ?? null,
+      notes: input.notes ?? null,
+    },
+    supabaseServiceRole,
+  );
+
+  const flatPetDescriptors = input.assignments.flatMap((assignment) => assignment.petDetails);
+  const petRecords = await ensurePetsForTutor(
+    {
+      hotelId: hotel.id,
+      tutorId: tutor.id,
+      pets: flatPetDescriptors.map((pet) => ({
+        name: pet.name,
+        species: pet.species,
+        notes: pet.notes ?? null,
+      })),
+      client: supabaseServiceRole,
+    },
+  );
+
+  const assignmentsWithPets = input.assignments.map((assignment, assignmentIndex) => {
+    const petsWithIds = assignment.petDetails.map((pet) => {
+      const record = getPetRecordByDescriptor(petRecords, { name: pet.name, species: pet.species });
+      if (!record) {
+        throw new Error(`Não foi possível relacionar o pet ${pet.name} ao tutor.`);
+      }
+      return {
+        ...pet,
+        petId: record.id,
+      };
+    });
+
+    if (petsWithIds.length !== assignment.petCount) {
+      throw new Error(`Quantidade de pets não confere no segmento ${assignmentIndex + 1}.`);
+    }
+
+    return {
+      ...assignment,
+      petDetails: petsWithIds,
+    };
+  });
+
   try {
-    for (const assignment of input.assignments) {
+    for (const assignment of assignmentsWithPets) {
       const wing = wingMap.get(assignment.wingId)!;
       const speciesList = Array.from(new Set(assignment.petDetails.map((item) => item.species)));
 
@@ -139,6 +175,7 @@ export async function createInternalReservation(rawInput: unknown) {
         checkInDate: input.checkInDate,
         checkOutDate: input.checkOutDate,
         petCount: assignment.petCount,
+        tutorId: tutor.id,
       });
 
       const quote = calculateStayQuote({
@@ -179,6 +216,17 @@ export async function createInternalReservation(rawInput: unknown) {
 
       if (reservation?.id) {
         createdReservationIds.push(reservation.id);
+        await linkPetsToReservation(
+          assignment.petDetails.map((pet) => ({
+            reservationId: reservation.id,
+            hotelId: hotel.id,
+            petId: pet.petId,
+            petName: pet.name,
+            species: pet.species,
+            notes: pet.notes ?? null,
+          })),
+          supabaseServiceRole,
+        );
         existingReservations.push({
           id: reservation.id,
           pet_count: assignment.petCount,
@@ -186,6 +234,7 @@ export async function createInternalReservation(rawInput: unknown) {
           check_in_date: input.checkInDate,
           check_out_date: input.checkOutDate,
           hold_expires_at: holdExpiration,
+          tutor_id: tutor.id,
         });
       }
     }
@@ -201,94 +250,4 @@ export async function createInternalReservation(rawInput: unknown) {
     reservationIds: createdReservationIds,
     allocationGroupId,
   } as const;
-}
-
-async function fetchWingReservations({
-  hotelId,
-  wingId,
-  cache,
-}: {
-  hotelId: string;
-  wingId: string;
-  cache: Map<string, Array<WingReservationSnapshot>>;
-}) {
-  if (cache.has(wingId)) {
-    return cache.get(wingId)!;
-  }
-
-  const { data, error } = await supabaseServer
-    .from("hotel_reservations")
-    .select("id, status, pet_count, check_in_date, check_out_date, hold_expires_at")
-    .eq("hotel_id", hotelId)
-    .eq("wing_id", wingId)
-    .in("status", ["pending_owner_confirmation", "owner_contacted", "confirmed"]);
-
-  if (error) {
-    throw error;
-  }
-
-  const payload = (data ?? []) as WingReservationSnapshot[];
-  cache.set(wingId, payload);
-  return payload;
-}
-
-type WingReservationSnapshot = {
-  id: string;
-  status: ReservationStatus;
-  pet_count: number;
-  check_in_date: string;
-  check_out_date: string;
-  hold_expires_at: string | null;
-};
-
-function assertWingAvailability({
-  reservations,
-  wing,
-  checkInDate,
-  checkOutDate,
-  petCount,
-}: {
-  reservations: WingReservationSnapshot[];
-  wing: WingWithRelations;
-  checkInDate: string;
-  checkOutDate: string;
-  petCount: number;
-}) {
-  const nights = eachDayOfInterval({ start: parseISO(checkInDate), end: addDays(parseISO(checkOutDate), -1) });
-  nights.forEach((night) => {
-    let hardReserved = 0;
-
-    reservations.forEach((reservation) => {
-      if (!isDateWithinReservation(night, reservation.check_in_date, reservation.check_out_date)) return;
-      if (reservation.status === "confirmed" || reservation.status === "owner_contacted") {
-        hardReserved += reservation.pet_count;
-      }
-    });
-
-    if (hardReserved + petCount > wing.max_pets) {
-      throw new Error(`Sem disponibilidade suficiente em ${wing.name} para ${formatIsoDate(night)}.`);
-    }
-  });
-}
-
-function isDateWithinReservation(target: Date, startIso: string, endIso: string) {
-  const start = parseISO(startIso);
-  const end = parseISO(endIso);
-  return target >= start && target < end;
-}
-
-function isRangeBlocked(wing: WingWithRelations, checkInIso: string, checkOutIso: string) {
-  if (!wing.blocked_periods?.length) return false;
-  const start = parseISO(checkInIso);
-  const end = parseISO(checkOutIso);
-
-  return wing.blocked_periods.some((period) => {
-    const blockStart = parseISO(period.start_date);
-    const blockEnd = addDays(parseISO(period.end_date), 1);
-    return blockStart < end && start < blockEnd;
-  });
-}
-
-function formatIsoDate(date: Date) {
-  return date.toISOString().slice(0, 10);
 }

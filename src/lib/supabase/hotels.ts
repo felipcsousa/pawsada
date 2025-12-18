@@ -127,7 +127,7 @@ export async function publishHotel(input: HotelDraftInput & { slug: string }) {
   return data;
 }
 
-export async function fetchHotelBySlug(slug: string) {
+async function fetchHotelBySlug(slug: string) {
   const { data, error } = await supabase
     .from("hotels")
     .select("*")
@@ -142,7 +142,7 @@ export async function fetchHotelBySlug(slug: string) {
   return data;
 }
 
-export async function convertToWebP(file: File): Promise<Blob> {
+async function convertToWebP(file: File): Promise<Blob> {
   const imageBitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
   canvas.width = imageBitmap.width;

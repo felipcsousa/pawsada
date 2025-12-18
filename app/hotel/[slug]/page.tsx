@@ -7,6 +7,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import type { WingWithRelations } from "@/lib/supabase/wings";
 import type { ReservationRecord } from "@/lib/supabase/reservations";
 import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
+import { getAvailabilityWindow } from "@/lib/reservations/availabilityWindow";
 import ReservationWidget, { type WingAvailabilityPayload } from "@/views/public/ReservationWidget";
 import {
   Building2,
@@ -19,7 +20,6 @@ import {
   ShieldCheck,
   Star,
 } from "lucide-react";
-import { addDays } from "date-fns";
 import { notFound } from "next/navigation";
 
 export const revalidate = 300;
@@ -84,10 +84,7 @@ const PublicHotelPage = async ({ params }: { params: { slug: string } }) => {
     notFound();
   }
 
-  const horizonStart = new Date();
-  const horizonEnd = addDays(horizonStart, 60);
-  const availabilityStartIso = horizonStart.toISOString().slice(0, 10);
-  const availabilityEndIso = horizonEnd.toISOString().slice(0, 10);
+  const { startIso: availabilityStartIso, endIso: availabilityEndIso } = getAvailabilityWindow();
 
   const [wings, reservations] = await Promise.all([
     fetchWings(data.id),
@@ -117,7 +114,7 @@ const PublicHotelPage = async ({ params }: { params: { slug: string } }) => {
   };
 
   return (
-    <main className="min-h-screen bg-surface pb-16 font-sans text-ink-900">
+    <main className="min-h-screen bg-surface pb-32 md:pb-16 font-sans text-ink-900">
       <div className="relative h-[40vh] min-h-[300px] w-full bg-ink-900">
         {data?.cover_image_url ? (
           <div className="absolute inset-0">
@@ -186,7 +183,7 @@ const PublicHotelPage = async ({ params }: { params: { slug: string } }) => {
 
             <Card className="p-6 md:p-8 rounded-3xl border-ink-100 shadow-sm order-last lg:order-none">
               <h2 className="text-xl font-semibold mb-6">O que oferecemos</h2>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {data?.accepts_dogs && (
                   <div className="flex flex-col gap-2 p-4 rounded-2xl bg-ink-50/50 hover:bg-ink-50 transition-colors">
                     <PawPrint className="h-6 w-6" style={{ color: accentColor }} />

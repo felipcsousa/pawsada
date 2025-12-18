@@ -1,11 +1,23 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { Database, Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import type {
+  Database,
+  Tables,
+  TablesInsert,
+  TablesUpdate,
+} from "@/integrations/supabase/types";
 import type { Json } from "@/integrations/supabase/types";
 
 export type ReservationRecord = Tables<"hotel_reservations">;
 export type ReservationEventRecord = Tables<"hotel_reservation_events">;
 export type ReservationStatus = Database["public"]["Enums"]["reservation_status"];
+
+export type ReservationPetDetail = {
+  name?: string;
+  species?: Database["public"]["Enums"]["pet_species"];
+  notes?: string | null;
+  petId?: string;
+};
 
 export type ReservationInput = {
   hotelId: string;
@@ -20,7 +32,7 @@ export type ReservationInput = {
   checkOutWindowStart?: string | null;
   checkOutWindowEnd?: string | null;
   petCount: number;
-  petDetails?: Json;
+  petDetails?: ReservationPetDetail[] | Json;
   nightlyRate?: number | null;
   totalAmount?: number | null;
   tutorName: string;
@@ -28,6 +40,7 @@ export type ReservationInput = {
   tutorEmail?: string | null;
   notes?: string | null;
   holdExpiresAt?: string | null;
+  tutorId?: string | null;
 };
 
 export type ReservationFilter = {
@@ -62,6 +75,7 @@ function mapReservationInput(input: ReservationInput): TablesInsert<"hotel_reser
     tutor_email: input.tutorEmail ?? null,
     notes: input.notes ?? null,
     hold_expires_at: input.holdExpiresAt ?? null,
+    tutor_id: input.tutorId ?? null,
   };
 }
 
@@ -134,7 +148,7 @@ export async function fetchReservations(filter: ReservationFilter, client?: Supa
   return (data ?? []) as ReservationRecord[];
 }
 
-export async function markReservationAlerted(id: string, client?: SupabaseClient<Database>) {
+async function markReservationAlerted(id: string, client?: SupabaseClient<Database>) {
   return updateReservation(id, { alert_triggered: true }, client);
 }
 

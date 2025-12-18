@@ -15,6 +15,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { signUpWithEmail } from "@/lib/supabase/auth";
 import { getSafeRedirectPath, navigateToApp } from "@/lib/appDomain";
+import { AuthField } from "./components/AuthField";
+import { AuthLoading } from "./components/AuthLoading";
 
 const signupSchema = z.object({
   name: z.string().min(3, "Nome deve ter ao menos 3 caracteres").max(100),
@@ -94,11 +96,7 @@ export default function Signup() {
   };
 
   if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
-      </div>
-    );
+    return <AuthLoading />;
   }
 
   return (
@@ -112,66 +110,42 @@ export default function Signup() {
       }}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
-        {/* Name field */}
-        <div className="space-y-2">
-          <Label htmlFor="name">Nome completo</Label>
-          <Input
-            id="name"
-            type="text"
-            placeholder="Seu nome"
-            className={errors.name ? "border-red-500 focus-visible:ring-red-500" : ""}
-            {...register("name")}
-          />
-          {errors.name && (
-            <p className="text-sm text-red-500" role="alert">{errors.name.message}</p>
-          )}
-        </div>
+        <AuthField
+          id="name"
+          label="Nome completo"
+          placeholder="Seu nome"
+          error={errors.name?.message}
+          register={register("name")}
+        />
 
-        {/* Email field */}
-        <div className="space-y-2">
-          <Label htmlFor="email">E-mail</Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="seu@email.com"
-            className={errors.email ? "border-red-500 focus-visible:ring-red-500" : ""}
-            {...register("email")}
-          />
-          {errors.email && (
-            <p className="text-sm text-red-500" role="alert">{errors.email.message}</p>
-          )}
-        </div>
+        <AuthField
+          id="email"
+          label="E-mail"
+          type="email"
+          placeholder="seu@email.com"
+          error={errors.email?.message}
+          register={register("email")}
+        />
 
-        {/* Password field */}
-        <div className="space-y-2">
-          <Label htmlFor="password">Senha</Label>
-          <Input
-            id="password"
-            type="password"
-            placeholder="••••••••"
-            className={errors.password ? "border-red-500 focus-visible:ring-red-500" : ""}
-            {...register("password")}
-          />
+        <AuthField
+          id="password"
+          label="Senha"
+          type="password"
+          placeholder="••••••••"
+          error={errors.password?.message}
+          register={register("password")}
+        >
           <PasswordStrength password={password || ""} />
-          {errors.password && (
-            <p className="text-sm text-red-500" role="alert">{errors.password.message}</p>
-          )}
-        </div>
+        </AuthField>
 
-        {/* Confirm password field */}
-        <div className="space-y-2">
-          <Label htmlFor="confirmPassword">Confirmar senha</Label>
-          <Input
-            id="confirmPassword"
-            type="password"
-            placeholder="••••••••"
-            className={errors.confirmPassword ? "border-red-500 focus-visible:ring-red-500" : ""}
-            {...register("confirmPassword")}
-          />
-          {errors.confirmPassword && (
-            <p className="text-sm text-red-500" role="alert">{errors.confirmPassword.message}</p>
-          )}
-        </div>
+        <AuthField
+          id="confirmPassword"
+          label="Confirmar senha"
+          type="password"
+          placeholder="••••••••"
+          error={errors.confirmPassword?.message}
+          register={register("confirmPassword")}
+        />
 
         {/* Terms checkbox */}
         <div className="flex items-start gap-3">

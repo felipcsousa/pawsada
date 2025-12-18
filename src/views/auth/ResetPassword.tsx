@@ -14,6 +14,8 @@ import { PasswordStrength } from "@/components/ui/password-strength";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { navigateToApp } from "@/lib/appDomain";
+import { AuthField } from "./components/AuthField";
+import { AuthLoading } from "./components/AuthLoading";
 
 const resetPasswordSchema = z
   .object({
@@ -108,9 +110,7 @@ const ResetPassword = () => {
       }}
     >
       {!sessionChecked ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin text-brand-400" />
-        </div>
+        <AuthLoading />
       ) : !hasActiveRecoverySession ? (
         <div className="space-y-6">
           <div className="space-y-2">
@@ -125,38 +125,25 @@ const ResetPassword = () => {
         </div>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="password">Nova senha</Label>
-            <Input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              className={errors.password ? "border-red-500 focus-visible:ring-red-500" : ""}
-              {...register("password")}
-            />
+          <AuthField
+            id="password"
+            label="Nova senha"
+            type="password"
+            placeholder="••••••••"
+            error={errors.password?.message}
+            register={register("password")}
+          >
             <PasswordStrength password={password || ""} />
-            {errors.password && (
-              <p className="text-sm text-red-500" role="alert">
-                {errors.password.message}
-              </p>
-            )}
-          </div>
+          </AuthField>
 
-          <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirmar nova senha</Label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              placeholder="••••••••"
-              className={errors.confirmPassword ? "border-red-500 focus-visible:ring-red-500" : ""}
-              {...register("confirmPassword")}
-            />
-            {errors.confirmPassword && (
-              <p className="text-sm text-red-500" role="alert">
-                {errors.confirmPassword.message}
-              </p>
-            )}
-          </div>
+          <AuthField
+            id="confirmPassword"
+            label="Confirmar nova senha"
+            type="password"
+            placeholder="••••••••"
+            error={errors.confirmPassword?.message}
+            register={register("confirmPassword")}
+          />
 
           <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
             {isLoading ? (

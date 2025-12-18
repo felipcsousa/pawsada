@@ -1,0 +1,81 @@
+import { ReservationFilterKey, ReservationFilter } from "./types";
+import { RESERVATION_FILTERS } from "./constants";
+import { cn } from "@/lib/utils";
+import { Search, Filter } from "lucide-react";
+
+interface ReservationFilterSectionProps {
+    currentFilter: ReservationFilterKey;
+    onFilterChange: (filter: ReservationFilterKey) => void;
+    counts: Record<ReservationFilterKey, number>;
+}
+
+export function ReservationFilterSection({
+    currentFilter,
+    onFilterChange,
+    counts,
+}: ReservationFilterSectionProps) {
+    return (
+        <section className="space-y-4">
+            {/* Mobile: Underlined Tabs */}
+            <div className="flex w-full border-b border-ink-100 md:hidden overflow-x-auto no-scrollbar">
+                {RESERVATION_FILTERS.map((filter) => (
+                    <button
+                        key={filter.key}
+                        onClick={() => onFilterChange(filter.key)}
+                        className={cn(
+                            "relative flex-none px-4 py-3 text-sm font-medium transition",
+                            currentFilter === filter.key
+                                ? "text-brand-600 after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-brand-600"
+                                : "text-ink-500"
+                        )}
+                    >
+                        {filter.label}
+                        {counts[filter.key] > 0 && (
+                            <span className={cn(
+                                "ml-1.5 rounded-full px-1.5 py-0.5 text-[10px]",
+                                currentFilter === filter.key ? "bg-brand-100 text-brand-700" : "bg-ink-100 text-ink-600"
+                            )}>
+                                {counts[filter.key]}
+                            </span>
+                        )}
+                    </button>
+                ))}
+            </div>
+
+            {/* Desktop: Chips + Search */}
+            <div className="hidden items-center justify-between gap-4 md:flex">
+                <div className="flex flex-wrap gap-2">
+                    {RESERVATION_FILTERS.map((filter) => (
+                        <button
+                            key={filter.key}
+                            onClick={() => onFilterChange(filter.key)}
+                            className={cn(
+                                "rounded-full border px-4 py-1.5 text-sm font-medium transition",
+                                currentFilter === filter.key
+                                    ? "border-brand-600 bg-brand-600 text-white"
+                                    : "border-ink-200 bg-white text-ink-600 hover:border-ink-300"
+                            )}
+                        >
+                            {filter.label}
+                            <span className={cn(
+                                "ml-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1 text-[10px]",
+                                currentFilter === filter.key ? "bg-white/20 text-white" : "bg-ink-100 text-ink-500"
+                            )}>
+                                {counts[filter.key]}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+
+                <div className="relative flex-1 max-w-xs">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                    <input
+                        type="text"
+                        placeholder="Buscar tutor ou pet..."
+                        className="w-full rounded-full border border-ink-200 bg-white py-2 pl-10 pr-4 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400"
+                    />
+                </div>
+            </div>
+        </section>
+    );
+}

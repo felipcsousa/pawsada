@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { Step3Requirements } from "../steps/Step3Requirements";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import type { Step1Data, Step2Data } from "@/lib/schemas/onboardingSchemas";
@@ -53,15 +53,16 @@ jest.mock("@/components/onboarding/OnboardingSummary", () => ({
   OnboardingSummary: () => <div data-testid="summary" />,
 }));
 
-jest.mock("@/lib/supabase/hotels", () => ({
-  checkSlugAvailability: jest.fn().mockResolvedValue({ available: true, suggestions: [] }),
-  publishHotel: jest.fn().mockResolvedValue({
-    id: "hotel-1",
-    slug: "hotel-teste",
-    original_slug: "hotel-teste",
+jest.mock("@/hooks/useOnboardingStatus", () => ({
+  useOnboardingStatus: () => ({
+    loading: false,
+    hotel: null,
+    hasPublishedHotel: false,
+    hasDraft: false,
+    requiresOnboarding: true,
+    error: null,
+    refetch: jest.fn(),
   }),
-  uploadHotelCover: jest.fn().mockResolvedValue("https://example.com/cover.webp"),
-  fetchHotelByOwner: jest.fn().mockResolvedValue(null),
 }));
 
 describe("Step3Requirements", () => {
@@ -78,18 +79,20 @@ describe("Step3Requirements", () => {
   it("updates the onboarding store as the description changes", async () => {
     setupStore();
     render(
-      <OnboardingStatusProvider>
-        <Step3Requirements />
-      </OnboardingStatusProvider>,
+      <Step3Requirements />
     );
 
     const textarea = screen.getByLabelText(/Descreva seu hotel/i);
-    await act(async () => {
+
+    act(() => {
       fireEvent.change(textarea, { target: { value: "Descrição com pelo menos quarenta caracteres para teste." } });
     });
 
-    expect(useOnboardingStore.getState().step3Data?.description).toBe(
-      "Descrição com pelo menos quarenta caracteres para teste."
-    );
+    // Use waitFor to allow for state updates to propagate
+    await waitFor(() => {
+      expect(useOnboardingStore.getState().step3Data?.description).toBe(
+        "Descrição com pelo menos quarenta caracteres para teste."
+      );
+    }, { timeout: 3000 });
   });
 });

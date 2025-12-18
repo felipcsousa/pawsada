@@ -1,0 +1,242 @@
+import { useQuery } from "@tanstack/react-query";
+import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CalendarDays, MapPin, PawPrint, ClipboardList, User, Phone } from "lucide-react";
+import { ReservationRecord, fetchReservationEvents } from "@/lib/supabase/reservations";
+import { WingWithRelations } from "@/lib/supabase/wings";
+import { ReservationAction } from "./types";
+import { STATUS_META, STATUS_ACTIONS, SOURCE_LABEL } from "./constants";
+import { 
+  getHoldAlert, 
+  getNightCount, 
+  formatDateRange, 
+  formatPetSummary, 
+  formatDisplayDate, 
+  formatWhatsapp, 
+  formatDisplayDateTime, 
+  formatEventActor, 
+  formatCurrencyBRL 
+} from "./utils";
+import { cn } from "@/lib/utils";
+
+interface ReservationDetailsDrawerProps {
+  reservation: ReservationRecord | null;
+  wing?: WingWithRelations;
+  onClose: () => void;
+  onActionSelect: (reservation: ReservationRecord, action: ReservationAction) => void;
+  isUpdating: boolean;
+}
+
+export function ReservationDetailsDrawer({
+  reservation,
+  wing,
+  onClose,
+  onActionSelect,
+  isUpdating,
+}: ReservationDetailsDrawerProps) {
+  const reservationId = reservation?.id ?? null;
+  const { data: events = [], isLoading: loadingEvents } = useQuery({
+    queryKey: ["reservation:events", reservationId],
+    queryFn: () => fetchReservationEvents(reservationId!),
+    enabled: Boolean(reservationId),
+  });
+
+  if (!reservation) return null;
+
+  const statusInfo = STATUS_META[reservation.status];
+  const holdAlert = getHoldAlert(reservation.hold_expires_at);
+  const actions = STATUS_ACTIONS[reservation.status] ?? [];
+  const nights = getNightCount(reservation.check_in_date, reservation.check_out_date);
+
+  return (
+    <Drawer open={Boolean(reservation)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
+      <DrawerContent className="max-h-[90vh] min-h-[60vh] rounded-t-3xl bg-white">
+        <div className="mx-auto w-full max-w-3xl space-y-6 overflow-y-auto px-6 py-6">
+          <DrawerHeader className="px-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-sm text-ink-500 font-medium">Pedido #{reservation.id.slice(0, 8)}</p>
+                <DrawerTitle className="text-ink-900 text-2xl font-bold">{reservation.tutor_name}</DrawerTitle>
+              </div>
+              <Badge className={cn("border text-xs font-semibold px-3 py-1 rounded-full", statusInfo.badgeClass)}>
+                {statusInfo.label}
+              </Badge>
+            </div>
+            <p className="text-sm text-ink-400 mt-1">{statusInfo.description}</p>
+          </DrawerHeader>
+
+          {holdAlert && (
+            <div
+              className={cn(
+                "rounded-2xl border px-4 py-3 text-sm font-medium",
+                holdAlert.variant === "danger"
+                  ? "border-destructive/20 bg-destructive/5 text-destructive"
+                  : "border-amber-200 bg-amber-50 text-amber-800",
+              )}
+            >
+              {holdAlert.message}
+            </div>
+          )}
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <InfoBlock
+              icon={CalendarDays}
+              title="Período"
+              description={formatDateRange(reservation.check_in_date, reservation.check_out_date)}
+              helper={`${nights} noite${nights > 1 ? "s" : ""} · ${reservation.pet_count} pet${reservation.pet_count > 1 ? "s" : ""}`}
+            />
+            <InfoBlock
+              icon={MapPin}
+              title="Ala sugerida"
+              description={wing?.name ?? "Não atribuída"}
+              helper={wing?.allowed_species?.join(" / ")}
+            />
+            <InfoBlock
+              icon={PawPrint}
+              title="Pets informados"
+              description={formatPetSummary(reservation.pet_details)}
+              helper={`${reservation.pet_count} no total`}
+            />
+            <InfoBlock
+              icon={ClipboardList}
+              title="Origem"
+              description={SOURCE_LABEL[reservation.source] ?? "Outro canal"}
+              helper={`Criado em ${formatDisplayDate(reservation.created_at)}`}
+            />
+            <InfoBlock
+              icon={User}
+              title="Tutor"
+              description={reservation.tutor_name}
+              helper={reservation.tutor_email ?? "Sem e-mail"}
+            />
+            <InfoBlock
+              icon={Phone}
+              title="WhatsApp"
+              description={formatWhatsapp(reservation.tutor_whatsapp)}
+              helper="Clique para abrir conversa"
+              action={
+                <Button
+                  asChild
+                  size="sm"
+                  variant="secondary"
+                  className="rounded-full text-xs font-semibold px-4"
+                >
+                  <a
+                    href={`https://wa.me/55${reservation.tutor_whatsapp.replace(/\D/g, "")}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Abrir chat
+                  </a>
+                </Button>
+              }
+            />
+          </div>
+
+          <div className="rounded-2xl border border-ink-100 bg-white p-5">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-400 mb-4">Histórico da reserva</p>
+            {loadingEvents ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="space-y-2">
+                    <Skeleton className="h-4 w-1/3 rounded-full" />
+                    <Skeleton className="h-3 w-full rounded-full" />
+                  </div>
+                ))}
+              </div>
+            ) : events.length ? (
+              <ul className="space-y-4 relative before:absolute before:left-2 before:top-2 before:bottom-2 before:w-px before:bg-ink-100">
+                {events.map((event) => (
+                  <li key={event.id} className="pl-6 relative">
+                    <div className="absolute left-0 top-1.5 h-4 w-4 rounded-full border-2 border-white bg-brand-400 shadow-sm" />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-sm font-bold text-ink-900">{STATUS_META[event.status]?.label ?? event.status}</div>
+                      <span className="text-[10px] font-medium text-ink-400">{formatDisplayDateTime(event.created_at)}</span>
+                    </div>
+                    <p className="text-[10px] text-ink-500 mt-0.5">
+                      Por {formatEventActor(event.actor_name, event.actor_email)}
+                    </p>
+                    {event.note && (
+                      <div className="mt-2 text-sm text-ink-600 bg-ink-50/50 p-2.5 rounded-lg border border-ink-100/50">
+                        {event.note}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-ink-400 italic">Nenhuma interação registrada.</p>
+            )}
+          </div>
+
+          {reservation.notes && (
+            <div className="rounded-2xl border border-ink-100 bg-brand-50/20 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-brand-600 mb-2">Comentário do Tutor</p>
+              <p className="text-sm text-ink-700 leading-relaxed whitespace-pre-line font-medium italic">"{reservation.notes}"</p>
+            </div>
+          )}
+
+          {reservation.total_amount && (
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/30 p-5 flex items-center justify-between">
+              <div>
+                 <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 mb-1">Cotação Estimada</p>
+                 <p className="text-2xl font-black text-emerald-900 leading-none">{formatCurrencyBRL(reservation.total_amount)}</p>
+              </div>
+              <div className="text-[10px] text-emerald-600 font-medium text-right max-w-[120px] leading-tight">
+                Valor visualizado pelo tutor no envio.
+              </div>
+            </div>
+          )}
+        </div>
+        <DrawerFooter className="border-t border-ink-100 bg-white px-6 py-5">
+          {actions.length ? (
+            <div className="flex flex-wrap gap-3">
+              {actions.map((action) => (
+                <Button
+                  key={action.target}
+                  variant={action.variant}
+                  className="flex-1 rounded-full h-11 font-bold text-sm"
+                  onClick={() => onActionSelect(reservation, action)}
+                  disabled={isUpdating}
+                >
+                  <action.icon className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {action.label}
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-center w-full text-sm text-ink-400 font-medium italic">Este pedido está concluído.</p>
+          )}
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+function InfoBlock({
+  icon: Icon,
+  title,
+  description,
+  helper,
+  action,
+}: {
+  icon: React.ElementType;
+  title: string;
+  description: string;
+  helper?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-2xl border border-ink-100 p-4 transition-colors hover:border-brand-100 hover:bg-brand-50/5 group">
+      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-ink-400 mb-2">
+        <Icon className="h-3.5 w-3.5 text-brand-500 group-hover:scale-110 transition-transform" aria-hidden="true" />
+        {title}
+      </div>
+      <p className="text-sm font-bold text-ink-900 leading-tight">{description}</p>
+      {helper && <p className="text-[10px] text-ink-400 font-medium mt-1">{helper}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
+}

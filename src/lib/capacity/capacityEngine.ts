@@ -53,15 +53,20 @@ export function buildWingCalendar({
 }: BuildCalendarInput): WingAvailabilityDay[] {
   const intervalDates = eachDayInclusive(startDate, endDate);
   const now = new Date();
+  const exclusiveUse = wing.sharing_policy !== "mixed";
 
   return intervalDates.map((date) => {
     let hardReserved = 0;
     let softReserved = 0;
+    let hasExclusiveOccupancy = false;
 
     reservations.forEach((reservation) => {
       if (!isSameWingReservationOnDate(reservation, wing.id, date)) return;
       if (reservation.status === "confirmed" || reservation.status === "owner_contacted") {
         hardReserved += reservation.pet_count;
+        if (exclusiveUse) {
+          hasExclusiveOccupancy = true;
+        }
         return;
       }
 
@@ -70,18 +75,30 @@ export function buildWingCalendar({
         const holdActive = holdExpiresAt ? holdExpiresAt.getTime() > now.getTime() : true;
         if (holdActive) {
           softReserved += reservation.pet_count;
+          if (exclusiveUse) {
+            hasExclusiveOccupancy = true;
+          }
         }
       }
     });
 
     const blocked = blockedPeriods.find((period) => isDateWithinPeriod(date, period.start_date, period.end_date));
-    const remaining = Math.max(0, wing.max_pets - hardReserved);
+    const exclusiveLock = exclusiveUse && hasExclusiveOccupancy;
+    const remaining = blocked || exclusiveLock ? 0 : Math.max(0, wing.max_pets - hardReserved);
     const totalReserved = hardReserved + softReserved;
-    const occupancyPercent = wing.max_pets === 0 ? 0 : Math.min(100, (totalReserved / wing.max_pets) * 100);
+    const occupancyPercent = exclusiveUse
+      ? exclusiveLock
+        ? 100
+        : 0
+      : wing.max_pets === 0
+        ? 0
+        : Math.min(100, (totalReserved / wing.max_pets) * 100);
 
     let status: CapacityStatus = "available";
     if (blocked) {
       status = "blocked";
+    } else if (exclusiveLock) {
+      status = hardReserved > 0 ? "full" : "limited";
     } else if (remaining === 0 && hardReserved >= wing.max_pets) {
       status = "full";
     } else if (occupancyPercent >= alertThreshold || (remaining === 0 && softReserved > 0)) {

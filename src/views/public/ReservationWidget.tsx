@@ -11,15 +11,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import type { Database } from "@/integrations/supabase/types";
+import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { calculateStayQuote } from "@/lib/capacity/capacityEngine";
 import { submitReservationRequest } from "../../../app/hotel/[slug]/actions";
+import { useReservationSelection } from "@/hooks/useReservationSelection";
 import { Loader2, CalendarIcon, Users } from "lucide-react";
 import {
   addDaysISO,
-  deriveSpeciesOptions,
-  determineAllocation,
-  getAllocationValidationMessage,
-  nextDay,
   type WingAvailabilityPayload,
 } from "@/lib/reservations/newReservationHelpers";
 
@@ -42,65 +40,26 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
   // ...
 
 
-  const [species, setSpecies] = useState<Database["public"]["Enums"]["pet_species"]>("dog");
-  const [petCount, setPetCount] = useState(1);
-  const [checkIn, setCheckIn] = useState(availabilityStart);
-  const [checkOut, setCheckOut] = useState(nextDay(availabilityStart, availabilityEnd));
+  const {
+    species,
+    setSpecies,
+    petCount,
+    setPetCount,
+    checkIn,
+    setCheckIn,
+    checkOut,
+    setCheckOut,
+    speciesOptions,
+    allocation,
+    quote,
+    validationMessage,
+  } = useReservationSelection({
+    wings,
+    availabilityStart,
+    availabilityEnd,
+  });
+
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  const speciesOptions = useMemo(() => deriveSpeciesOptions(wings), [wings]);
-
-  useEffect(() => {
-    if (speciesOptions.length && !speciesOptions.includes(species)) {
-      setSpecies(speciesOptions[0]);
-    }
-  }, [speciesOptions, species]);
-
-  const allocation = useMemo(
-    () =>
-      determineAllocation({
-        wings,
-        species,
-        petCount,
-        checkIn,
-        checkOut,
-      }),
-    [wings, species, petCount, checkIn, checkOut],
-  );
-
-  const quote = useMemo(() => {
-    if (allocation.status !== "success") return null;
-    const assignmentQuotes = allocation.assignments
-      .map((assignment) => {
-        const baseQuote = calculateStayQuote({
-          wing: assignment.wing,
-          petCount: assignment.petCount,
-          checkInDate: checkIn,
-          checkOutDate: checkOut,
-          pricingTiers: assignment.wing.pricing_tiers,
-          specialRates: assignment.wing.special_rates,
-        });
-        if (!baseQuote) return null;
-        return {
-          totalAmount: baseQuote.totalAmount,
-          totalNights: baseQuote.totalNights,
-        };
-      })
-      .filter(Boolean) as Array<{ totalAmount: number; totalNights: number }>;
-
-    if (!assignmentQuotes.length) return null;
-
-    const totalAmount = assignmentQuotes.reduce((sum, item) => sum + item.totalAmount, 0);
-    const totalNights = assignmentQuotes[0].totalNights;
-
-    return {
-      totalAmount,
-      totalNights,
-      allocationCount: allocation.assignments.length,
-    };
-  }, [allocation, checkIn, checkOut]);
-
-  const validationMessage = useMemo(() => getAllocationValidationMessage(allocation), [allocation]);
 
   const handlePreSubmit = () => {
     if (allocation.status !== "success") {
@@ -118,43 +77,45 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
     return <p className="text-sm text-ink-500">O hotel ainda está configurando a disponibilidade.</p>;
   }
 
-  return (
+  const renderFormContent = (isMobile: boolean = false) => (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="text-sm font-medium text-ink-600">
-          <span className="text-2xl font-bold text-ink-900">
-            {quote ? formatCurrency(quote.totalAmount) : "R$ --"}
-          </span>{" "}
-          <span className="text-ink-500 font-normal">/ total estimado</span>
+      {!isMobile && (
+        <div className="flex items-center justify-between">
+          <div className="text-sm font-medium text-ink-600">
+            <span className="text-2xl font-bold text-ink-900">
+              {quote ? formatCurrency(quote.totalAmount) : "R$ --"}
+            </span>{" "}
+            <span className="text-ink-500 font-normal">/ total estimado</span>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="rounded-xl border border-ink-200 overflow-hidden shadow-sm">
-        <div className="flex border-b border-ink-200">
-          <div className="flex-1 border-r border-ink-200 px-3 py-2 relative hover:bg-ink-50 transition-colors">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-ink-800">Check-in</label>
+      <div className={`rounded-xl ${!isMobile ? "border border-ink-200 shadow-sm" : "bg-ink-50/50"} overflow-hidden`}>
+        <div className={`flex ${!isMobile ? "border-b border-ink-200" : "flex-col gap-px"}`}>
+          <div className={`flex-1 ${!isMobile ? "border-r border-ink-200" : "bg-white"} px-4 py-3 relative transition-colors`}>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-ink-500 mb-1 block">Check-in</label>
             <input
               type="date"
               value={checkIn}
               min={availabilityStart}
               max={availabilityEnd}
               onChange={(e) => setCheckIn(e.target.value)}
-              className="w-full bg-transparent p-0 text-sm focus:outline-none text-ink-600 font-medium"
+              className="w-full bg-transparent p-0 text-base focus:outline-none text-ink-900 font-semibold"
             />
           </div>
-          <div className="flex-1 px-3 py-2 relative hover:bg-ink-50 transition-colors">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-ink-800">Check-out</label>
+          <div className={`flex-1 ${!isMobile ? "" : "bg-white"} px-4 py-3 relative transition-colors`}>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-ink-500 mb-1 block">Check-out</label>
             <input
               type="date"
               value={checkOut}
               min={addDaysISO(checkIn, 1)}
               max={availabilityEnd}
               onChange={(e) => setCheckOut(e.target.value)}
-              className="w-full bg-transparent p-0 text-sm focus:outline-none text-ink-600 font-medium"
+              className="w-full bg-transparent p-0 text-base focus:outline-none text-ink-900 font-semibold"
             />
           </div>
         </div>
-        <div className="px-3 py-2 hover:bg-ink-50 transition-colors flex items-center justify-between">
+        <div className={`px-4 py-3 ${!isMobile ? "hover:bg-ink-50" : "bg-white mt-px"} transition-colors flex items-center justify-between`}>
           <div className="flex-1">
             <label className="text-[10px] font-bold uppercase tracking-wider text-ink-800">Hóspedes</label>
             <div className="flex items-center gap-2 mt-0.5">
@@ -166,11 +127,11 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
               <button
                 key={s}
                 onClick={() => setSpecies(s)}
-                className={`p-1.5 rounded-md transition-colors ${species === s ? "bg-brand-100/50 text-brand-700 ring-1 ring-brand-200" : "text-ink-400 hover:text-ink-600 hover:bg-ink-100"}`}
+                className={`p-2 rounded-lg transition-colors ${species === s ? "bg-brand-100/50 text-brand-700 ring-1 ring-brand-200" : "text-ink-400 hover:text-ink-600 hover:bg-ink-100"}`}
                 title={s === "dog" ? "Cães" : "Gatos"}
               >
                 <span className="sr-only">{s === "dog" ? "Cães" : "Gatos"}</span>
-                {s === "dog" ? "🐶" : "🐱"}
+                <span className="text-lg">{s === "dog" ? "🐶" : "🐱"}</span>
               </button>
             ))}
             <div className="h-4 w-px bg-ink-200 mx-1" />
@@ -179,52 +140,120 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
               onClick={() => setPetCount(Math.max(1, petCount - 1))}
               disabled={petCount <= 1}
             >
-              -
+              <span className="h-4 w-4 flex items-center justify-center -mt-0.5">-</span>
             </button>
             <button
               className="h-6 w-6 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 text-ink-500"
               onClick={() => setPetCount(petCount + 1)}
             >
-              +
+              <span className="h-4 w-4 flex items-center justify-center -mt-0.5">+</span>
             </button>
           </div>
         </div>
       </div>
 
-      <Button
-        size="lg"
-        className="w-full rounded-xl text-white font-semibold shadow-md transition-all active:scale-[0.98] hover:opacity-90"
-        style={accentColor ? { backgroundColor: accentColor } : undefined}
-        onClick={handlePreSubmit}
-        disabled={allocation.status !== "success"}
-      >
-        Solicitar Reserva
-      </Button>
+      {!isMobile && (
+        <Button
+          size="lg"
+          className="w-full rounded-xl text-white font-semibold shadow-md transition-all active:scale-[0.98] hover:opacity-90"
+          style={accentColor ? { backgroundColor: accentColor } : undefined}
+          onClick={handlePreSubmit}
+          disabled={allocation.status !== "success"}
+        >
+          Solicitar Reserva
+        </Button>
+      )}
 
       {validationMessage ? (
         <p className="text-center text-xs text-destructive font-medium bg-destructive/5 py-2 rounded-lg">{validationMessage}</p>
       ) : quote ? (
         <div className="space-y-3 pt-2">
-          <div className="flex justify-between text-sm text-ink-600">
-            <span className="underline decoration-ink-300">R$ {((quote.totalAmount / quote.totalNights)).toFixed(2)} x {quote.totalNights} noites</span>
-            <span>{formatCurrency(quote.totalAmount)}</span>
-          </div>
+          {!isMobile && (
+            <div className="flex justify-between text-sm text-ink-600">
+              <span className="underline decoration-ink-300">R$ {((quote.totalAmount / quote.totalNights)).toFixed(2)} x {quote.totalNights} noites</span>
+              <span>{formatCurrency(quote.totalAmount)}</span>
+            </div>
+          )}
           {quote.allocationCount > 1 && (
             <div className="flex justify-between text-sm text-ink-600">
               <span>Taxa de ocupação múltipla</span>
               <span className="text-ink-400 text-xs">(incluso)</span>
             </div>
           )}
-          <div className="border-t border-ink-100 pt-3 flex justify-between font-bold text-ink-900">
-            <span>Total</span>
-            <span>{formatCurrency(quote.totalAmount)}</span>
-          </div>
+          {!isMobile && (
+            <div className="border-t border-ink-100 pt-3 flex justify-between font-bold text-ink-900">
+              <span>Total</span>
+              <span>{formatCurrency(quote.totalAmount)}</span>
+            </div>
+          )}
         </div>
       ) : null}
 
-      <div className="flex items-center justify-center gap-2 pt-2 opacity-60">
-        <ShieldCheckIcon className="h-3 w-3" />
-        <span className="text-[10px] font-medium uppercase tracking-wide">Garantia Pawsada</span>
+      {!isMobile && (
+        <div className="flex items-center justify-center gap-2 pt-2 opacity-60">
+          <ShieldCheckIcon className="h-3 w-3" />
+          <span className="text-[10px] font-medium uppercase tracking-wide">Garantia Pawsada</span>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Widget */}
+      <div className="hidden md:block">
+        {renderFormContent(false)}
+      </div>
+
+      {/* Mobile Sticky Bottom Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white border-t border-ink-100 p-4 pb-8 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
+        <div className="flex items-center gap-4">
+          <div className="flex-1">
+            <span className="block text-sm font-medium text-ink-900">
+              {quote ? (
+                <>
+                  <span className="font-bold text-lg">{formatCurrency(quote.totalAmount)}</span>
+                  <span className="text-ink-500 font-normal text-xs ml-1">/ {quote.totalNights} noites</span>
+                </>
+              ) : (
+                <span className="text-ink-600">Selecione as datas</span>
+              )}
+            </span>
+            <span className="text-xs text-ink-500 underline">Ver detalhes</span>
+          </div>
+
+          <Drawer>
+            <DrawerTrigger asChild>
+              <Button
+                size="lg"
+                className="rounded-xl px-8 font-semibold shadow-md active:scale-95 transition-all"
+                style={accentColor ? { backgroundColor: accentColor } : undefined}
+              >
+                Reservar
+              </Button>
+            </DrawerTrigger>
+            <DrawerContent>
+              <div className="mx-auto w-full max-w-sm flex flex-col max-h-[85vh]">
+                <DrawerHeader className="shrink-0">
+                  <DrawerTitle>Configurar Reserva</DrawerTitle>
+                </DrawerHeader>
+                <div className="p-4 pb-0 overflow-y-auto">
+                  {renderFormContent(true)}
+                </div>
+                <DrawerFooter className="shrink-0">
+                  <Button
+                    onClick={handlePreSubmit}
+                    disabled={allocation.status !== "success"}
+                    className="w-full text-white font-bold h-12 rounded-xl text-base"
+                    style={accentColor ? { backgroundColor: accentColor } : undefined}
+                  >
+                    Continuar
+                  </Button>
+                </DrawerFooter>
+              </div>
+            </DrawerContent>
+          </Drawer>
+        </div>
       </div>
 
       <ReservationDetailsDialog
@@ -236,12 +265,30 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
           petCount,
           species,
           totalAmount: quote?.totalAmount ?? 0,
-          nights: quote?.totalNights ?? 0
+          nights: quote?.totalNights ?? 0,
         }}
+        speciesOptions={speciesOptions}
+        selectedSpecies={species}
+        onSpeciesChange={(next) => setSpecies(next)}
+        accentColor={accentColor}
         onSubmit={async (details) => {
-          if (allocation.status !== 'success') return;
+          if (allocation.status !== "success") return;
           const assignments = allocation.assignments;
           const multi = assignments.length > 1;
+          if (details.pets.length !== petCount) {
+            toast({
+              title: "Dados dos pets incompletos",
+              description: "Informe o nome de todos os pets antes de continuar.",
+              variant: "destructive",
+            });
+            return;
+          }
+
+          const petQueue = details.pets.map((pet) => ({
+            name: pet.name.trim(),
+            species,
+          }));
+          let petOffset = 0;
 
           try {
             await submitReservationRequest({
@@ -257,11 +304,19 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
                 const autoNote = multi
                   ? `[Pawsada] Parte ${index + 1}/${assignments.length} de um pedido total com ${petCount} pet(s).`
                   : undefined;
+                const assignmentPets = petQueue.slice(petOffset, petOffset + assignment.petCount);
+                petOffset += assignment.petCount;
+                if (assignmentPets.length !== assignment.petCount) {
+                  throw new Error("Os dados dos pets estão incompletos para esta reserva.");
+                }
 
                 return {
                   wingId: assignment.wing.id,
                   petCount: assignment.petCount,
-                  petDetails: [{ species, count: assignment.petCount }],
+                  petDetails: assignmentPets.map((pet) => ({
+                    name: pet.name,
+                    species: pet.species,
+                  })),
                   notes: autoNote,
                 };
               }),
@@ -283,7 +338,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
           }
         }}
       />
-    </div>
+    </>
   );
 }
 
@@ -308,86 +363,254 @@ function ShieldCheckIcon(props: React.SVGProps<SVGSVGElement>) {
 }
 
 
+import { useIsMobile } from "@/hooks/use-mobile";
+
+// ... existing imports
+
+type ReservationDetailsDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  summary: {
+    checkIn: string;
+    checkOut: string;
+    petCount: number;
+    species: string;
+    totalAmount: number;
+    nights: number;
+  };
+  onSubmit: (data: {
+    name: string;
+    whatsapp: string;
+    email: string;
+    notes: string;
+    pets: Array<{ name: string }>;
+  }) => Promise<void>;
+  speciesOptions: Database["public"]["Enums"]["pet_species"][];
+  selectedSpecies: Database["public"]["Enums"]["pet_species"];
+  onSpeciesChange: (species: Database["public"]["Enums"]["pet_species"]) => void;
+  accentColor?: string;
+};
+
 function ReservationDetailsDialog({
   open,
   onOpenChange,
   summary,
-  onSubmit
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  summary: { checkIn: string; checkOut: string; petCount: number; species: string; totalAmount: number; nights: number };
-  onSubmit: (data: { name: string; whatsapp: string; email: string; notes: string }) => Promise<void>;
-}) {
+  onSubmit,
+  speciesOptions,
+  selectedSpecies,
+  onSpeciesChange,
+  accentColor,
+}: ReservationDetailsDialogProps) {
+  const isMobile = useIsMobile();
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
+  const [petForms, setPetForms] = useState<Array<{ name: string }>>(
+    () => Array.from({ length: summary.petCount }, () => ({ name: "" })),
+  );
+  const [stepIndex, setStepIndex] = useState(0);
   const [isSubmitting, startTransition] = useTransition();
 
-  const handleSubmit = () => {
-    if (!name.trim() || !whatsapp.trim()) return;
-    startTransition(async () => {
-      await onSubmit({ name, whatsapp, email, notes });
+  useEffect(() => {
+    if (!open) return;
+    setStepIndex(0);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    setPetForms(Array.from({ length: summary.petCount }, () => ({ name: "" })));
+  }, [open, summary.petCount]);
+
+  useEffect(() => {
+    if (!open) return;
+    setPetForms((current) => {
+      if (current.length === summary.petCount) return current;
+      const next = [...current];
+      if (summary.petCount > current.length) {
+        for (let i = current.length; i < summary.petCount; i += 1) {
+          next.push({ name: "" });
+        }
+      } else {
+        next.length = summary.petCount;
+      }
+      return next;
     });
-  }
+  }, [summary.petCount, open]);
+
+  const handlePetFieldChange = (index: number, value: string) => {
+    setPetForms((current) => {
+      const next = [...current];
+      next[index] = { ...next[index], name: value };
+      return next;
+    });
+  };
+
+  const petsValid = petForms.every((pet) => pet.name.trim().length > 0);
+  const tutorValid = name.trim().length > 0 && whatsapp.trim().length > 0;
+  const canSubmit = petsValid && tutorValid;
+  const steps = [
+    { title: "Pets", description: "Quem vai se hospedar?" },
+    { title: "Responsável", description: "Como te encontrar" },
+  ] as const;
+  const isLastStep = stepIndex === steps.length - 1;
+  const primaryDisabled = isLastStep ? !canSubmit : !petsValid;
+
+  const handleSubmit = () => {
+    if (!canSubmit) return;
+    startTransition(async () => {
+      await onSubmit({
+        name,
+        whatsapp,
+        email,
+        notes,
+        pets: petForms.map((pet) => ({ name: pet.name.trim() })),
+      });
+    });
+  };
+
+  const handlePrimaryAction = () => {
+    if (!isLastStep) {
+      if (!petsValid) return;
+      setStepIndex((current) => Math.min(current + 1, steps.length - 1));
+      return;
+    }
+    handleSubmit();
+  };
+
+  const Wrapper = isMobile ? Drawer : Dialog;
+  const Content = isMobile ? DrawerContent : DialogContent;
+  const Header = isMobile ? DrawerHeader : DialogHeader;
+  const Title = isMobile ? DrawerTitle : DialogTitle;
+  const Description = isMobile ? DrawerDescription : DialogDescription;
+  const Footer = isMobile ? DrawerFooter : DialogFooter;
+
+  const contentClassName = isMobile
+    ? "mx-auto w-full max-w-sm flex flex-col max-h-[85vh]"
+    : "sm:max-w-md gap-0 p-0 overflow-hidden rounded-2xl max-h-[90vh] flex flex-col";
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md gap-0 p-0 overflow-hidden rounded-2xl">
-        <div className="bg-brand-50/50 p-6 border-b border-ink-100">
-          <DialogHeader>
-            <DialogTitle>Confirmar solicitação</DialogTitle>
-            <DialogDescription>
-              Envie seus dados para o hotel aprovar a reserva.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="mt-4 flex items-center justify-between rounded-lg bg-white p-3 shadow-sm border border-ink-100">
-            <div className="flex flex-col">
-              <span className="text-xs text-ink-500 font-medium uppercase tracking-wide">Check-in</span>
-              <span className="font-semibold text-ink-900">{format(parseISO(summary.checkIn), "dd/MM", { locale: ptBR })}</span>
+    <Wrapper open={open} onOpenChange={onOpenChange}>
+      <Content className={contentClassName} aria-describedby={undefined}>
+        <div className="bg-white px-6 pt-6 pb-2 shrink-0">
+          <Header className="text-left space-y-1 p-0">
+            <Title className="text-lg font-bold text-ink-900">Confirmar solicitação</Title>
+            <div className="flex items-center gap-2 text-sm text-ink-600">
+              <span className="font-medium">{format(parseISO(summary.checkIn), "dd MMM", { locale: ptBR })}</span>
+              <span className="text-ink-300">→</span>
+              <span className="font-medium">{format(parseISO(summary.checkOut), "dd MMM", { locale: ptBR })}</span>
+              <span className="text-ink-300">•</span>
+              <span>{summary.petCount} pet(s)</span>
             </div>
-            <div className="h-8 w-px bg-ink-100" />
-            <div className="flex flex-col text-center">
-              <span className="text-xs text-ink-500 font-medium uppercase tracking-wide">Check-out</span>
-              <span className="font-semibold text-ink-900">{format(parseISO(summary.checkOut), "dd/MM", { locale: ptBR })}</span>
-            </div>
-            <div className="h-8 w-px bg-ink-100" />
-            <div className="flex flex-col text-end">
-              <span className="text-xs text-ink-500 font-medium uppercase tracking-wide">Total</span>
-              <span className="font-semibold text-brand-700">{formatCurrency(summary.totalAmount)}</span>
-            </div>
-          </div>
+          </Header>
         </div>
 
-        <div className="p-6 space-y-4 bg-white">
-          <div className="space-y-2">
-            <Label htmlFor="name">Nome completo</Label>
-            <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como você gostaria de ser chamado?" />
+        <div className="px-6 py-2 space-y-6 bg-white overflow-y-auto flex-1">
+          {/* Steps Indicator */}
+          <div className="flex items-center gap-3 pt-2">
+            {steps.map((step, index) => {
+              const isActive = index === stepIndex;
+              const isCompleted = index < stepIndex;
+              return (
+                <div key={step.title} className="flex-1 flex flex-col gap-1.5 relative">
+                  <div className={`h-1 w-full rounded-full transition-all duration-300 ${isActive || isCompleted ? "bg-opacity-100" : "bg-ink-100"
+                    }`}
+                    style={isActive || isCompleted ? { backgroundColor: accentColor } : undefined}
+                  />
+                  <span className={`text-[10px] font-bold uppercase tracking-wider transition-colors ${isActive ? "text-ink-900" : "text-ink-400"}`}>
+                    {step.title}
+                  </span>
+                </div>
+              )
+            })}
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="whatsapp">WhatsApp</Label>
-            <Input id="whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="(00) 00000-0000" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="email">E-mail <span className="text-ink-400 font-normal">(opcional)</span></Label>
-            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Para receber o comprovante" />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="notes">Observações <span className="text-ink-400 font-normal">(opcional)</span></Label>
-            <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Restrições alimentares, medicamentos, etc." className="resize-none" rows={3} />
-          </div>
+
+          {stepIndex === 0 ? (
+            <div className="space-y-5">
+              {speciesOptions.length > 1 ? (
+                <div className="space-y-2">
+                  <Label>Espécie</Label>
+                  <p className="text-xs text-ink-500">
+                    Selecione qual espécie você está hospedando nesta solicitação.
+                  </p>
+                  <div className="flex gap-2">
+                    {speciesOptions.map((option) => {
+                      const isActive = selectedSpecies === option;
+                      return (
+                        <Button
+                          key={option}
+                          type="button"
+                          variant={isActive ? "default" : "outline"}
+                          className={`flex-1 h-10 ${!isActive ? "text-ink-600 border-ink-200" : "text-white ring-0"}`}
+                          style={isActive && accentColor ? { backgroundColor: accentColor, borderColor: accentColor } : undefined}
+                          onClick={() => onSpeciesChange(option)}
+                        >
+                          {option === "dog" ? "Cães" : "Gatos"}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : null}
+              <div className="space-y-3">
+                {petForms.map((pet, index) => (
+                  <div key={`pet-form-${index}`} className="rounded-lg border border-ink-100 p-4 space-y-3">
+                    <Badge variant="secondary">Pet {index + 1}</Badge>
+                    <div className="space-y-2">
+                      <Label htmlFor={`pet-name-${index}`}>Nome</Label>
+                      <Input
+                        id={`pet-name-${index}`}
+                        value={pet.name}
+                        onChange={(e) => handlePetFieldChange(index, e.target.value)}
+                        placeholder="Ex: Luna"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Nome completo</Label>
+                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como você gostaria de ser chamado?" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="whatsapp">WhatsApp</Label>
+                <Input id="whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="(00) 00000-0000" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">E-mail <span className="text-ink-400 font-normal">(opcional)</span></Label>
+                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Para receber o comprovante" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="notes">Observações <span className="text-ink-400 font-normal">(opcional)</span></Label>
+                <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Restrições alimentares, medicamentos, etc." className="resize-none" rows={3} />
+              </div>
+            </div>
+          )}
         </div>
 
-        <DialogFooter className="p-6 pt-2 bg-white">
-          <Button onClick={handleSubmit} disabled={isSubmitting || !name || !whatsapp} className="w-full rounded-xl" size="lg">
+        <Footer className="p-6 pt-2 bg-white shrink-0 gap-3 flex-col sm:flex-row">
+          {stepIndex > 0 ? (
+            <Button variant="ghost" onClick={() => setStepIndex((current) => Math.max(0, current - 1))} disabled={isSubmitting} className="w-full sm:w-auto">
+              Voltar
+            </Button>
+          ) : null}
+          <Button
+            onClick={handlePrimaryAction}
+            disabled={isSubmitting || primaryDisabled}
+            className="w-full rounded-xl font-semibold shadow-sm active:scale-[0.98] transition-all"
+            size="lg"
+            style={accentColor ? { backgroundColor: accentColor } : undefined}
+          >
             {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            Enviar solicitação
+            {isLastStep ? "Enviar solicitação" : "Continuar"}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
+        </Footer>
+      </Content>
+    </Wrapper>
+  );
 }
 
 function formatCurrency(value: number) {

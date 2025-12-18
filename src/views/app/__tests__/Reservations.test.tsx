@@ -1,0 +1,123 @@
+import { render, screen, waitFor, act } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+// Mocks MUST be before component imports
+jest.mock("@/hooks/useAuth");
+jest.mock("@/hooks/use-toast", () => ({
+    useToast: () => ({ toast: jest.fn() }),
+}));
+jest.mock("@/lib/supabase/hotels");
+jest.mock("@/lib/supabase/reservations");
+jest.mock("@/lib/supabase/wings");
+
+jest.mock("../reservations/ReservationKpiSection", () => ({
+    ReservationKpiSection: () => <div data-testid="kpi-section" />,
+}));
+jest.mock("../reservations/ReservationFilterSection", () => ({
+    ReservationFilterSection: ({ onFilterChange }: any) => (
+        <div data-testid="filter-section">
+            <button onClick={() => onFilterChange("confirmed")}>Confirmadas</button>
+        </div>
+    ),
+}));
+jest.mock("../reservations/ReservationListSection", () => ({
+    ReservationListSection: ({ items, isLoading }: any) => (
+        <div data-testid="list-section">
+            {isLoading ? "Carregando..." : items.map((item: any, i: number) => (
+                <div key={item.reservation?.id || item.groupId || i}>
+                    {item.reservation?.tutor_name || "Grupo"}
+                </div>
+            ))}
+        </div>
+    ),
+}));
+jest.mock("../reservations/ReservationDetailsDrawer", () => ({
+    ReservationDetailsDrawer: () => <div data-testid="details-drawer" />,
+}));
+jest.mock("../reservations/StatusChangeDialog", () => ({
+    StatusChangeDialog: () => <div data-testid="status-dialog" />,
+}));
+
+// Mock Lucide icons for any other components that might use them
+jest.mock("lucide-react", () => ({
+    ClipboardList: () => <div data-testid="icon-clipboard" />,
+    Plus: () => <div data-testid="icon-plus" />,
+    Clock3: () => <div data-testid="icon-clock3" />,
+    MessageSquare: () => <div data-testid="icon-message" />,
+    CheckCircle2: () => <div data-testid="icon-check2" />,
+}));
+
+import ReservationsPage from "../Reservations";
+import { useAuth } from "@/hooks/useAuth";
+import { fetchHotelByOwner } from "@/lib/supabase/hotels";
+import { fetchReservations } from "@/lib/supabase/reservations";
+import { fetchWingsByHotel } from "@/lib/supabase/wings";
+
+const queryClient = new QueryClient({
+    defaultOptions: {
+        queries: {
+            retry: false,
+        },
+    },
+});
+
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+);
+
+describe("ReservationsPage", () => {
+    const mockUser = { id: "user-1", email: "test@example.com" };
+    const mockHotel = { id: "hotel-1", owner_id: "user-1", name: "Hotel Teste" };
+    const mockReservations = [
+        {
+            id: "res-1",
+            status: "pending_owner_confirmation",
+            check_in_date: "2023-12-01",
+            check_out_date: "2023-12-02",
+            tutor_name: "John Doe",
+            pet_count: 1,
+        },
+    ];
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        (useAuth as jest.Mock).mockReturnValue({ user: mockUser });
+        (fetchHotelByOwner as jest.Mock).mockResolvedValue(mockHotel);
+        (fetchWingsByHotel as jest.Mock).mockResolvedValue([]);
+        (fetchReservations as jest.Mock).mockResolvedValue(mockReservations);
+        queryClient.clear();
+    });
+
+    it("renders page header and loading state", async () => {
+        render(<ReservationsPage />, { wrapper });
+
+        expect(screen.getByText(/Pipeline de pedidos/i)).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: /Reservas/i })).toBeInTheDocument();
+    });
+
+    it("displays reservations list after loading", async () => {
+        render(<ReservationsPage />, { wrapper });
+
+        await waitFor(() => {
+            expect(screen.getByText(/John Doe/i)).toBeInTheDocument();
+        });
+    });
+
+    it("filters reservations by status", async () => {
+        render(<ReservationsPage />, { wrapper });
+
+        await waitFor(() => {
+            expect(screen.getByText(/John Doe/i)).toBeInTheDocument();
+        });
+
+        const confirmedFilter = screen.getByRole("button", { name: /Confirmadas/i });
+        await act(async () => {
+            confirmedFilter.click();
+        });
+
+        // After filtering for 'confirmed', John Doe (pending) should disappear
+        await waitFor(() => {
+            expect(screen.queryByText(/John Doe/i)).toBeNull();
+        });
+    });
+});

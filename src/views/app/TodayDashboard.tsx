@@ -1,6 +1,5 @@
 "use client";
 import { useMemo, useState } from "react";
-import { addDays } from "date-fns";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DashboardHeader } from "./dashboard/DashboardHeader";
 import { StatsHero } from "./dashboard/StatsHero";
@@ -17,6 +16,7 @@ import { fetchReservations } from "@/lib/supabase/reservations";
 import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
 import { type WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
 import { NewReservationDrawer } from "./today/NewReservationDrawer";
+import { getAvailabilityWindow } from "@/lib/reservations/availabilityWindow";
 
 // MOCK DATA - Substituir por dados reais da API depois
 const MOCK_TIMELINE = [
@@ -43,20 +43,15 @@ const MOCK_CHART_DATA = [
   { name: "Dom", ocupacao: 16, total: 20 },
 ];
 
-const CAPACITY_HORIZON_DAYS = 60;
-
 const TodayDashboard = () => {
   const { user } = useAuth();
   const { toast: hookToast } = useToast();
   const queryClient = useQueryClient();
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
 
-  const horizonStart = useMemo(() => new Date(), []);
-  const availabilityStartIso = useMemo(() => horizonStart.toISOString().slice(0, 10), [horizonStart]);
-  const availabilityEndIso = useMemo(
-    () => addDays(horizonStart, CAPACITY_HORIZON_DAYS).toISOString().slice(0, 10),
-    [horizonStart],
-  );
+  const availabilityWindow = useMemo(() => getAvailabilityWindow(), []);
+  const availabilityStartIso = availabilityWindow.startIso;
+  const availabilityEndIso = availabilityWindow.endIso;
 
   const { data: hotel } = useQuery({
     queryKey: ["hotel:owner", user?.id],
@@ -65,8 +60,8 @@ const TodayDashboard = () => {
   });
 
   const { data: wings = [] } = useQuery({
-    queryKey: ["hotel:wings", hotel?.id],
-    queryFn: () => fetchWingsByHotel(hotel!.id),
+    queryKey: ["hotel:wings", hotel?.id, "active"],
+    queryFn: () => fetchWingsByHotel(hotel!.id, undefined, { onlyActive: true }),
     enabled: Boolean(hotel?.id),
   });
 

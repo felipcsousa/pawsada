@@ -1,4 +1,4 @@
-import { addDays, eachDayOfInterval, parseISO } from "date-fns";
+import { addDays, eachDayOfInterval, parseISO, format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
 import type { WingAvailabilityDay } from "@/lib/capacity/capacityEngine";
 import type { WingWithRelations } from "@/lib/supabase/wings";
@@ -9,14 +9,14 @@ export type WingAvailabilityPayload = WingWithRelations & {
 
 export type AllocationResult =
   | {
-      status: "success";
-      assignments: Array<{ wing: WingAvailabilityPayload; petCount: number }>;
-    }
+    status: "success";
+    assignments: Array<{ wing: WingAvailabilityPayload; petCount: number }>;
+  }
   | {
-      status: "unavailable";
-      reason: "NO_WINGS_FOR_SPECIES" | "EXCEEDS_CAPACITY" | "DATES_UNAVAILABLE";
-      capacity?: number;
-    };
+    status: "unavailable";
+    reason: "NO_WINGS_FOR_SPECIES" | "EXCEEDS_CAPACITY" | "DATES_UNAVAILABLE";
+    capacity?: number;
+  };
 
 type WingSharingPolicy = Database["public"]["Enums"]["wing_sharing_policy"];
 type Species = Database["public"]["Enums"]["pet_species"];
@@ -123,17 +123,17 @@ export function buildNightRange(checkIn: string, checkOut: string) {
   const start = parseISO(checkIn);
   const end = addDays(parseISO(checkOut), -1);
   if (end < start) return [];
-  return eachDayOfInterval({ start, end }).map((date) => date.toISOString().slice(0, 10));
+  return eachDayOfInterval({ start, end }).map((date) => format(date, "yyyy-MM-dd"));
 }
 
 export function nextDay(dateIso: string, limitIso: string) {
   const next = addDays(parseISO(dateIso), 1);
   const limit = parseISO(limitIso);
-  return (next > limit ? limit : next).toISOString().slice(0, 10);
+  return format(next > limit ? limit : next, "yyyy-MM-dd");
 }
 
 export function addDaysISO(dateIso: string, amount: number) {
-  return addDays(parseISO(dateIso), amount).toISOString().slice(0, 10);
+  return format(addDays(parseISO(dateIso), amount), "yyyy-MM-dd");
 }
 
 function sortWingsByPriority(a: WingAvailabilityPayload, b: WingAvailabilityPayload) {

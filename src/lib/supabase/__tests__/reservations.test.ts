@@ -1,0 +1,149 @@
+import { createReservation, fetchReservations, updateReservationStatus } from "../reservations";
+import { supabase } from "@/integrations/supabase/client";
+
+jest.mock("@/integrations/supabase/client", () => ({
+    supabase: {
+        from: jest.fn(),
+    },
+}));
+
+describe("reservations supabase wrapper", () => {
+    const mockHotelId = "hotel-123";
+    const mockReservationId = "res-456";
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    describe("createReservation", () => {
+        it("inserts a new reservation and returns the data", async () => {
+            const mockInput = {
+                hotelId: mockHotelId,
+                checkInDate: "2023-12-01",
+                checkOutDate: "2023-12-05",
+                petCount: 1,
+                tutorName: "John Doe",
+                tutorWhatsapp: "123456789",
+            };
+
+            const mockData = { id: mockReservationId, ...mockInput };
+
+            const mockInsert = jest.fn().mockReturnThis();
+            const mockSelect = jest.fn().mockReturnThis();
+            const mockMaybeSingle = jest.fn().mockResolvedValue({ data: mockData, error: null });
+
+            (supabase.from as jest.Mock).mockReturnValue({
+                insert: mockInsert,
+                select: mockSelect,
+                maybeSingle: mockMaybeSingle,
+            });
+
+            const result = await createReservation(mockInput);
+
+            expect(supabase.from).toHaveBeenCalledWith("hotel_reservations");
+            expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({
+                hotel_id: mockHotelId,
+                tutor_name: "John Doe",
+            }));
+            expect(result).toEqual(mockData);
+        });
+
+        it("throws an error if supabase returns an error", async () => {
+            const mockError = new Error("Supabase error");
+            (supabase.from as jest.Mock).mockReturnValue({
+                insert: jest.fn().mockReturnThis(),
+                select: jest.fn().mockReturnThis(),
+                maybeSingle: jest.fn().mockResolvedValue({ data: null, error: mockError }),
+            });
+
+            await expect(createReservation({} as any)).rejects.toThrow("Supabase error");
+        });
+    });
+
+    describe("fetchReservations", () => {
+        it("fetches reservations with filters", async () => {
+            const mockFilter = {
+                hotelId: mockHotelId,
+                startDate: "2023-12-01",
+                statuses: ["confirmed" as any],
+            };
+
+            const mockData = [{ id: mockReservationId, hotel_id: mockHotelId }];
+
+            const mockSelect = jest.fn().mockReturnThis();
+            const mockEq = jest.fn().mockReturnThis();
+            const mockOrder = jest.fn().mockReturnThis();
+            const mockIn = jest.fn().mockReturnThis();
+            const mockGte = jest.fn().mockReturnThis();
+
+            const mockQuery = {
+                select: mockSelect,
+                eq: mockEq,
+                order: mockOrder,
+                in: mockIn,
+                gte: mockGte,
+                then: jest.fn().mockImplementation((callback) => callback({ data: mockData, error: null })),
+            };
+
+            (supabase.from as jest.Mock).mockReturnValue(mockQuery);
+
+            const result = await fetchReservations(mockFilter);
+
+            expect(supabase.from).toHaveBeenCalledWith("hotel_reservations");
+            expect(mockEq).toHaveBeenCalledWith("hotel_id", mockHotelId);
+            expect(mockIn).toHaveBeenCalledWith("status", ["confirmed"]);
+            expect(mockGte).toHaveBeenCalledWith("check_in_date", "2023-12-01");
+            expect(result).toEqual(mockData);
+        });
+    });
+
+    describe("updateReservationStatus", () => {
+        it("updates status and creates an event", async () => {
+            const mockParams = {
+                id: mockReservationId,
+                status: "confirmed" as any,
+                actorName: "Admin",
+            };
+
+            const mockReservation = { id: mockReservationId, hotel_id: mockHotelId };
+
+            // Mock for updateReservation (internal call)
+            const mockUpdate = jest.fn().mockReturnThis();
+            const mockEqUpdate = jest.fn().mockReturnThis();
+            const mockSelectUpdate = jest.fn().mockReturnThis();
+            const mockMaybeSingleUpdate = jest.fn().mockResolvedValue({ data: mockReservation, error: null });
+
+            // Mock for event insert
+            const mockInsertEvent = jest.fn().mockReturnThis();
+            const mockSelectEvent = jest.fn().mockReturnThis();
+
+            (supabase.from as jest.Mock).mockImplementation((table) => {
+                if (table === "hotel_reservations") {
+                    return {
+                        update: mockUpdate,
+                        eq: mockEqUpdate,
+                        select: mockSelectUpdate,
+                        maybeSingle: mockMaybeSingleUpdate,
+                    };
+                }
+                if (table === "hotel_reservation_events") {
+                    return {
+                        insert: mockInsertEvent,
+                    };
+                }
+            });
+
+            const result = await updateReservationStatus(mockParams);
+
+            expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({
+                status: "confirmed",
+                last_status_actor: "Admin",
+            }));
+            expect(mockInsertEvent).toHaveBeenCalledWith(expect.objectContaining({
+                reservation_id: mockReservationId,
+                status: "confirmed",
+            }));
+            expect(result).toEqual(mockReservation);
+        });
+    });
+});

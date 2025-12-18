@@ -14,6 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { signInWithEmail } from "@/lib/supabase/auth";
 import { APP_HOME_PATH, getSafeRedirectPath, navigateToApp } from "@/lib/appDomain";
+import { AuthField } from "./components/AuthField";
+import { AuthLoading } from "./components/AuthLoading";
 
 const loginSchema = z.object({
   email: z.string().email("E-mail inválido"),
@@ -77,11 +79,7 @@ export default function Login() {
   };
 
   if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
-      </div>
-    );
+    return <AuthLoading />;
   }
 
   return (
@@ -99,43 +97,30 @@ export default function Login() {
         className="space-y-5"
         noValidate
       >
-        {/* Email field */}
-        <div className="space-y-2">
-          <Label htmlFor="email">E-mail</Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="seu@email.com"
-            className={errors.email ? "border-red-500 focus-visible:ring-red-500" : ""}
-            {...register("email")}
-          />
-          {errors.email && (
-            <p className="text-sm text-red-500" role="alert">{errors.email.message}</p>
-          )}
-        </div>
+        <AuthField
+          id="email"
+          label="E-mail"
+          type="email"
+          placeholder="seu@email.com"
+          error={errors.email?.message}
+          register={register("email")}
+        />
 
-        {/* Password field */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Senha</Label>
-            <Link
-              href="/auth/forgot-password"
-              className="text-sm text-brand-400 hover:text-brand-600 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand-400 focus-visible:outline-offset-2 rounded"
-            >
-              Esqueceu a senha?
-            </Link>
-          </div>
-          <Input
-            id="password"
-            type="password"
-            placeholder="••••••••"
-            className={errors.password ? "border-red-500 focus-visible:ring-red-500" : ""}
-            {...register("password")}
-          />
-          {errors.password && (
-            <p className="text-sm text-red-500" role="alert">{errors.password.message}</p>
-          )}
-        </div>
+        <AuthField
+          id="password"
+          label="Senha"
+          type="password"
+          placeholder="••••••••"
+          error={errors.password?.message}
+          register={register("password")}
+        >
+          <Link
+            href="/auth/forgot-password"
+            className="text-sm text-brand-400 hover:text-brand-600 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand-400 focus-visible:outline-offset-2 rounded"
+          >
+            Esqueceu a senha?
+          </Link>
+        </AuthField>
 
         {/* Submit button */}
         <Button

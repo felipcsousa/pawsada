@@ -1,0 +1,52 @@
+import { ReservationRecord, ReservationStatus } from "@/lib/supabase/reservations";
+import { STATUS_META } from "./constants";
+import { cn } from "@/lib/utils";
+import { parseISO, format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Badge } from "@/components/ui/badge";
+import { ChevronRight } from "lucide-react";
+
+interface CompactReservationCardProps {
+    reservation: ReservationRecord;
+    onOpenDetails: () => void;
+}
+
+export function CompactReservationCard({ reservation, onOpenDetails }: CompactReservationCardProps) {
+    const statusInfo = STATUS_META[reservation.status];
+    const checkInDate = parseISO(reservation.check_in_date);
+
+    return (
+        <div
+            onClick={onOpenDetails}
+            className="flex items-center gap-4 rounded-2xl border border-ink-100 bg-white p-3 shadow-sm active:scale-[0.98] transition-transform"
+        >
+            {/* Date Anchor */}
+            <div className="flex flex-col items-center justify-center rounded-xl bg-ink-50 px-3 py-2 text-center min-w-[56px]">
+                <span className="text-xs font-bold uppercase text-ink-500">
+                    {format(checkInDate, "eee", { locale: ptBR })}
+                </span>
+                <span className="text-xl font-bold text-ink-900 leading-none">
+                    {format(checkInDate, "dd")}
+                </span>
+            </div>
+
+            {/* Info */}
+            <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between mb-0.5">
+                    <h4 className="font-bold text-ink-900 truncate">Pet: {reservation.pet_count > 1 ? "Múltiplos" : (Array.isArray(reservation.pet_details) ? (reservation.pet_details[0] as { name: string })?.name : "Pet")}</h4>
+                    <span className="text-[10px] font-semibold text-ink-400">
+                        {format(parseISO(reservation.check_in_date), "dd/MM")} - {format(parseISO(reservation.check_out_date), "dd/MM")}
+                    </span>
+                </div>
+                <p className="text-xs text-ink-600 truncate">Dono: {reservation.tutor_name}</p>
+                <div className="mt-1.5 flex items-center gap-2">
+                    <Badge className={cn("px-1.5 py-0 text-[10px] h-4 font-bold border", statusInfo.badgeClass)}>
+                        {statusInfo.label}
+                    </Badge>
+                </div>
+            </div>
+
+            <ChevronRight className="h-4 w-4 text-ink-300" />
+        </div>
+    );
+}

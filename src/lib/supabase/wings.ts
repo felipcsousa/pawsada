@@ -107,12 +107,22 @@ export async function deleteWing(wingId: string, client?: SupabaseClient<Databas
   }
 }
 
-export async function fetchWingsByHotel(hotelId: string, client?: SupabaseClient<Database>) {
-  const { data, error } = await getClient(client)
+export async function fetchWingsByHotel(
+  hotelId: string,
+  client?: SupabaseClient<Database>,
+  options?: { onlyActive?: boolean },
+) {
+  let query = getClient(client)
     .from("hotel_wings")
     .select("*, special_rates:hotel_wing_special_rates(*), pricing_tiers:hotel_wing_pricing_tiers(*), blocked_periods:hotel_wing_blocked_periods(*)")
     .eq("hotel_id", hotelId)
     .order("created_at", { ascending: true });
+
+  if (options?.onlyActive) {
+    query = query.eq("is_active", true);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     throw error;
@@ -121,7 +131,7 @@ export async function fetchWingsByHotel(hotelId: string, client?: SupabaseClient
   return (data ?? []) as WingWithRelations[];
 }
 
-export async function upsertSpecialRate(input: SpecialRateInput, client?: SupabaseClient<Database>) {
+async function upsertSpecialRate(input: SpecialRateInput, client?: SupabaseClient<Database>) {
   const payload: TablesInsert<"hotel_wing_special_rates"> & TablesUpdate<"hotel_wing_special_rates"> = {
     id: input.id,
     wing_id: input.wingId,
@@ -148,7 +158,7 @@ export async function upsertSpecialRate(input: SpecialRateInput, client?: Supaba
   return data as SpecialRateRecord | null;
 }
 
-export async function deleteSpecialRate(id: string, client?: SupabaseClient<Database>) {
+async function deleteSpecialRate(id: string, client?: SupabaseClient<Database>) {
   const { error } = await getClient(client)
     .from("hotel_wing_special_rates")
     .delete()
@@ -159,7 +169,7 @@ export async function deleteSpecialRate(id: string, client?: SupabaseClient<Data
   }
 }
 
-export async function upsertPricingTier(input: PricingTierInput, client?: SupabaseClient<Database>) {
+async function upsertPricingTier(input: PricingTierInput, client?: SupabaseClient<Database>) {
   const payload: TablesInsert<"hotel_wing_pricing_tiers"> & TablesUpdate<"hotel_wing_pricing_tiers"> = {
     id: input.id,
     wing_id: input.wingId,
@@ -183,7 +193,7 @@ export async function upsertPricingTier(input: PricingTierInput, client?: Supaba
   return data as PricingTierRecord | null;
 }
 
-export async function deletePricingTier(id: string, client?: SupabaseClient<Database>) {
+async function deletePricingTier(id: string, client?: SupabaseClient<Database>) {
   const { error } = await getClient(client)
     .from("hotel_wing_pricing_tiers")
     .delete()
@@ -194,7 +204,7 @@ export async function deletePricingTier(id: string, client?: SupabaseClient<Data
   }
 }
 
-export async function createBlockedPeriod(
+async function createBlockedPeriod(
   input: {
     wingId: string;
     startDate: string;
@@ -224,7 +234,7 @@ export async function createBlockedPeriod(
   return data as BlockedPeriodRecord | null;
 }
 
-export async function deleteBlockedPeriod(id: string, client?: SupabaseClient<Database>) {
+async function deleteBlockedPeriod(id: string, client?: SupabaseClient<Database>) {
   const { error } = await getClient(client)
     .from("hotel_wing_blocked_periods")
     .delete()
