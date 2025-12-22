@@ -11,6 +11,9 @@ import type { Json } from "@/integrations/supabase/types";
 export type ReservationRecord = Tables<"hotel_reservations">;
 export type ReservationEventRecord = Tables<"hotel_reservation_events">;
 export type ReservationStatus = Database["public"]["Enums"]["reservation_status"];
+export type HotelActivityEvent = ReservationEventRecord & {
+  reservation?: ReservationRecord | null;
+};
 
 export type ReservationPetDetail = {
   name?: string;
@@ -46,6 +49,7 @@ export type ReservationInput = {
 export type ReservationFilter = {
   hotelId: string;
   wingId?: string;
+  tutorId?: string;
   startDate?: string;
   endDate?: string;
   statuses?: Database["public"]["Enums"]["reservation_status"][];
@@ -82,18 +86,17 @@ function mapReservationInput(input: ReservationInput): TablesInsert<"hotel_reser
 export async function createReservation(input: ReservationInput, client?: SupabaseClient<Database>) {
   const payload = mapReservationInput(input);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (getClient(client) as any)
+  const { data, error } = await getClient(client)
     .from("hotel_reservations")
     .insert(payload)
     .select("*")
-    .maybeSingle();
+    .maybeSingle<ReservationRecord>();
 
   if (error) {
     throw error;
   }
 
-  return data as ReservationRecord | null;
+  return data ?? null;
 }
 
 export async function updateReservation(
@@ -101,19 +104,18 @@ export async function updateReservation(
   updates: Partial<TablesUpdate<"hotel_reservations">>,
   client?: SupabaseClient<Database>,
 ) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (getClient(client) as any)
+  const { data, error } = await getClient(client)
     .from("hotel_reservations")
     .update(updates)
     .eq("id", id)
     .select("*")
-    .maybeSingle();
+    .maybeSingle<ReservationRecord>();
 
   if (error) {
     throw error;
   }
 
-  return data as ReservationRecord | null;
+  return data ?? null;
 }
 
 export async function fetchReservations(filter: ReservationFilter, client?: SupabaseClient<Database>) {
@@ -127,16 +129,20 @@ export async function fetchReservations(filter: ReservationFilter, client?: Supa
     query = query.eq("wing_id", filter.wingId);
   }
 
+  if (filter.tutorId) {
+    query = query.eq("tutor_id", filter.tutorId);
+  }
+
   if (filter.statuses?.length) {
     query = query.in("status", filter.statuses);
   }
 
   if (filter.startDate) {
-    query = query.gte("check_in_date", filter.startDate);
+    query = query.gte("check_out_date", filter.startDate);
   }
 
   if (filter.endDate) {
-    query = query.lte("check_out_date", filter.endDate);
+    query = query.lte("check_in_date", filter.endDate);
   }
 
   const { data, error } = await query;
@@ -146,10 +152,6 @@ export async function fetchReservations(filter: ReservationFilter, client?: Supa
   }
 
   return (data ?? []) as ReservationRecord[];
-}
-
-async function markReservationAlerted(id: string, client?: SupabaseClient<Database>) {
-  return updateReservation(id, { alert_triggered: true }, client);
 }
 
 export async function fetchReservationEvents(
@@ -167,6 +169,29 @@ export async function fetchReservationEvents(
   }
 
   return (data ?? []) as ReservationEventRecord[];
+}
+
+export async function fetchHotelActivity(
+  params: { hotelId: string; sinceIso?: string; limit?: number },
+  client?: SupabaseClient<Database>,
+) {
+  let query = getClient(client)
+    .from("hotel_reservation_events")
+    .select("*, reservation:hotel_reservations(*)")
+    .eq("hotel_id", params.hotelId)
+    .order("created_at", { ascending: false })
+    .limit(params.limit ?? 25);
+
+  if (params.sinceIso) {
+    query = query.gte("created_at", params.sinceIso);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    throw error;
+  }
+
+  return (data ?? []) as HotelActivityEvent[];
 }
 
 type ReservationStatusChangeInput = {
@@ -196,8 +221,7 @@ export async function updateReservationStatus(
   );
 
   if (updated) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (getClient(client) as any)
+    await getClient(client)
       .from("hotel_reservation_events")
       .insert({
         reservation_id: params.id,

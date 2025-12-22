@@ -19,28 +19,37 @@ export async function fetchWingReservations({
     hotelId,
     wingId,
     cache,
+    dateRange,
 }: {
     hotelId: string;
     wingId: string;
     cache: Map<string, Array<WingReservationSnapshot>>;
+    dateRange?: { start: string; end: string };
 }) {
-    if (cache.has(wingId)) {
-        return cache.get(wingId)!;
+    const cacheKey = dateRange ? `${wingId}:${dateRange.start}:${dateRange.end}` : wingId;
+    if (cache.has(cacheKey)) {
+        return cache.get(cacheKey)!;
     }
 
-    const { data, error } = await supabaseServer
+    let query = supabaseServer
         .from("hotel_reservations")
         .select("id, status, pet_count, check_in_date, check_out_date, hold_expires_at, tutor_id")
         .eq("hotel_id", hotelId)
         .eq("wing_id", wingId)
         .in("status", ["pending_owner_confirmation", "owner_contacted", "confirmed"]);
 
+    if (dateRange) {
+        query = query.lte("check_in_date", dateRange.end).gte("check_out_date", dateRange.start);
+    }
+
+    const { data, error } = await query;
+
     if (error) {
         throw error;
     }
 
     const payload = (data ?? []) as WingReservationSnapshot[];
-    cache.set(wingId, payload);
+    cache.set(cacheKey, payload);
     return payload;
 }
 
@@ -102,7 +111,7 @@ export function assertWingAvailability({
 }
 
 function isHoldActive(holdExpiresAt: string | null) {
-    if (!holdExpiresAt) return true;
+    if (!holdExpiresAt) return false;
     return parseISO(holdExpiresAt).getTime() > Date.now();
 }
 

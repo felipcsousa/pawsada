@@ -53,6 +53,8 @@ jest.mock("@/components/onboarding/OnboardingSummary", () => ({
   OnboardingSummary: () => <div data-testid="summary" />,
 }));
 
+const refetchOnboardingStatusMock = jest.fn().mockResolvedValue(undefined);
+
 jest.mock("@/hooks/useOnboardingStatus", () => ({
   useOnboardingStatus: () => ({
     loading: false,
@@ -60,8 +62,11 @@ jest.mock("@/hooks/useOnboardingStatus", () => ({
     hasPublishedHotel: false,
     hasDraft: false,
     requiresOnboarding: true,
+    tasks: [],
+    allTasksCompleted: false,
+    readyToPublish: false,
     error: null,
-    refetch: jest.fn(),
+    refetch: refetchOnboardingStatusMock,
   }),
 }));
 
@@ -75,6 +80,11 @@ describe("Step3Requirements", () => {
       });
     });
   };
+
+  beforeEach(() => {
+    refetchOnboardingStatusMock.mockClear();
+    refetchOnboardingStatusMock.mockResolvedValue(undefined);
+  });
 
   it("updates the onboarding store as the description changes", async () => {
     setupStore();

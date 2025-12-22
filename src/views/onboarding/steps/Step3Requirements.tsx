@@ -1,7 +1,7 @@
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, BadgeCheck, Loader2, Rocket, Upload, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, BadgeCheck, CheckCircle2, Loader2, Rocket, Upload, X, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -49,27 +49,30 @@ export function Step3Requirements() {
   const initialSlug = useMemo(() => slug ?? (step1Data?.hotelName ? generateSlug(step1Data.hotelName) : ""), [slug, step1Data?.hotelName]);
   const [slugInput, setSlugInput] = useState(initialSlug);
   const [slugError, setSlugError] = useState<string | null>(null);
+  const [slugChecking, setSlugChecking] = useState(false);
+  const [slugValid, setSlugValid] = useState<boolean | null>(null);
+  const slugCheckTimerRef = useRef<NodeJS.Timeout | null>(null);
   useEffect(() => {
     if (slug && slug !== slugInput) {
       setSlugInput(slug);
     }
   }, [slug, slugInput]);
-  
+
   const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue, getValues } = useForm<Step3Data>({
     resolver: zodResolver(step3Schema),
     defaultValues: step3Data
       ? {
-          ...step3Data,
-          showDescriptionPublic: step3Data.showDescriptionPublic ?? true,
-          coverImageUrl: step3Data.coverImageUrl ?? null
-        }
+        ...step3Data,
+        showDescriptionPublic: step3Data.showDescriptionPublic ?? true,
+        coverImageUrl: step3Data.coverImageUrl ?? null
+      }
       : {
-          requiresVaccination: true,
-          description: '',
-          showDescriptionPublic: true,
-          coverImage: undefined,
-          coverImageUrl: null
-        }
+        requiresVaccination: true,
+        description: '',
+        showDescriptionPublic: true,
+        coverImage: undefined,
+        coverImageUrl: null
+      }
   });
 
   const requiresVaccination = watch('requiresVaccination');
@@ -103,11 +106,42 @@ export function Step3Requirements() {
     setImagePreview(null);
   };
 
+  // Debounced slug availability check
+  const checkSlugDebounced = useCallback((slugToCheck: string) => {
+    if (slugCheckTimerRef.current) {
+      clearTimeout(slugCheckTimerRef.current);
+    }
+
+    if (!slugToCheck || slugToCheck.length < 3) {
+      setSlugChecking(false);
+      setSlugValid(null);
+      setSlugError(null);
+      return;
+    }
+
+    setSlugChecking(true);
+    setSlugValid(null);
+
+    slugCheckTimerRef.current = setTimeout(async () => {
+      try {
+        const result = await checkSlugAvailability(slugToCheck, hotelId ?? undefined);
+        setSlugError(result.available ? null : 'Esse endereço já está em uso.');
+        setSlugValid(result.available);
+      } catch {
+        setSlugError('Erro ao verificar disponibilidade.');
+        setSlugValid(false);
+      } finally {
+        setSlugChecking(false);
+      }
+    }, 500);
+  }, [hotelId]);
+
   const handleSlugChange = (value: string) => {
     const formatted = generateSlug(value);
     setSlugInput(formatted);
     updateSlug(formatted);
     setSlugError(null);
+    checkSlugDebounced(formatted);
   };
 
   const handleBack = () => {
@@ -235,12 +269,12 @@ export function Step3Requirements() {
           originalSlug: published.original_slug,
         });
       }
-      
+
       toast.success('🎉 Hotel publicado com sucesso!', {
         description: 'Sua página pública já está disponível.',
       });
 
-      void refetchOnboardingStatus();
+      await refetchOnboardingStatus();
       resetOnboarding();
       router.push(`/hotel/${finalSlug}`);
     } catch (error) {
@@ -261,7 +295,7 @@ export function Step3Requirements() {
 
   return (
     <div className="space-y-8">
-      <div className="text-center">
+      <div className="text-left">
         <h2 className="text-2xl md:text-3xl font-display font-bold text-ink-900 mb-2">
           Falta pouco! Defina seus requisitos.
         </h2>
@@ -277,14 +311,26 @@ export function Step3Requirements() {
             Endereço da página pública
           </Label>
           <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-            <div className="flex-1">
+            <div className="flex-1 relative">
               <Input
                 id="slug"
                 value={slugInput}
                 onChange={(e) => handleSlugChange(e.target.value)}
                 placeholder="ex: pet-paradise"
-                className="h-11"
+                className={`h-11 pr-10 ${slugError ? 'border-destructive' : slugValid ? 'border-success' : ''}`}
               />
+              {/* Validation status indicator */}
+              <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                {slugChecking && (
+                  <Loader2 className="h-4 w-4 animate-spin text-ink-400" />
+                )}
+                {!slugChecking && slugValid === true && (
+                  <CheckCircle2 className="h-4 w-4 text-success" />
+                )}
+                {!slugChecking && slugValid === false && (
+                  <XCircle className="h-4 w-4 text-destructive" />
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-2 text-xs text-ink-500">
               <BadgeCheck className="h-4 w-4 text-brand-400" aria-hidden="true" />
@@ -293,6 +339,10 @@ export function Step3Requirements() {
           </div>
           {slugError ? (
             <p className="text-sm text-destructive">{slugError}</p>
+          ) : slugChecking ? (
+            <p className="text-xs text-ink-400">Verificando disponibilidade...</p>
+          ) : slugValid ? (
+            <p className="text-xs text-success">Endereço disponível!</p>
           ) : (
             <p className="text-xs text-ink-500">
               Endereço usado para compartilhar com tutores. O slug será travado após publicar.
@@ -371,12 +421,12 @@ export function Step3Requirements() {
           <Label className="text-sm font-medium text-ink-900">
             Foto de capa (opcional)
           </Label>
-          
+
           {imagePreview ? (
             <div className="relative rounded-xl overflow-hidden border-2 border-ink-200">
-              <img 
-                src={imagePreview} 
-                alt="Preview da capa" 
+              <img
+                src={imagePreview}
+                alt="Preview da capa"
                 className="w-full h-48 object-cover"
               />
               <Button
@@ -390,7 +440,7 @@ export function Step3Requirements() {
               </Button>
             </div>
           ) : (
-            <label 
+            <label
               htmlFor="coverImage"
               className="flex flex-col items-center justify-center gap-2 p-8 border-2 border-dashed border-ink-200 rounded-xl cursor-pointer hover:border-brand-400 hover:bg-brand-50 transition-colors"
             >
@@ -406,7 +456,7 @@ export function Step3Requirements() {
               />
             </label>
           )}
-          
+
           {errors.coverImage && (
             <p className="text-sm text-destructive" role="alert">{errors.coverImage.message}</p>
           )}
@@ -414,7 +464,7 @@ export function Step3Requirements() {
 
         {/* Summary */}
         <div className="pt-6">
-          <OnboardingSummary 
+          <OnboardingSummary
             step1Data={step1Data}
             step2Data={step2Data}
             step3Data={{
@@ -446,7 +496,7 @@ export function Step3Requirements() {
           >
             Salvar como rascunho
           </Button>
-          
+
           <Button
             type="submit"
             disabled={isSubmitting || Boolean(lastSaveError)}

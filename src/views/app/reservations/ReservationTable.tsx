@@ -7,12 +7,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, ExternalLink } from "lucide-react";
 
+type ReservationTableRow = {
+    reservation: ReservationRecord;
+    groupLabel?: string;
+};
+
 interface ReservationTableProps {
-    reservations: ReservationRecord[];
+    rows: ReservationTableRow[];
     onOpenDetails: (reservation: ReservationRecord) => void;
 }
 
-export function ReservationTable({ reservations, onOpenDetails }: ReservationTableProps) {
+export function ReservationTable({ rows, onOpenDetails }: ReservationTableProps) {
     return (
         <div className="overflow-hidden rounded-3xl border border-ink-100 bg-white">
             <table className="w-full text-left text-sm">
@@ -27,7 +32,7 @@ export function ReservationTable({ reservations, onOpenDetails }: ReservationTab
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-ink-100">
-                    {reservations.map((res) => {
+                    {rows.map(({ reservation: res, groupLabel }) => {
                         const statusInfo = STATUS_META[res.status];
                         const checkInDate = parseISO(res.check_in_date);
                         const checkOutDate = parseISO(res.check_out_date);
@@ -57,6 +62,11 @@ export function ReservationTable({ reservations, onOpenDetails }: ReservationTab
                                     <div className="text-xs text-ink-500">
                                         {res.pet_count} pet{res.pet_count > 1 ? "s" : ""}
                                     </div>
+                                    {groupLabel ? (
+                                        <div className="text-[10px] font-semibold text-brand-600 mt-1 uppercase tracking-wide">
+                                            {groupLabel}
+                                        </div>
+                                    ) : null}
                                 </td>
                                 <td className="px-6 py-4">
                                     <div className="text-ink-700 font-medium">

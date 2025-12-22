@@ -25,14 +25,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/5</span>
+                <span class='fraction'>0/8</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/18</span>
+                <span class='fraction'>0/24</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/5</span>
+                <span class='fraction'>0/8</span>
             </div>
         
             
@@ -119,7 +119,22 @@
 <a name='L54'></a><a href='#L54'>54</a>
 <a name='L55'></a><a href='#L55'>55</a>
 <a name='L56'></a><a href='#L56'>56</a>
-<a name='L57'></a><a href='#L57'>57</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -138,6 +153,21 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -189,45 +219,60 @@ export function <span class="cstat-no" title="statement not covered" ><span clas
     { number: 2, label: 'Espécies &amp; Portes', shortLabel: 'Espécies' },
     { number: 3, label: 'Requisitos &amp; Publicação', shortLabel: 'Publicação' }
   ];
-  
+&nbsp;
   return (
     &lt;div className="flex items-center justify-between mb-12" role="navigation" aria-label="Progresso do onboarding"&gt;
-      {steps.map(<span class="fstat-no" title="function not covered" >(s</span>tep, index) =&gt; (
-<span class="cstat-no" title="statement not covered" >        &lt;div key={step.number} c</span>lassName="flex items-center flex-1"&gt;
-          &lt;div className="flex flex-col items-center gap-2 flex-shrink-0"&gt;
-            &lt;div 
-              className={cn(
-                "w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200",
-                step.number === currentStep &amp;&amp; "bg-brand-400 text-white shadow-e2 ring-4 ring-brand-100",
-                completedSteps.includes(step.number) &amp;&amp; step.number !== currentStep &amp;&amp; "bg-success text-white",
-                step.number !== currentStep &amp;&amp; !completedSteps.includes(step.number) &amp;&amp; "border-2 border-ink-200 text-ink-400 bg-white"
-              )}
-              aria-current={step.number === currentStep ? "step" : undefined}
-            &gt;
-              {completedSteps.includes(step.number) &amp;&amp; step.number !== currentStep ? (
-<span class="branch-0 cbranch-no" title="branch not covered" >                &lt;Check className="w-5 h-5" /&gt;</span>
-              ) : (
-                &lt;span className="text-sm font-semibold"&gt;{step.number}&lt;/span&gt;
-              )}
+      {steps.map(<span class="fstat-no" title="function not covered" >(s</span>tep, index) =&gt; {
+        const isCompleted = <span class="cstat-no" title="statement not covered" >completedSteps.includes(step.number) &amp;&amp; step.number !== currentStep;</span>
+        const isCurrent = <span class="cstat-no" title="statement not covered" >step.number === currentStep;</span>
+        const isPending = <span class="cstat-no" title="statement not covered" >!isCurrent &amp;&amp; !isCompleted;</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >        return (</span>
+          &lt;div key={step.number} className="flex items-center flex-1"&gt;
+            &lt;div className="flex flex-col items-center gap-2 flex-shrink-0"&gt;
+              &lt;div
+                className={cn(
+                  "w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300",
+                  isCurrent &amp;&amp; "bg-brand-400 text-white shadow-e2 ring-4 ring-brand-100 animate-pulse",
+                  isCompleted &amp;&amp; "bg-success text-white scale-100 animate-in zoom-in-75 duration-300",
+                  isPending &amp;&amp; "border-2 border-ink-200 text-ink-400 bg-white"
+                )}
+                aria-current={isCurrent ? "step" : undefined}
+              &gt;
+                {isCompleted ? (
+<span class="branch-0 cbranch-no" title="branch not covered" >                  &lt;Check className="w-5 h-5 animate-in zoom-in-50 duration-200" strokeWidth={3} /&gt;</span>
+                ) : (
+                  &lt;span className={cn(
+                    "text-sm font-semibold",
+                    isCurrent &amp;&amp; "animate-in fade-in duration-200"
+                  )}&gt;
+                    {step.number}
+                  &lt;/span&gt;
+                )}
+              &lt;/div&gt;
+&nbsp;
+              &lt;span className={cn(
+                "text-xs md:text-sm font-medium text-center max-w-[100px] md:max-w-[140px] transition-colors duration-200",
+                isCurrent &amp;&amp; "text-brand-500 font-semibold",
+                isCompleted &amp;&amp; "text-success",
+                isPending &amp;&amp; "text-ink-400"
+              )}&gt;
+                &lt;span className="hidden md:inline"&gt;{step.label}&lt;/span&gt;
+                &lt;span className="md:hidden"&gt;{step.shortLabel}&lt;/span&gt;
+              &lt;/span&gt;
             &lt;/div&gt;
-            
-            &lt;span className={cn(
-              "text-xs md:text-sm font-medium text-center max-w-[100px] md:max-w-[140px]",
-              step.number === currentStep ? "text-brand-400" : "text-ink-400"
-            )}&gt;
-              &lt;span className="hidden md:inline"&gt;{step.label}&lt;/span&gt;
-              &lt;span className="md:hidden"&gt;{step.shortLabel}&lt;/span&gt;
-            &lt;/span&gt;
+&nbsp;
+            {<span class="branch-0 cbranch-no" title="branch not covered" >index &lt; steps.length - 1 &amp;&amp; (</span>
+              &lt;div className={cn(
+                "flex-1 h-0.5 mx-2 md:mx-4 transition-all duration-500 ease-out",
+                completedSteps.includes(step.number)
+                  ? "bg-gradient-to-r from-success to-success/60"
+                  : "bg-ink-200"
+              )} /&gt;
+            )}
           &lt;/div&gt;
-          
-          {<span class="branch-0 cbranch-no" title="branch not covered" >index &lt; steps.length - 1 &amp;&amp; (</span>
-            &lt;div className={cn(
-              "flex-1 h-0.5 mx-2 md:mx-4 transition-colors duration-200",
-              completedSteps.includes(step.number) ? "bg-success" : "bg-ink-200"
-            )} /&gt;
-          )}
-        &lt;/div&gt;
-      ))}
+        );
+      })}
     &lt;/div&gt;
   );
 }
@@ -238,7 +283,7 @@ export function <span class="cstat-no" title="statement not covered" ><span clas
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2025-12-18T23:37:03.523Z
+                at 2025-12-21T08:53:37.082Z
             </div>
         <script src="../../prettify.js"></script>
         <script>

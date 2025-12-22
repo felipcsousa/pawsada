@@ -32,7 +32,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/4</span>
+                <span class='fraction'>0/6</span>
             </div>
         
             
@@ -156,7 +156,17 @@
 <a name='L91'></a><a href='#L91'>91</a>
 <a name='L92'></a><a href='#L92'>92</a>
 <a name='L93'></a><a href='#L93'>93</a>
-<a name='L94'></a><a href='#L94'>94</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -170,27 +180,37 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -258,12 +278,17 @@ import { Badge } from <span class="cstat-no" title="statement not covered" >"@/c
 import { Button } from <span class="cstat-no" title="statement not covered" >"@/components/ui/button";</span>
 import { MoreHorizontal, ExternalLink } from <span class="cstat-no" title="statement not covered" >"lucide-react";</span>
 &nbsp;
+type ReservationTableRow = {
+    reservation: ReservationRecord;
+    groupLabel?: string;
+};
+&nbsp;
 interface ReservationTableProps {
-    reservations: ReservationRecord[];
+    rows: ReservationTableRow[];
     onOpenDetails: (reservation: ReservationRecord) =&gt; void;
 }
 &nbsp;
-export function <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >ReservationTable({</span></span> reservations, onOpenDetails }: ReservationTableProps) {
+export function <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >ReservationTable({</span></span> rows, onOpenDetails }: ReservationTableProps) {
     return (
         &lt;div className="overflow-hidden rounded-3xl border border-ink-100 bg-white"&gt;
             &lt;table className="w-full text-left text-sm"&gt;
@@ -278,7 +303,7 @@ export function <span class="cstat-no" title="statement not covered" ><span clas
                     &lt;/tr&gt;
                 &lt;/thead&gt;
                 &lt;tbody className="divide-y divide-ink-100"&gt;
-                    {reservations.map(<span class="fstat-no" title="function not covered" >(r</span>es) =&gt; {
+                    {rows.map(<span class="fstat-no" title="function not covered" >({</span> reservation: res, groupLabel }) =&gt; {
                         const statusInfo = <span class="cstat-no" title="statement not covered" >STATUS_META[res.status];</span>
                         const checkInDate = <span class="cstat-no" title="statement not covered" >parseISO(res.check_in_date);</span>
                         const checkOutDate = <span class="cstat-no" title="statement not covered" >parseISO(res.check_out_date);</span>
@@ -308,6 +333,11 @@ export function <span class="cstat-no" title="statement not covered" ><span clas
                                     &lt;div className="text-xs text-ink-500"&gt;
                                         {res.pet_count} pet{res.pet_count &gt; 1 ? "s" : ""}
                                     &lt;/div&gt;
+                                    {groupLabel ? (
+                                        &lt;div className="text-[10px] font-semibold text-brand-600 mt-1 uppercase tracking-wide"&gt;
+                                            {groupLabel}
+                                        &lt;/div&gt;
+                                    ) : null}
                                 &lt;/td&gt;
                                 &lt;td className="px-6 py-4"&gt;
                                     &lt;div className="text-ink-700 font-medium"&gt;
@@ -349,7 +379,7 @@ export function <span class="cstat-no" title="statement not covered" ><span clas
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2025-12-18T23:37:03.523Z
+                at 2025-12-21T08:53:37.082Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

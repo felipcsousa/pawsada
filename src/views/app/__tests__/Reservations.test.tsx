@@ -14,9 +14,10 @@ jest.mock("../reservations/ReservationKpiSection", () => ({
     ReservationKpiSection: () => <div data-testid="kpi-section" />,
 }));
 jest.mock("../reservations/ReservationFilterSection", () => ({
-    ReservationFilterSection: ({ onFilterChange }: any) => (
+    ReservationFilterSection: ({ onFilterChange, onSearchChange }: any) => (
         <div data-testid="filter-section">
             <button onClick={() => onFilterChange("confirmed")}>Confirmadas</button>
+            <button onClick={() => onSearchChange("John")}>Buscar John</button>
         </div>
     ),
 }));

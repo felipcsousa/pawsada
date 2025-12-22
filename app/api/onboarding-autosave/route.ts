@@ -38,6 +38,19 @@ export async function POST(request: NextRequest) {
     },
   });
 
+  // Validate that authenticated user matches payload ownerId
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
+  }
+
+  if (payload.ownerId !== user.id) {
+    return NextResponse.json({ error: "Não autorizado" }, { status: 403 });
+  }
+
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any)

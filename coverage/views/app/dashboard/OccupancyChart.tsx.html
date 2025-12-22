@@ -25,14 +25,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/6</span>
+                <span class='fraction'>0/7</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/4</span>
+                <span class='fraction'>0/8</span>
             </div>
         
             
@@ -46,7 +46,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/6</span>
+                <span class='fraction'>0/7</span>
             </div>
         
             
@@ -154,7 +154,30 @@
 <a name='L89'></a><a href='#L89'>89</a>
 <a name='L90'></a><a href='#L90'>90</a>
 <a name='L91'></a><a href='#L91'>91</a>
-<a name='L92'></a><a href='#L92'>92</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -165,13 +188,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -195,6 +211,16 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -248,6 +274,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">"use client";
 &nbsp;
 import { Card } from <span class="cstat-no" title="statement not covered" >"@/components/ui/card";</span>
+import { Skeleton } from <span class="cstat-no" title="statement not covered" >"@/components/ui/skeleton";</span>
 import {
     Bar,
     BarChart,
@@ -266,9 +293,11 @@ interface ChartData {
 &nbsp;
 interface OccupancyChartProps {
     data: ChartData[];
+    loading?: boolean;
+    emptyMessage?: string;
 }
 &nbsp;
-export function <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >OccupancyChart({</span></span> data }: OccupancyChartProps) {
+export function <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >OccupancyChart({</span></span> data, loading = <span class="branch-0 cbranch-no" title="branch not covered" >false,</span> emptyMessage = <span class="branch-0 cbranch-no" title="branch not covered" >"Cadastre alas ativas para acompanhar a ocupação." </span>}: OccupancyChartProps) {
     const CustomTooltip = <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >({</span> active, payload, label }: { active?: boolean; payload?: { value: number; payload: { total: number } }[]; label?: string }) =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >        <span class="missing-if-branch" title="if path not taken" >I</span>if (active &amp;&amp; payload &amp;&amp; payload.length) {</span>
             return (
@@ -308,30 +337,40 @@ export function <span class="cstat-no" title="statement not covered" ><span clas
             &lt;/div&gt;
 &nbsp;
             &lt;div className="h-full w-full min-h-[200px]"&gt;
-                &lt;ResponsiveContainer width="100%" height="100%"&gt;
-                    &lt;BarChart data={data} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}&gt;
-                        &lt;CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" /&gt;
-                        &lt;XAxis
-                            dataKey="name"
-                            axisLine={false}
-                            tickLine={false}
-                            tick={{ fontSize: 12, fill: '#64748B' }}
-                            dy={10}
-                        /&gt;
-                        &lt;YAxis
-                            axisLine={false}
-                            tickLine={false}
-                            tick={{ fontSize: 12, fill: '#64748B' }}
-                        /&gt;
-                        &lt;Tooltip content={&lt;CustomTooltip /&gt;} cursor={{ fill: 'transparent' }} /&gt;
-                        &lt;Bar
-                            dataKey="ocupacao"
-                            fill="#10B981"
-                            radius={[4, 4, 0, 0]}
-                            maxBarSize={40}
-                        /&gt;
-                    &lt;/BarChart&gt;
-                &lt;/ResponsiveContainer&gt;
+                {loading ? (
+<span class="branch-0 cbranch-no" title="branch not covered" >                    &lt;div className="flex h-full w-full items-center justify-center"&gt;</span>
+                        &lt;Skeleton className="h-48 w-full rounded-2xl" /&gt;
+                    &lt;/div&gt;
+                ) : data.length ? (
+<span class="branch-0 cbranch-no" title="branch not covered" >                    &lt;ResponsiveContainer width="100%" height="100%"&gt;</span>
+                        &lt;BarChart data={data} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}&gt;
+                            &lt;CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" /&gt;
+                            &lt;XAxis
+                                dataKey="name"
+                                axisLine={false}
+                                tickLine={false}
+                                tick={{ fontSize: 12, fill: '#64748B' }}
+                                dy={10}
+                            /&gt;
+                            &lt;YAxis
+                                axisLine={false}
+                                tickLine={false}
+                                tick={{ fontSize: 12, fill: '#64748B' }}
+                            /&gt;
+                            &lt;Tooltip content={&lt;CustomTooltip /&gt;} cursor={{ fill: 'transparent' }} /&gt;
+                            &lt;Bar
+                                dataKey="ocupacao"
+                                fill="#10B981"
+                                radius={[4, 4, 0, 0]}
+                                maxBarSize={40}
+                            /&gt;
+                        &lt;/BarChart&gt;
+                    &lt;/ResponsiveContainer&gt;
+                ) : (
+                    &lt;div className="flex h-full items-center justify-center px-6 text-sm text-ink-400"&gt;
+                        {emptyMessage}
+                    &lt;/div&gt;
+                )}
             &lt;/div&gt;
         &lt;/Card&gt;
     );
@@ -343,7 +382,7 @@ export function <span class="cstat-no" title="statement not covered" ><span clas
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2025-12-18T23:37:03.523Z
+                at 2025-12-21T08:53:37.082Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

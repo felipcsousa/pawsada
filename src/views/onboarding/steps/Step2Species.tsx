@@ -1,5 +1,6 @@
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,14 +8,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SpeciesToggle3D } from "@/components/onboarding/SpeciesToggle3D";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
+import type { OnboardingAutosaveResult } from "@/hooks/useOnboardingAutosave";
 import { step2Schema, type Step2Data } from "@/lib/schemas/onboardingSchemas";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-export function Step2Species() {
+type Step2SpeciesProps = {
+  onFlushDraft?: () => Promise<OnboardingAutosaveResult>;
+};
+
+export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
   const router = useRouter();
-  const { step2Data, updateStep2Data, setCurrentStep, markStepComplete, lastSaveError } = useOnboardingStore();
-  
+  const { step2Data, updateStep2Data, setCurrentStep, markStepComplete } = useOnboardingStore();
+  const [isSaving, setIsSaving] = useState(false);
+
   const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue, getValues } = useForm<Step2Data>({
     resolver: zodResolver(step2Schema),
     defaultValues: step2Data || {
@@ -39,15 +46,25 @@ export function Step2Species() {
     setCurrentStep(1);
   };
 
-  const handleSkip = () => {
-    if (lastSaveError) {
-      toast.error('Resolva o erro de salvamento automático antes de sair.');
+  const handleSkip = async () => {
+    if (!onFlushDraft) {
+      toast.error('Não foi possível salvar agora.');
       return;
     }
+
     const values = getValues();
     updateStep2Data(values);
-    toast.success('Progresso salvo! Você pode finalizar depois.');
-    router.push('/today');
+
+    setIsSaving(true);
+    const result = await onFlushDraft();
+    setIsSaving(false);
+
+    if (result.success) {
+      toast.success('Progresso salvo!');
+      router.push('/today');
+    } else {
+      toast.error(result.error || 'Erro ao salvar. Tente novamente.');
+    }
   };
 
 
@@ -68,7 +85,7 @@ export function Step2Species() {
           <Label className="text-sm font-medium text-ink-900">
             Espécies aceitas <span className="text-destructive">*</span>
           </Label>
-          
+
           <div className="grid grid-cols-2 gap-4">
             <Controller
               name="acceptsDogs"
@@ -101,7 +118,7 @@ export function Step2Species() {
               )}
             />
           </div>
-          
+
           {errors.acceptsDogs && (
             <p className="text-sm text-destructive" role="alert">{errors.acceptsDogs.message}</p>
           )}
@@ -113,7 +130,7 @@ export function Step2Species() {
             <Label className="text-sm font-medium text-ink-900">
               Portes de cães aceitos <span className="text-destructive">*</span>
             </Label>
-            
+
             <Controller
               name="dogSizes"
               control={control}
@@ -125,7 +142,7 @@ export function Step2Species() {
                     { value: 'large' as const, label: 'Grande', description: 'Acima de 25kg' }
                   ].map((size) => {
                     const isSelected = (field.value || []).includes(size.value);
-                    
+
                     return (
                       <button
                         key={size.value}
@@ -170,7 +187,7 @@ export function Step2Species() {
                 </div>
               )}
             />
-            
+
             {errors.dogSizes && (
               <p className="text-sm text-destructive" role="alert">{errors.dogSizes.message}</p>
             )}
@@ -222,11 +239,18 @@ export function Step2Species() {
             variant="ghost"
             onClick={handleSkip}
             className="sm:ml-auto"
-            disabled={Boolean(lastSaveError)}
+            disabled={isSubmitting || isSaving}
           >
-            Pular por agora
+            {isSaving ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Salvando...
+              </>
+            ) : (
+              'Pular por agora'
+            )}
           </Button>
-          
+
           <Button
             type="submit"
             disabled={isSubmitting || (!acceptsDogs && !acceptsCats)}

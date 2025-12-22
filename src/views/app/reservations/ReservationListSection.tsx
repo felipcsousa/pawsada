@@ -2,6 +2,7 @@ import { ReservationRecord, ReservationListItem } from "./types";
 import { CompactReservationCard } from "./CompactReservationCard";
 import { ReservationTable } from "./ReservationTable";
 import { ClipboardList } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ReservationListSectionProps {
     items: ReservationListItem[];
@@ -20,7 +21,7 @@ export function ReservationListSection({
         return (
             <div className="space-y-4 py-4">
                 {Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="h-20 w-full animate-pulse rounded-2xl bg-ink-50" />
+                    <Skeleton key={i} className="h-20 w-full rounded-2xl" />
                 ))}
             </div>
         );
@@ -40,34 +41,50 @@ export function ReservationListSection({
         );
     }
 
-    // Flatten items for simplicity in this version, handling groups could be more complex
-    const flattenedReservations: ReservationRecord[] = [];
-    items.forEach(item => {
-        if (item.type === "single") {
-            flattenedReservations.push(item.reservation);
-        } else {
-            // In this hybrid simple version, we'll just show the primary or all in the list
-            flattenedReservations.push(...item.reservations);
+    const tableRows = items.flatMap((item) => {
+        if (item.type === "group") {
+            return item.reservations.map((reservation, index) => ({
+                reservation,
+                groupLabel: index === 0 ? `${item.reservations.length} alas` : undefined,
+            }));
         }
+        return [{ reservation: item.reservation }];
     });
 
     return (
         <section>
             {/* Mobile: Cards */}
             <div className="flex flex-col gap-3 md:hidden">
-                {flattenedReservations.map((res) => (
-                    <CompactReservationCard
-                        key={res.id}
-                        reservation={res}
-                        onOpenDetails={() => onOpenDetails(res)}
-                    />
-                ))}
+                {items.map((item) =>
+                    item.type === "group" ? (
+                        <div key={item.groupId} className="rounded-2xl border border-brand-100 bg-brand-50/30 p-3 space-y-3">
+                            <div className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+                                Pedido com {item.reservations.length} alas
+                            </div>
+                            <div className="space-y-2">
+                                {item.reservations.map((res) => (
+                                    <CompactReservationCard
+                                        key={res.id}
+                                        reservation={res}
+                                        onOpenDetails={() => onOpenDetails(res)}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    ) : (
+                        <CompactReservationCard
+                            key={item.reservation.id}
+                            reservation={item.reservation}
+                            onOpenDetails={() => onOpenDetails(item.reservation)}
+                        />
+                    ),
+                )}
             </div>
 
             {/* Desktop: Table */}
             <div className="hidden md:block">
                 <ReservationTable
-                    reservations={flattenedReservations}
+                    rows={tableRows}
                     onOpenDetails={onOpenDetails}
                 />
             </div>

@@ -31,6 +31,9 @@ import { ReservationFilterSection } from "./reservations/ReservationFilterSectio
 import { ReservationListSection } from "./reservations/ReservationListSection";
 import { ReservationDetailsDrawer } from "./reservations/ReservationDetailsDrawer";
 import { StatusChangeDialog } from "./reservations/StatusChangeDialog";
+import { NewReservationDrawer } from "@/views/app/today/NewReservationDrawer";
+import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
+import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
 
 const DEFAULT_RANGE_DAYS = 60;
 
@@ -41,6 +44,8 @@ export default function ReservationsPage() {
   const [statusFilter, setStatusFilter] = useState<ReservationFilterKey>("all");
   const [selectedReservation, setSelectedReservation] = useState<ReservationRecord | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isNewReservationOpen, setIsNewReservationOpen] = useState(false);
 
   const today = useMemo(() => new Date(), []);
   const startIso = useMemo(
@@ -84,12 +89,44 @@ export default function ReservationsPage() {
     return map;
   }, [wings]);
 
+  const wingsWithAvailability = useMemo<WingAvailabilityPayload[]>(() => {
+    if (!wings.length) return [];
+    return wings.map((wing) => ({
+      ...wing,
+      availability: buildWingCalendar({
+        wing,
+        reservations,
+        blockedPeriods: wing.blocked_periods ?? [],
+        startDate: startIso,
+        endDate: endIso,
+        alertThreshold: hotel?.capacity_alert_threshold ?? 80,
+      }),
+    }));
+  }, [wings, reservations, startIso, endIso, hotel?.capacity_alert_threshold]);
+
   const filterDefinition = RESERVATION_FILTERS.find((filter) => filter.key === statusFilter) ?? RESERVATION_FILTERS[0];
 
   const filteredReservations = useMemo(() => {
-    if (!filterDefinition.statuses.length) return reservations;
-    return reservations.filter((reservation) => filterDefinition.statuses.includes(reservation.status));
-  }, [reservations, filterDefinition]);
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    let filtered = !filterDefinition.statuses.length
+      ? reservations
+      : reservations.filter((reservation) => filterDefinition.statuses.includes(reservation.status));
+
+    if (normalizedSearch) {
+      filtered = filtered.filter((reservation) => {
+        const tutorMatch = reservation.tutor_name.toLowerCase().includes(normalizedSearch);
+        const petDetails = Array.isArray(reservation.pet_details)
+          ? (reservation.pet_details as { name?: string | null }[])
+          : [];
+        const petMatch = petDetails.some((detail) =>
+          (detail?.name ?? "").toLowerCase().includes(normalizedSearch),
+        );
+        return tutorMatch || petMatch;
+      });
+    }
+
+    return filtered;
+  }, [reservations, filterDefinition, searchTerm]);
 
   const reservationItems = useMemo<ReservationListItem[]>(() => {
     if (!filteredReservations.length) return [];
@@ -222,6 +259,10 @@ export default function ReservationsPage() {
 
   const isLoading = loadingHotel || loadingReservations;
 
+  const handleReservationCreated = () => {
+    queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
+  };
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 pb-24 pt-6 md:pb-10 lg:px-8 lg:py-10">
       <header className="flex flex-col gap-1">
@@ -234,8 +275,14 @@ export default function ReservationsPage() {
             <h1 className="text-3xl font-bold text-ink-900 tracking-tight">Reservas</h1>
             <p className="text-sm text-ink-500 mt-0.5">Gestão centralizada de pedidos e ocupação.</p>
           </div>
-          <div className="hidden text-xs font-semibold text-ink-400 md:block bg-ink-50 px-3 py-1.5 rounded-full border border-ink-100 italic">
-            Janela {formatDisplayDate(startIso)} – {formatDisplayDate(endIso)}
+          <div className="flex items-center gap-3">
+            <div className="hidden text-xs font-semibold text-ink-400 md:block bg-ink-50 px-3 py-1.5 rounded-full border border-ink-100 italic">
+              Janela {formatDisplayDate(startIso)} – {formatDisplayDate(endIso)}
+            </div>
+            <Button className="hidden md:inline-flex" onClick={() => setIsNewReservationOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Nova reserva
+            </Button>
           </div>
         </div>
       </header>
@@ -246,6 +293,8 @@ export default function ReservationsPage() {
         currentFilter={statusFilter}
         onFilterChange={setStatusFilter}
         counts={filterCounts}
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
       />
 
       <ReservationListSection 
@@ -259,6 +308,7 @@ export default function ReservationsPage() {
       <Button
         className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-e3 md:hidden z-10"
         size="icon"
+        onClick={() => setIsNewReservationOpen(true)}
       >
         <Plus className="h-6 w-6" />
       </Button>
@@ -276,6 +326,19 @@ export default function ReservationsPage() {
         onClose={() => setPendingAction(null)}
         onConfirm={handleConfirmStatusChange}
         isSubmitting={statusMutation.isPending}
+      />
+
+      <NewReservationDrawer
+        open={isNewReservationOpen}
+        onOpenChange={setIsNewReservationOpen}
+        hotel={hotel ?? null}
+        wings={wingsWithAvailability}
+        availabilityStart={startIso}
+        availabilityEnd={endIso}
+        onCreated={() => {
+          handleReservationCreated();
+          setIsNewReservationOpen(false);
+        }}
       />
     </main>
   );

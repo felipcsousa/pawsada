@@ -64,8 +64,8 @@ async function fetchReservations(
     .select("*")
     .eq("hotel_id", hotelId)
     .in("status", ["pending_owner_confirmation", "owner_contacted", "confirmed"])
-    .gte("check_in_date", availabilityStartIso)
-    .lte("check_out_date", availabilityEndIso);
+    .gte("check_out_date", availabilityStartIso)
+    .lte("check_in_date", availabilityEndIso);
 
   if (error) {
     throw error;

@@ -23,9 +23,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">66.66% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>6/9</span>
+                <span class='fraction'>0/9</span>
             </div>
         
             
@@ -44,9 +44,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">83.33% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>5/6</span>
+                <span class='fraction'>0/6</span>
             </div>
         
             
@@ -61,7 +61,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line high'></div>
+    <div class='status-line low'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -209,11 +209,11 @@
 <a name='L144'></a><a href='#L144'>144</a>
 <a name='L145'></a><a href='#L145'>145</a>
 <a name='L146'></a><a href='#L146'>146</a>
-<a name='L147'></a><a href='#L147'>147</a></td><td class="line-coverage quiet"><span class="cline-any cline-yes">1x</span>
+<a name='L147'></a><a href='#L147'>147</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -253,7 +253,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -281,13 +281,13 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -355,11 +355,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { MessageSquare, CheckCircle2, XCircle, RotateCcw, AlertTriangle, Clock3 } from "lucide-react";
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { MessageSquare, CheckCircle2, XCircle, RotateCcw, AlertTriangle, Clock3 } from <span class="cstat-no" title="statement not covered" >"lucide-react";</span>
 import { ReservationStatus } from "@/lib/supabase/reservations";
 import { ReservationFilter, ReservationAction } from "./types";
 &nbsp;
-export const RESERVATION_FILTERS: ReservationFilter[] = [
+export const <span class="cstat-no" title="statement not covered" >RESERVATION_FILTERS:</span> ReservationFilter[] = <span class="cstat-no" title="statement not covered" >[</span>
     {
         key: "pending",
         label: "Novos pedidos",
@@ -399,7 +399,7 @@ export const <span class="cstat-no" title="statement not covered" >STATUS_META:<
         badgeClass: string;
         description: string;
     }
-&gt; = {
+&gt; = <span class="cstat-no" title="statement not covered" >{</span>
     pending_owner_confirmation: {
         label: "Novo pedido",
         badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
@@ -427,13 +427,13 @@ export const <span class="cstat-no" title="statement not covered" >STATUS_META:<
     },
 };
 &nbsp;
-export const <span class="cstat-no" title="statement not covered" >SOURCE_LABEL:</span> Record&lt;string, string&gt; = {
+export const <span class="cstat-no" title="statement not covered" >SOURCE_LABEL:</span> Record&lt;string, string&gt; = <span class="cstat-no" title="statement not covered" >{</span>
     public_form: "Site / Formulário",
     internal: "Criado no painel",
     imported: "Importado",
 };
 &nbsp;
-export const <span class="cstat-no" title="statement not covered" >STATUS_ACTIONS:</span> Partial&lt;Record&lt;ReservationStatus, ReservationAction[]&gt;&gt; = {
+export const <span class="cstat-no" title="statement not covered" >STATUS_ACTIONS:</span> Partial&lt;Record&lt;ReservationStatus, ReservationAction[]&gt;&gt; = <span class="cstat-no" title="statement not covered" >{</span>
     pending_owner_confirmation: [
         { target: "owner_contacted", label: "Marcar contato", variant: "secondary", icon: MessageSquare },
         { target: "confirmed", label: "Confirmar reserva", variant: "default", icon: CheckCircle2 },
@@ -508,7 +508,7 @@ export const <span class="cstat-no" title="statement not covered" >STATUS_ACTION
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2025-12-18T23:37:03.523Z
+                at 2025-12-21T08:53:37.082Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

@@ -1,5 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Circle, CheckCircle2 } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DashboardHeader } from "./dashboard/DashboardHeader";
 import { StatsHero } from "./dashboard/StatsHero";
@@ -8,15 +10,23 @@ import { TimelineCarousel } from "./dashboard/TimelineCarousel";
 import { ActivityFeed } from "./dashboard/ActivityFeed";
 import { OccupancyChart } from "./dashboard/OccupancyChart";
 import { toast } from "@/components/ui/use-toast";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchWingsByHotel } from "@/lib/supabase/wings";
-import { fetchReservations } from "@/lib/supabase/reservations";
+import { fetchHotelActivity, fetchReservations } from "@/lib/supabase/reservations";
 import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
 import { type WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
 import { NewReservationDrawer } from "./today/NewReservationDrawer";
 import { getAvailabilityWindow } from "@/lib/reservations/availabilityWindow";
+import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
+import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext";
+import { cn } from "@/lib/utils";
+import { useOnboardingStore } from "@/hooks/useOnboardingStore";
+import { buildActivityFeedItems, buildWeeklyOccupancyChartData, getActivitySinceIso, getWeekRangeForToday } from "./today/utils";
+import { format } from "date-fns";
 
 // MOCK DATA - Substituir por dados reais da API depois
 const MOCK_TIMELINE = [
@@ -26,55 +36,85 @@ const MOCK_TIMELINE = [
   { id: "4", time: "18:00", type: "checkin" as const, petName: "Bob", tutorName: "Carlos Silva", petSize: "P" },
 ];
 
-const MOCK_ACTIVITIES = [
-  { id: "1", type: "success" as const, title: "Check-in confirmado", description: "Thor acabou de chegar", time: "Há 10 min" },
-  { id: "2", type: "warning" as const, title: "Vacina Vencida", description: "Luna (Reserva #402) precisa atualizar a V10", time: "Há 30 min" },
-  { id: "3", type: "message" as const, title: "Nova mensagem", description: "Bruna perguntou se pode trazer brinquedo", time: "Há 1h" },
-  { id: "4", type: "info" as const, title: "Novo pedido", description: "Hospedagem para o fim de semana", time: "Há 2h" },
-];
-
-const MOCK_CHART_DATA = [
-  { name: "Seg", ocupacao: 12, total: 20 },
-  { name: "Ter", ocupacao: 15, total: 20 },
-  { name: "Qua", ocupacao: 18, total: 20 },
-  { name: "Qui", ocupacao: 14, total: 20 },
-  { name: "Sex", ocupacao: 19, total: 20 },
-  { name: "Sáb", ocupacao: 20, total: 20 },
-  { name: "Dom", ocupacao: 16, total: 20 },
-];
-
 const TodayDashboard = () => {
+  const router = useRouter();
   const { user } = useAuth();
   const { toast: hookToast } = useToast();
   const queryClient = useQueryClient();
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
+  const { startIso: weekStartIso, endIso: weekEndIso } = useMemo(() => getWeekRangeForToday(), []);
+  const activitySinceIso = useMemo(() => getActivitySinceIso(), []);
+  const todayIso = useMemo(() => format(new Date(), "yyyy-MM-dd"), []);
 
   const availabilityWindow = useMemo(() => getAvailabilityWindow(), []);
   const availabilityStartIso = availabilityWindow.startIso;
   const availabilityEndIso = availabilityWindow.endIso;
+  const reservationRangeStartIso = useMemo(
+    () => (weekStartIso < availabilityStartIso ? weekStartIso : availabilityStartIso),
+    [weekStartIso, availabilityStartIso],
+  );
+  const {
+    hotel: onboardingHotel,
+    hasDraft,
+    hasPublishedHotel,
+    loading: onboardingStatusLoading,
+    tasks: onboardingTasks,
+    readyToPublish,
+    error: onboardingStatusError,
+    refetch: refetchOnboardingStatus,
+  } = useOnboardingStatus();
+  const { openOnboardingModal } = useOnboardingExperience();
+  const setCurrentOnboardingStep = useOnboardingStore((state) => state.setCurrentStep);
+  const shouldShowOnboardingBanner =
+    !onboardingStatusLoading && !hasPublishedHotel && !onboardingStatusError;
+  const bannerTitle = readyToPublish
+    ? "Tudo pronto para publicar"
+    : hasDraft
+      ? "Retome de onde parou"
+      : "Complete seu cadastro em 3 passos";
+  const bannerDescription = readyToPublish
+    ? "Revise os dados e publique sua página para liberar reservas."
+    : hasDraft
+      ? "Finalize os itens abaixo para publicar sua página pública."
+      : "Preencha as informações essenciais para liberar reservas e a página pública.";
 
-  const { data: hotel } = useQuery({
+  const { data: hotelRecord } = useQuery({
     queryKey: ["hotel:owner", user?.id],
     queryFn: () => fetchHotelByOwner(user!.id),
     enabled: Boolean(user?.id),
   });
 
-  const { data: wings = [] } = useQuery({
-    queryKey: ["hotel:wings", hotel?.id, "active"],
-    queryFn: () => fetchWingsByHotel(hotel!.id, undefined, { onlyActive: true }),
-    enabled: Boolean(hotel?.id),
+  const { data: wings = [], isLoading: loadingWings } = useQuery({
+    queryKey: ["hotel:wings", hotelRecord?.id, "active"],
+    queryFn: () => fetchWingsByHotel(hotelRecord!.id, undefined, { onlyActive: true }),
+    enabled: Boolean(hotelRecord?.id),
   });
 
-  const { data: reservations = [] } = useQuery({
-    queryKey: ["today:reservations", hotel?.id, availabilityStartIso, availabilityEndIso],
+  const { data: reservations = [], isLoading: loadingReservations } = useQuery({
+    queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso],
     queryFn: () =>
       fetchReservations({
-        hotelId: hotel!.id,
-        startDate: availabilityStartIso,
+        hotelId: hotelRecord!.id,
+        startDate: reservationRangeStartIso,
         endDate: availabilityEndIso,
         statuses: ["pending_owner_confirmation", "owner_contacted", "confirmed"],
       }),
-    enabled: Boolean(hotel?.id),
+    enabled: Boolean(hotelRecord?.id),
+  });
+
+  const {
+    data: activityEvents = [],
+    isLoading: loadingActivity,
+    error: activityError,
+  } = useQuery({
+    queryKey: ["today:activity", hotelRecord?.id, activitySinceIso],
+    queryFn: () =>
+      fetchHotelActivity({
+        hotelId: hotelRecord!.id,
+        sinceIso: activitySinceIso,
+        limit: 30,
+      }),
+    enabled: Boolean(hotelRecord?.id),
   });
 
   const wingsWithAvailability = useMemo<WingAvailabilityPayload[]>(() => {
@@ -85,14 +125,33 @@ const TodayDashboard = () => {
         wing,
         reservations,
         blockedPeriods: wing.blocked_periods ?? [],
-        startDate: availabilityStartIso,
+        startDate: reservationRangeStartIso,
         endDate: availabilityEndIso,
-        alertThreshold: hotel?.capacity_alert_threshold ?? 80,
+        alertThreshold: hotelRecord?.capacity_alert_threshold ?? 80,
       }),
     }));
-  }, [wings, reservations, availabilityStartIso, availabilityEndIso, hotel?.capacity_alert_threshold]);
+  }, [wings, reservations, reservationRangeStartIso, availabilityEndIso, hotelRecord?.capacity_alert_threshold]);
 
-  const todayIso = availabilityStartIso;
+  const weeklyOccupancy = useMemo(
+    () =>
+      buildWeeklyOccupancyChartData({
+        wings: wingsWithAvailability,
+        startIso: weekStartIso,
+        endIso: weekEndIso,
+      }),
+    [wingsWithAvailability, weekStartIso, weekEndIso],
+  );
+
+  const activityItems = useMemo(
+    () =>
+      buildActivityFeedItems({
+        events: activityEvents,
+        reservations,
+        windowDays: 2,
+        limit: 8,
+      }),
+    [activityEvents, reservations],
+  );
 
   const overview = useMemo(() => {
     const checkins = reservations.filter(
@@ -126,7 +185,7 @@ const TodayDashboard = () => {
   }, [reservations, todayIso, wings]);
 
   const handleNewBooking = () => {
-    if (!hotel) {
+    if (!hotelRecord) {
       hookToast({
         title: "Complete seu cadastro",
         description: "Cadastre as informações do hotel antes de criar reservas internas.",
@@ -142,15 +201,109 @@ const TodayDashboard = () => {
   };
 
   const handleBookingCreated = () => {
-    queryClient.invalidateQueries({ queryKey: ["today:reservations", hotel?.id, availabilityStartIso, availabilityEndIso] });
+    queryClient.invalidateQueries({ queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso] });
     queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
+    queryClient.invalidateQueries({ queryKey: ["today:activity", hotelRecord?.id, activitySinceIso] });
+  };
+
+  const handleOnboardingCta = () => {
+    const stepByTask: Record<string, 1 | 2 | 3> = {
+      identity: 1,
+      species: 2,
+      publicPage: 3,
+    };
+    const targetTask = readyToPublish
+      ? onboardingTasks.find((task) => task.key === "publicPage")
+      : onboardingTasks.find((task) => !task.done) ?? onboardingTasks[0];
+    const nextStep = targetTask ? stepByTask[targetTask.key] ?? 1 : 1;
+    setCurrentOnboardingStep(nextStep);
+    openOnboardingModal();
   };
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pb-10 pt-6 lg:px-8 lg:py-10">
 
+      {!onboardingStatusLoading && onboardingStatusError && (
+        <section className="rounded-3xl border border-destructive/30 bg-destructive/5 px-6 py-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-destructive">Não foi possível carregar o status do seu hotel.</p>
+              <p className="text-sm text-ink-600">{onboardingStatusError}</p>
+            </div>
+            <Button variant="outline" onClick={() => refetchOnboardingStatus()}>
+              Tentar novamente
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {shouldShowOnboardingBanner && (
+        <section className="rounded-3xl border border-brand-200 bg-white/90 px-6 py-5 shadow-e2">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">Onboarding</p>
+              <h2 className="mt-1 text-2xl font-display font-semibold text-ink-900">{bannerTitle}</h2>
+              <p className="mt-2 text-sm text-ink-600">{bannerDescription}</p>
+            </div>
+            <div className="flex flex-col gap-1 lg:items-end">
+              <Button onClick={handleOnboardingCta}>
+                {readyToPublish ? "Publicar agora" : hasDraft ? "Retomar onboarding" : "Começar agora"}
+              </Button>
+              <p className="text-xs text-ink-500">
+                {readyToPublish
+                  ? "A revisão e a publicação acontecem aqui mesmo."
+                  : "Vamos guiá-lo passo a passo dentro do produto."}
+              </p>
+            </div>
+          </div>
+          {readyToPublish ? (
+            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-success/40 bg-success/5 p-5">
+              <CheckCircle2 className="h-6 w-6 text-success" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold text-ink-900">Seu cadastro está completo.</p>
+                <p className="mt-1 text-sm text-ink-600">
+                  Clique em &quot;Publicar agora&quot; para colocar sua página no ar.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-5 grid gap-3 md:grid-cols-3">
+              {onboardingTasks.map((task) => (
+                <div
+                  key={task.key}
+                  className={cn(
+                    "rounded-2xl border p-4",
+                    task.done ? "border-success/40 bg-success/5" : "border-ink-100 bg-ink-50/60",
+                  )}
+                >
+                  <div className="flex items-start gap-3">
+                    {task.done ? (
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 text-success" aria-hidden="true" />
+                    ) : (
+                      <Circle className="mt-0.5 h-5 w-5 text-ink-300" aria-hidden="true" />
+                    )}
+                    <div>
+                      <p className="text-sm font-semibold text-ink-900">{task.title}</p>
+                      <p className="mt-1 text-xs text-ink-500">{task.description}</p>
+                      <p
+                        className={cn(
+                          "mt-2 text-xs font-medium",
+                          task.done ? "text-success" : "text-amber-600",
+                        )}
+                      >
+                        {task.done ? "Concluído" : "Pendente"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Header */}
-      <DashboardHeader userName={hotel?.name ?? "Parceiro"} checkinsToday={overview.checkins} />
+      <DashboardHeader userName={hotelRecord?.name ?? "Parceiro"} checkinsToday={overview.checkins} />
 
       {/* Top Section: Hero + KPI Grid */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
@@ -182,17 +335,46 @@ const TodayDashboard = () => {
       {/* Bottom Section: Charts & Feed */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
         <div className="lg:col-span-2">
-          <OccupancyChart data={MOCK_CHART_DATA} />
+          <OccupancyChart
+            data={weeklyOccupancy}
+            loading={loadingWings || loadingReservations}
+            emptyMessage={
+              wingsWithAvailability.length
+                ? "Sem ocupação registrada no período analisado."
+                : "Cadastre e ative alas para começar a acompanhar a ocupação."
+            }
+          />
         </div>
         <div className="lg:col-span-1">
-          <ActivityFeed activities={MOCK_ACTIVITIES} />
+          {loadingActivity ? (
+            <div className="flex h-full flex-col rounded-2xl border border-ink-100 bg-surface p-6 shadow-sm">
+              <Skeleton className="h-5 w-1/3 rounded-full" />
+              <div className="mt-6 space-y-4">
+                {[0, 1, 2].map((key) => (
+                  <div key={key} className="space-y-2">
+                    <Skeleton className="h-4 w-2/3 rounded-full" />
+                    <Skeleton className="h-3 w-full rounded-full" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <ActivityFeed
+              activities={activityItems}
+              emptyMessage={
+                activityError
+                  ? "Não foi possível carregar as atividades."
+                  : "Sem atividades recentes nas últimas horas."
+              }
+            />
+          )}
         </div>
       </section>
 
       <NewReservationDrawer
         open={isNewBookingOpen}
         onOpenChange={setIsNewBookingOpen}
-        hotel={hotel}
+        hotel={hotelRecord}
         wings={wingsWithAvailability}
         availabilityStart={availabilityStartIso}
         availabilityEnd={availabilityEndIso}
