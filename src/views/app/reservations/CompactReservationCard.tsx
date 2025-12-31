@@ -1,5 +1,5 @@
-import { ReservationRecord, ReservationStatus } from "@/lib/supabase/reservations";
-import { STATUS_META } from "./constants";
+import { ReservationRecord } from "@/lib/supabase/reservations";
+import { STATUS_META, STAY_STATUS_META } from "./constants";
 import { cn } from "@/lib/utils";
 import { parseISO, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -13,6 +13,7 @@ interface CompactReservationCardProps {
 
 export function CompactReservationCard({ reservation, onOpenDetails }: CompactReservationCardProps) {
     const statusInfo = STATUS_META[reservation.status];
+    const stayStatusInfo = STAY_STATUS_META[reservation.stay_status ?? "not_arrived"];
     const checkInDate = parseISO(reservation.check_in_date);
 
     return (
@@ -42,6 +43,9 @@ export function CompactReservationCard({ reservation, onOpenDetails }: CompactRe
                 <div className="mt-1.5 flex items-center gap-2">
                     <Badge className={cn("px-1.5 py-0 text-[10px] h-4 font-bold border", statusInfo.badgeClass)}>
                         {statusInfo.label}
+                    </Badge>
+                    <Badge className={cn("px-1.5 py-0 text-[10px] h-4 font-bold border", stayStatusInfo.badgeClass)}>
+                        {stayStatusInfo.label}
                     </Badge>
                 </div>
             </div>

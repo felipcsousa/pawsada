@@ -38,6 +38,9 @@ jest.mock("../reservations/ReservationDetailsDrawer", () => ({
 jest.mock("../reservations/StatusChangeDialog", () => ({
     StatusChangeDialog: () => <div data-testid="status-dialog" />,
 }));
+jest.mock("../reservations/StayActionDialog", () => ({
+    StayActionDialog: () => <div data-testid="stay-dialog" />,
+}));
 
 // Mock Lucide icons for any other components that might use them
 jest.mock("lucide-react", () => ({

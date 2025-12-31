@@ -1,31 +1,33 @@
 "use client";
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Circle, CheckCircle2 } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { DashboardHeader } from "./dashboard/DashboardHeader";
 import { StatsHero } from "./dashboard/StatsHero";
 import { KpiGrid } from "./dashboard/KpiGrid";
 import { TimelineCarousel } from "./dashboard/TimelineCarousel";
 import { ActivityFeed } from "./dashboard/ActivityFeed";
 import { OccupancyChart } from "./dashboard/OccupancyChart";
-import { toast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchWingsByHotel } from "@/lib/supabase/wings";
-import { fetchHotelActivity, fetchReservations } from "@/lib/supabase/reservations";
+import { fetchHotelActivity, fetchReservations, updateReservationStay, type ReservationRecord } from "@/lib/supabase/reservations";
 import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
 import { type WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
 import { NewReservationDrawer } from "./today/NewReservationDrawer";
+import { QuickCheckinDialog } from "./today/QuickCheckinDialog";
 import { getAvailabilityWindow } from "@/lib/reservations/availabilityWindow";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext";
 import { cn } from "@/lib/utils";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import { buildActivityFeedItems, buildWeeklyOccupancyChartData, getActivitySinceIso, getWeekRangeForToday } from "./today/utils";
+import { PendingStayAction } from "./reservations/types";
+import { StayActionDialog } from "./reservations/StayActionDialog";
+import { trackEvent } from "@/lib/analytics";
 import { format } from "date-fns";
 
 // MOCK DATA - Substituir por dados reais da API depois
@@ -37,11 +39,12 @@ const MOCK_TIMELINE = [
 ];
 
 const TodayDashboard = () => {
-  const router = useRouter();
   const { user } = useAuth();
   const { toast: hookToast } = useToast();
   const queryClient = useQueryClient();
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
+  const [isQuickCheckinOpen, setIsQuickCheckinOpen] = useState(false);
+  const [pendingStayAction, setPendingStayAction] = useState<PendingStayAction | null>(null);
   const { startIso: weekStartIso, endIso: weekEndIso } = useMemo(() => getWeekRangeForToday(), []);
   const activitySinceIso = useMemo(() => getActivitySinceIso(), []);
   const todayIso = useMemo(() => format(new Date(), "yyyy-MM-dd"), []);
@@ -155,21 +158,23 @@ const TodayDashboard = () => {
 
   const overview = useMemo(() => {
     const checkins = reservations.filter(
-      (reservation) => reservation.status === "confirmed" && reservation.check_in_date === todayIso,
+      (reservation) =>
+        reservation.status === "confirmed" &&
+        (reservation.stay_status ?? "not_arrived") === "not_arrived" &&
+        reservation.check_in_date === todayIso,
     ).length;
     const checkouts = reservations.filter(
-      (reservation) => reservation.status === "confirmed" && reservation.check_out_date === todayIso,
+      (reservation) =>
+        (reservation.stay_status ?? "not_arrived") === "checked_in" && reservation.check_out_date === todayIso,
     ).length;
     const pending = reservations.filter((reservation) => reservation.status === "pending_owner_confirmation").length;
     const inHousePets = reservations
-      .filter(
-        (reservation) =>
-          reservation.status === "confirmed" &&
-          reservation.check_in_date <= todayIso &&
-          reservation.check_out_date > todayIso,
-      )
+      .filter((reservation) => (reservation.stay_status ?? "not_arrived") === "checked_in")
       .reduce((sum, reservation) => sum + reservation.pet_count, 0);
-    const totalRevenue = reservations.reduce((sum, reservation) => sum + (reservation.total_amount ?? 0), 0);
+    const totalRevenue = reservations.reduce(
+      (sum, reservation) => sum + (reservation.final_total_amount ?? reservation.total_amount ?? 0),
+      0,
+    );
     const totalCapacity = wings.reduce((sum, wing) => sum + (wing.max_pets ?? 0), 0);
     const occupancyRate = totalCapacity > 0 ? Math.min(100, Math.round((inHousePets / totalCapacity) * 100)) : 0;
 
@@ -197,13 +202,89 @@ const TodayDashboard = () => {
   };
 
   const handleQuickCheckin = () => {
-    toast({ title: "Check-in Rápido", description: "Modal de check-in rápido seria aberto aqui." });
+    trackEvent("quick_checkin_opened");
+    setIsQuickCheckinOpen(true);
   };
 
   const handleBookingCreated = () => {
     queryClient.invalidateQueries({ queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso] });
     queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
     queryClient.invalidateQueries({ queryKey: ["today:activity", hotelRecord?.id, activitySinceIso] });
+  };
+
+  const stayMutation = useMutation({
+    mutationFn: async (payload: {
+      reservations: ReservationRecord[];
+      timestampIso: string;
+      note?: string | null;
+    }) => {
+      const actorId = user?.id ?? null;
+      const updates = await Promise.all(
+        payload.reservations.map((reservation) =>
+          updateReservationStay({
+            id: reservation.id,
+            stayStatus: "checked_in",
+            actualCheckInAt: payload.timestampIso,
+            checkedInBy: actorId,
+            checkInNote: payload.note ?? null,
+          }),
+        ),
+      );
+
+      return updates.filter((item): item is ReservationRecord => Boolean(item));
+    },
+    onSuccess: (updatedReservations) => {
+      hookToast({ title: "Check-in registrado", description: "Chegada confirmada com sucesso." });
+      trackEvent("quick_checkin_completed", { reservationCount: updatedReservations.length });
+      queryClient.invalidateQueries({ queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso] });
+      queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:activity", hotelRecord?.id, activitySinceIso] });
+      updatedReservations.forEach((updated) => {
+        if (updated?.id) {
+          queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
+        }
+      });
+    },
+    onError: (error) => {
+      hookToast({
+        title: "Nao foi possivel registrar",
+        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
+        variant: "destructive",
+      });
+      trackEvent("quick_checkin_failed");
+    },
+    onSettled: () => {
+      setPendingStayAction(null);
+    },
+  });
+
+  const handleQuickCheckinSelection = (reservation: ReservationRecord, groupReservations?: ReservationRecord[]) => {
+    setPendingStayAction({
+      reservation,
+      action: "check_in",
+      groupReservations,
+    });
+    setIsQuickCheckinOpen(false);
+  };
+
+  const handleConfirmStayChange = (payload: {
+    action: PendingStayAction["action"];
+    timestampIso: string;
+    note?: string | null;
+    applyToGroup?: boolean;
+  }) => {
+    if (!pendingStayAction) return;
+    if (payload.action !== "check_in") return;
+    const groupReservations = pendingStayAction.groupReservations ?? [];
+    const targets =
+      payload.applyToGroup && groupReservations.length > 1
+        ? groupReservations
+        : [pendingStayAction.reservation];
+    stayMutation.mutate({
+      reservations: targets,
+      timestampIso: payload.timestampIso,
+      note: payload.note,
+    });
   };
 
   const handleOnboardingCta = () => {
@@ -379,6 +460,22 @@ const TodayDashboard = () => {
         availabilityStart={availabilityStartIso}
         availabilityEnd={availabilityEndIso}
         onCreated={handleBookingCreated}
+      />
+
+      <QuickCheckinDialog
+        open={isQuickCheckinOpen}
+        onOpenChange={setIsQuickCheckinOpen}
+        reservations={reservations}
+        wings={wings}
+        isLoading={loadingReservations}
+        onSelectReservation={handleQuickCheckinSelection}
+      />
+
+      <StayActionDialog
+        pendingAction={pendingStayAction}
+        onClose={() => setPendingStayAction(null)}
+        onConfirm={handleConfirmStayChange}
+        isSubmitting={stayMutation.isPending}
       />
     </main>
   );

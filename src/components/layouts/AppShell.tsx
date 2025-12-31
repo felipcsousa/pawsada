@@ -147,12 +147,12 @@ export const AppShell = ({ children }: AppShellProps) => {
                 </div>
                 <div className="flex flex-col overflow-hidden rounded-xl border border-ink-200">
                   <Link
-                    href="/profile"
+                    href="/settings/account"
                     className="flex items-center gap-3 px-3 py-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
                     onClick={() => setIsMoreOpen(false)}
                   >
                     <UserRound className="h-4 w-4" />
-                    Perfil
+                    Conta
                   </Link>
                   <Link
                     href="/settings"

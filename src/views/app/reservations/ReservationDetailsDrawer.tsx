@@ -3,11 +3,11 @@ import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CalendarDays, MapPin, PawPrint, ClipboardList, User, Phone } from "lucide-react";
+import { CalendarDays, MapPin, PawPrint, ClipboardList, User, Phone, LogIn, LogOut, UserX } from "lucide-react";
 import { ReservationRecord, fetchReservationEvents } from "@/lib/supabase/reservations";
 import { WingWithRelations } from "@/lib/supabase/wings";
-import { ReservationAction } from "./types";
-import { STATUS_META, STATUS_ACTIONS, SOURCE_LABEL } from "./constants";
+import { ReservationAction, ReservationStayAction } from "./types";
+import { STATUS_META, STATUS_ACTIONS, SOURCE_LABEL, STAY_STATUS_META } from "./constants";
 import { 
   getHoldAlert, 
   getNightCount, 
@@ -26,7 +26,9 @@ interface ReservationDetailsDrawerProps {
   wing?: WingWithRelations;
   onClose: () => void;
   onActionSelect: (reservation: ReservationRecord, action: ReservationAction) => void;
+  onStayActionSelect: (reservation: ReservationRecord, action: ReservationStayAction) => void;
   isUpdating: boolean;
+  isStayUpdating: boolean;
 }
 
 export function ReservationDetailsDrawer({
@@ -34,7 +36,9 @@ export function ReservationDetailsDrawer({
   wing,
   onClose,
   onActionSelect,
+  onStayActionSelect,
   isUpdating,
+  isStayUpdating,
 }: ReservationDetailsDrawerProps) {
   const reservationId = reservation?.id ?? null;
   const { data: events = [], isLoading: loadingEvents } = useQuery({
@@ -47,8 +51,18 @@ export function ReservationDetailsDrawer({
 
   const statusInfo = STATUS_META[reservation.status];
   const holdAlert = getHoldAlert(reservation.hold_expires_at);
-  const actions = STATUS_ACTIONS[reservation.status] ?? [];
+  const actions =
+    reservation.stay_status !== "not_arrived" ? [] : (STATUS_ACTIONS[reservation.status] ?? []);
   const nights = getNightCount(reservation.check_in_date, reservation.check_out_date);
+  const stayStatusInfo = STAY_STATUS_META[reservation.stay_status ?? "not_arrived"];
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const effectiveStayStatus = reservation.stay_status ?? "not_arrived";
+  const canCheckIn = reservation.status === "confirmed" && effectiveStayStatus === "not_arrived";
+  const canCheckOut = effectiveStayStatus === "checked_in";
+  const canNoShow =
+    reservation.status === "confirmed" &&
+    effectiveStayStatus === "not_arrived" &&
+    reservation.check_in_date < todayIso;
 
   return (
     <Drawer open={Boolean(reservation)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
@@ -133,6 +147,91 @@ export function ReservationDetailsDrawer({
                 </Button>
               }
             />
+          </div>
+
+          <div className="rounded-2xl border border-ink-100 bg-ink-50/40 p-5 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-ink-400">Estadia</p>
+                <p className="text-sm text-ink-600">{stayStatusInfo.description}</p>
+              </div>
+              <Badge className={cn("border text-[10px] font-semibold px-3 py-1 rounded-full", stayStatusInfo.badgeClass)}>
+                {stayStatusInfo.label}
+              </Badge>
+            </div>
+            <div className="grid gap-3 md:grid-cols-3 text-xs text-ink-600">
+              <div>
+                <p className="text-[10px] uppercase font-bold text-ink-400">Check-in real</p>
+                <p className="font-semibold text-ink-800">
+                  {reservation.actual_check_in_at ? formatDisplayDateTime(reservation.actual_check_in_at) : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase font-bold text-ink-400">Check-out real</p>
+                <p className="font-semibold text-ink-800">
+                  {reservation.actual_check_out_at ? formatDisplayDateTime(reservation.actual_check_out_at) : "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] uppercase font-bold text-ink-400">Valor final</p>
+                <p className="font-semibold text-ink-800">
+                  {reservation.final_total_amount !== null && reservation.final_total_amount !== undefined
+                    ? formatCurrencyBRL(reservation.final_total_amount)
+                    : "—"}
+                </p>
+              </div>
+            </div>
+            {reservation.check_in_note || reservation.check_out_note || reservation.no_show_note ? (
+              <div className="rounded-xl border border-ink-100 bg-white/70 p-3 text-xs text-ink-600">
+                {reservation.check_in_note && <p>Check-in: {reservation.check_in_note}</p>}
+                {reservation.check_out_note && <p>Check-out: {reservation.check_out_note}</p>}
+                {reservation.no_show_note && <p>No-show: {reservation.no_show_note}</p>}
+              </div>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {canCheckIn ? (
+                <Button
+                  type="button"
+                  className="rounded-full"
+                  onClick={() => onStayActionSelect(reservation, "check_in")}
+                  disabled={isStayUpdating}
+                >
+                  <LogIn className="mr-2 h-4 w-4" />
+                  Fazer check-in
+                </Button>
+              ) : null}
+              {canCheckOut ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="rounded-full"
+                  onClick={() => onStayActionSelect(reservation, "check_out")}
+                  disabled={isStayUpdating}
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Fazer check-out
+                </Button>
+              ) : null}
+              {canNoShow ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="rounded-full border-rose-200 text-rose-600 hover:bg-rose-50"
+                  onClick={() => onStayActionSelect(reservation, "no_show")}
+                  disabled={isStayUpdating}
+                >
+                  <UserX className="mr-2 h-4 w-4" />
+                  Marcar no-show
+                </Button>
+              ) : null}
+              {!canCheckIn && !canCheckOut && !canNoShow ? (
+                <p className="text-xs text-ink-500 italic">
+                  {reservation.status !== "confirmed"
+                    ? "Confirme a reserva para liberar ações de estadia."
+                    : "Ações de estadia concluídas."}
+                </p>
+              ) : null}
+            </div>
           </div>
 
           <div className="rounded-2xl border border-ink-100 bg-white p-5">

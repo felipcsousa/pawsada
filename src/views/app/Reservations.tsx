@@ -11,26 +11,28 @@ import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchWingsByHotel, type WingWithRelations } from "@/lib/supabase/wings";
 import {
   fetchReservations,
+  updateReservationStay,
   updateReservationStatus,
   type ReservationRecord,
   type ReservationStatus,
 } from "@/lib/supabase/reservations";
 import { formatDisplayDate } from "./reservations/utils";
 import { 
-  RESERVATION_FILTERS, 
-  STATUS_META 
+  RESERVATION_FILTERS
 } from "./reservations/constants";
-import { 
-  ReservationFilterKey, 
-  ReservationListItem, 
+import {
+  ReservationFilterKey,
+  ReservationListItem,
   PendingAction,
-  ReservationAction 
+  PendingStayAction,
+  ReservationAction,
 } from "./reservations/types";
 import { ReservationKpiSection } from "./reservations/ReservationKpiSection";
 import { ReservationFilterSection } from "./reservations/ReservationFilterSection";
 import { ReservationListSection } from "./reservations/ReservationListSection";
 import { ReservationDetailsDrawer } from "./reservations/ReservationDetailsDrawer";
 import { StatusChangeDialog } from "./reservations/StatusChangeDialog";
+import { StayActionDialog } from "./reservations/StayActionDialog";
 import { NewReservationDrawer } from "@/views/app/today/NewReservationDrawer";
 import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
 import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
@@ -44,6 +46,7 @@ export default function ReservationsPage() {
   const [statusFilter, setStatusFilter] = useState<ReservationFilterKey>("all");
   const [selectedReservation, setSelectedReservation] = useState<ReservationRecord | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [pendingStayAction, setPendingStayAction] = useState<PendingStayAction | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isNewReservationOpen, setIsNewReservationOpen] = useState(false);
 
@@ -197,7 +200,9 @@ export default function ReservationsPage() {
 
   const stats = useMemo(() => {
     const upcomingCheckins = reservations.filter((reservation) => {
-      if (reservation.status !== "confirmed") return false;
+      if (reservation.status !== "confirmed" || (reservation.stay_status ?? "not_arrived") !== "not_arrived") {
+        return false;
+      }
       const daysUntil = differenceInCalendarDays(parseISO(reservation.check_in_date), today);
       return daysUntil >= 0 && daysUntil <= 3;
     }).length;
@@ -223,6 +228,8 @@ export default function ReservationsPage() {
     onSuccess: (_, variables) => {
       toast({ title: "Status atualizado", description: "Pedido atualizado com sucesso." });
       queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
+      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
       queryClient.invalidateQueries({ queryKey: ["reservation:events", variables.id] });
       setSelectedReservation((current) =>
         current && current.id === variables.id ? { ...current, status: variables.target } : current,
@@ -240,8 +247,101 @@ export default function ReservationsPage() {
     },
   });
 
+  const stayMutation = useMutation({
+    mutationFn: async (payload: {
+      reservations: ReservationRecord[];
+      action: "check_in" | "check_out" | "no_show";
+      timestampIso: string;
+      checkOutDate?: string;
+      finalTotalAmount?: number | null;
+      note?: string | null;
+    }) => {
+      const actorId = user?.id ?? null;
+      const updates = await Promise.all(
+        payload.reservations.map(async (reservation) => {
+          if (payload.action === "no_show") {
+            await updateReservationStatus({
+              id: reservation.id,
+              status: "cancelled",
+              note: payload.note ?? undefined,
+              actorId,
+              actorName: user?.user_metadata?.full_name ?? user?.email ?? null,
+              actorEmail: user?.email ?? null,
+            });
+          }
+
+          return updateReservationStay({
+            id: reservation.id,
+            stayStatus:
+              payload.action === "check_in"
+                ? "checked_in"
+                : payload.action === "check_out"
+                  ? "checked_out"
+                  : "no_show",
+            actualCheckInAt: payload.action === "check_in" ? payload.timestampIso : undefined,
+            actualCheckOutAt: payload.action === "check_out" ? payload.timestampIso : undefined,
+            checkedInBy: payload.action === "check_in" ? actorId : undefined,
+            checkedOutBy: payload.action === "check_out" ? actorId : undefined,
+            checkInNote: payload.action === "check_in" ? payload.note ?? null : undefined,
+            checkOutNote: payload.action === "check_out" ? payload.note ?? null : undefined,
+            noShowNote: payload.action === "no_show" ? payload.note ?? null : undefined,
+            checkOutDate:
+              payload.action === "check_out"
+                ? payload.checkOutDate ?? reservation.check_out_date
+                : undefined,
+            finalTotalAmount: payload.action === "check_out" ? payload.finalTotalAmount : undefined,
+          });
+        }),
+      );
+
+      return updates.filter((item): item is ReservationRecord => Boolean(item));
+    },
+    onSuccess: (updatedReservations) => {
+      toast({ title: "Estadia atualizada", description: "Check-in/check-out registrado com sucesso." });
+      queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
+      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
+      updatedReservations.forEach((updated) => {
+        if (updated?.id) {
+          queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
+        }
+      });
+      setSelectedReservation((current) => {
+        if (!current) return current;
+        const updated = updatedReservations.find((item) => item?.id === current.id);
+        return updated ? { ...current, ...updated } : current;
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Não foi possível atualizar",
+        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      setPendingStayAction(null);
+    },
+  });
+
   const handleActionSelection = (reservation: ReservationRecord, action: ReservationAction) => {
     setPendingAction({ reservation, action });
+  };
+
+  const handleStayActionSelection = (reservation: ReservationRecord, action: PendingStayAction["action"]) => {
+    const groupReservations = action === "check_in" && reservation.allocation_group_id
+      ? reservations.filter(
+          (item) =>
+            item.allocation_group_id === reservation.allocation_group_id &&
+            item.status === "confirmed" &&
+            (item.stay_status ?? "not_arrived") === "not_arrived",
+        )
+      : [];
+    setPendingStayAction({
+      reservation,
+      action,
+      groupReservations: groupReservations.length > 1 ? groupReservations : undefined,
+    });
   };
 
   const handleOpenReservationDetails = (reservation: ReservationRecord) => {
@@ -254,6 +354,30 @@ export default function ReservationsPage() {
       id: pendingAction.reservation.id,
       target: pendingAction.action.target,
       note: note ?? undefined,
+    });
+  };
+
+  const handleConfirmStayChange = (payload: {
+    action: PendingStayAction["action"];
+    timestampIso: string;
+    checkOutDate?: string;
+    finalTotalAmount?: number | null;
+    note?: string | null;
+    applyToGroup?: boolean;
+  }) => {
+    if (!pendingStayAction) return;
+    const groupReservations = pendingStayAction.groupReservations ?? [];
+    const targets =
+      payload.applyToGroup && groupReservations.length > 1
+        ? groupReservations
+        : [pendingStayAction.reservation];
+    stayMutation.mutate({
+      reservations: targets,
+      action: payload.action,
+      timestampIso: payload.timestampIso,
+      checkOutDate: payload.checkOutDate,
+      finalTotalAmount: payload.finalTotalAmount,
+      note: payload.note,
     });
   };
 
@@ -318,7 +442,9 @@ export default function ReservationsPage() {
         wing={selectedReservation?.wing_id ? wingMap.get(selectedReservation.wing_id) : undefined}
         onClose={() => setSelectedReservation(null)}
         onActionSelect={handleActionSelection}
+        onStayActionSelect={handleStayActionSelection}
         isUpdating={statusMutation.isPending}
+        isStayUpdating={stayMutation.isPending}
       />
 
       <StatusChangeDialog
@@ -326,6 +452,13 @@ export default function ReservationsPage() {
         onClose={() => setPendingAction(null)}
         onConfirm={handleConfirmStatusChange}
         isSubmitting={statusMutation.isPending}
+      />
+
+      <StayActionDialog
+        pendingAction={pendingStayAction}
+        onClose={() => setPendingStayAction(null)}
+        onConfirm={handleConfirmStayChange}
+        isSubmitting={stayMutation.isPending}
       />
 
       <NewReservationDrawer

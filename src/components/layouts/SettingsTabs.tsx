@@ -13,6 +13,10 @@ const NAV_ITEMS = [
     label: "Capacidade",
     href: "/settings/capacity",
   },
+  {
+    label: "Conta",
+    href: "/settings/account",
+  },
 ];
 
 export function SettingsTabs() {

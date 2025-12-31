@@ -1,7 +1,7 @@
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, BadgeCheck, CheckCircle2, Loader2, Rocket, Upload, X, XCircle } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CheckCircle2, ExternalLink, Loader2, Rocket, Upload, X, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -37,7 +37,6 @@ export function Step3Requirements() {
     updateStep3Data,
     setCurrentStep,
     markStepComplete,
-    resetOnboarding,
     slug,
     originalSlug,
     hotelId,
@@ -51,6 +50,7 @@ export function Step3Requirements() {
   const [slugError, setSlugError] = useState<string | null>(null);
   const [slugChecking, setSlugChecking] = useState(false);
   const [slugValid, setSlugValid] = useState<boolean | null>(null);
+  const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
   const slugCheckTimerRef = useRef<NodeJS.Timeout | null>(null);
   useEffect(() => {
     if (slug && slug !== slugInput) {
@@ -270,13 +270,16 @@ export function Step3Requirements() {
         });
       }
 
+      const resolvedSlug = published?.slug ?? finalSlug;
+      const nextPublicUrl = `${window.location.origin}/hotel/${resolvedSlug}`;
+      setPublishedUrl(nextPublicUrl);
+      window.open(nextPublicUrl, "_blank", "noopener,noreferrer");
+
       toast.success('🎉 Hotel publicado com sucesso!', {
         description: 'Sua página pública já está disponível.',
       });
 
       await refetchOnboardingStatus();
-      resetOnboarding();
-      router.push(`/hotel/${finalSlug}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Não foi possível publicar o hotel.');
     }
@@ -303,6 +306,25 @@ export function Step3Requirements() {
           Revise e publique sua página pública. Ela poderá ser editada depois.
         </p>
       </div>
+
+      {publishedUrl && (
+        <div className="rounded-2xl border border-success/30 bg-success/5 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-ink-900">Página publicada com sucesso</p>
+              <p className="text-xs text-ink-500">
+                Abra a página pública em uma nova aba para conferir.
+              </p>
+            </div>
+            <Button size="sm" variant="outline" asChild className="rounded-full">
+              <a href={publishedUrl} target="_blank" rel="noreferrer">
+                <ExternalLink className="mr-2 h-4 w-4" />
+                Visualizar página pública
+              </a>
+            </Button>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit(onSubmitPublish)} className="space-y-6">
         {/* Slug / URL */}

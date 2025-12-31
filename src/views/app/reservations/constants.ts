@@ -1,5 +1,5 @@
 import { MessageSquare, CheckCircle2, XCircle, RotateCcw, AlertTriangle, Clock3 } from "lucide-react";
-import { ReservationStatus } from "@/lib/supabase/reservations";
+import { ReservationStatus, ReservationStayStatus } from "@/lib/supabase/reservations";
 import { ReservationFilter, ReservationAction } from "./types";
 
 export const RESERVATION_FILTERS: ReservationFilter[] = [
@@ -67,6 +67,36 @@ export const STATUS_META: Record<
         label: "Cancelado",
         badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
         description: "Tutor desistiu",
+    },
+};
+
+export const STAY_STATUS_META: Record<
+    ReservationStayStatus,
+    {
+        label: string;
+        badgeClass: string;
+        description: string;
+    }
+> = {
+    not_arrived: {
+        label: "Aguardando check-in",
+        badgeClass: "bg-ink-50 text-ink-600 border-ink-200",
+        description: "Estadia ainda não iniciada",
+    },
+    checked_in: {
+        label: "Hospedado",
+        badgeClass: "bg-brand-50 text-brand-700 border-brand-200",
+        description: "Pets já estão no hotel",
+    },
+    checked_out: {
+        label: "Check-out concluído",
+        badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        description: "Estadia finalizada",
+    },
+    no_show: {
+        label: "No-show",
+        badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+        description: "Tutor não compareceu",
     },
 };
 

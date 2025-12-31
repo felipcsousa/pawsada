@@ -116,12 +116,12 @@ export function AppSidebar() {
                 <div className="absolute bottom-16 left-2 right-2 z-20 overflow-hidden rounded-lg border border-sidebar-border bg-sidebar shadow-lg">
                   <nav className="flex flex-col text-sm">
                     <Link
-                      href="/profile"
+                      href="/settings/account"
                       className="flex items-center gap-2 px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                       onClick={() => setIsUserMenuOpen(false)}
                     >
                       <UserRound className="size-4" />
-                      <span>Perfil</span>
+                      <span>Conta</span>
                     </Link>
                     <Link
                       href="/settings"

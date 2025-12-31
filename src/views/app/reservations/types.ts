@@ -1,5 +1,5 @@
-import { ReservationRecord, ReservationStatus } from "@/lib/supabase/reservations";
-export type { ReservationRecord, ReservationStatus };
+import { ReservationRecord, ReservationStatus, ReservationStayStatus } from "@/lib/supabase/reservations";
+export type { ReservationRecord, ReservationStatus, ReservationStayStatus };
 
 export type ReservationFilterKey = "pending" | "contacted" | "confirmed" | "closed" | "all";
 
@@ -31,6 +31,14 @@ export type ReservationAction = {
 export type PendingAction = {
     reservation: ReservationRecord;
     action: ReservationAction;
+};
+
+export type ReservationStayAction = "check_in" | "check_out" | "no_show";
+
+export type PendingStayAction = {
+    reservation: ReservationRecord;
+    action: ReservationStayAction;
+    groupReservations?: ReservationRecord[];
 };
 
 export type ReservationListItem =
