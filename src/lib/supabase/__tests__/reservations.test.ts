@@ -92,7 +92,7 @@ describe("reservations supabase wrapper", () => {
             expect(supabase.from).toHaveBeenCalledWith("hotel_reservations");
             expect(mockEq).toHaveBeenCalledWith("hotel_id", mockHotelId);
             expect(mockIn).toHaveBeenCalledWith("status", ["confirmed"]);
-            expect(mockGte).toHaveBeenCalledWith("check_in_date", "2023-12-01");
+            expect(mockGte).toHaveBeenCalledWith("check_out_date", "2023-12-01");
             expect(result).toEqual(mockData);
         });
     });
