@@ -13,17 +13,12 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LayoutDashboard, CalendarDays, ClipboardList, Settings, UserRound, LogOut } from "lucide-react";
+import { LayoutDashboard, Settings, UserRound, LogOut } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchHotelByOwner, type HotelRecord } from "@/lib/supabase/hotels";
 import { useLogout } from "@/hooks/useLogout";
-
-const NAV_ITEMS = [
-  { title: "Hoje", url: "/today", icon: LayoutDashboard },
-  { title: "Calendário", url: "/calendar", icon: CalendarDays },
-  { title: "Reservas", url: "/reservations", icon: ClipboardList },
-];
+import { APP_NAV_ITEMS } from "@/components/layouts/app-nav";
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -85,12 +80,12 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarMenu>
-            {NAV_ITEMS.map((item) => (
-              <SidebarMenuItem key={item.url}>
-                <SidebarMenuButton asChild tooltip={item.title} isActive={pathname.startsWith(item.url)}>
-                  <Link href={item.url}>
+            {APP_NAV_ITEMS.map((item) => (
+              <SidebarMenuItem key={item.id}>
+                <SidebarMenuButton asChild tooltip={item.label} isActive={pathname.startsWith(item.href)}>
+                  <Link href={item.href}>
                     <item.icon />
-                    <span>{item.title}</span>
+                    <span>{item.label}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

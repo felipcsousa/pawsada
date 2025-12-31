@@ -17,7 +17,7 @@ import {
   type WingAvailabilityPayload,
 } from "@/lib/reservations/newReservationHelpers";
 import { Loader2, PawPrint, Users, CalendarDays, AlertCircle } from "lucide-react";
-import { createInternalReservation } from "../../../../app/(app)/(protected)/today/actions";
+import { createInternalReservation } from "./serverActions";
 import type { Database } from "@/integrations/supabase/types";
 import { useReservationSelection } from "@/hooks/useReservationSelection";
 

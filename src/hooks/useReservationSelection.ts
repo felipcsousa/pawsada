@@ -5,7 +5,7 @@ import {
     deriveSpeciesOptions,
     determineAllocation,
     getAllocationValidationMessage,
-    nextDay,
+    addDaysISO,
     type WingAvailabilityPayload,
 } from "@/lib/reservations/newReservationHelpers";
 
@@ -25,7 +25,10 @@ export function useReservationSelection({
     const [species, setSpecies] = useState<Database["public"]["Enums"]["pet_species"]>("dog");
     const [petCount, setPetCount] = useState(initialPetCount);
     const [checkIn, setCheckIn] = useState(availabilityStart);
-    const [checkOut, setCheckOut] = useState(nextDay(availabilityStart, availabilityEnd));
+    const [checkOut, setCheckOut] = useState(() => {
+        const candidate = addDaysISO(availabilityStart, 1);
+        return candidate > availabilityEnd ? availabilityEnd : candidate;
+    });
 
     const speciesOptions = useMemo(() => deriveSpeciesOptions(wings), [wings]);
 
@@ -34,6 +37,18 @@ export function useReservationSelection({
             setSpecies(speciesOptions[0]);
         }
     }, [speciesOptions, species]);
+
+    useEffect(() => {
+        setCheckOut((current) => {
+            const minCheckout = (() => {
+                const candidate = addDaysISO(checkIn, 1);
+                return candidate > availabilityEnd ? availabilityEnd : candidate;
+            })();
+            if (current < minCheckout) return minCheckout;
+            if (current > availabilityEnd) return availabilityEnd;
+            return current;
+        });
+    }, [availabilityEnd, checkIn]);
 
     const allocation = useMemo(
         () =>

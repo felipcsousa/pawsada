@@ -1,78 +1,120 @@
 "use client";
 
-import { useEffect } from "react";
-import { AlertTriangle, CheckCircle2, Clock3 } from "lucide-react";
-import { StepIndicator } from "@/components/onboarding/StepIndicator";
+import { useEffect, useMemo, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { OnboardingSidebar } from "@/components/onboarding/OnboardingSidebar";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import { Step1Identity } from "./steps/Step1Identity";
 import { Step2Species } from "./steps/Step2Species";
 import { Step3Requirements } from "./steps/Step3Requirements";
 import { useOnboardingAutosave } from "@/hooks/useOnboardingAutosave";
 import { useAuth } from "@/hooks/useAuth";
+import { fetchHotelByOwner } from "@/lib/supabase/hotels";
+import { cn } from "@/lib/utils";
 
-export default function Onboarding() {
+type OnboardingProps = {
+  variant?: "page" | "modal";
+};
+
+export default function Onboarding({ variant = "page" }: OnboardingProps) {
   const { user } = useAuth();
-  const { currentStep, completedSteps, lastSavedAt, lastSaveError, syncOwner } = useOnboardingStore();
+  const {
+    currentStep,
+    completedSteps,
+    syncOwner,
+    hydrateFromServer,
+    step1Data,
+  } = useOnboardingStore();
+  const { flushPending } = useOnboardingAutosave();
+  const [isHydrating, setIsHydrating] = useState(false);
+  const [wasHydrated, setWasHydrated] = useState(false);
+
+  // Sync owner ID with user
   useEffect(() => {
     syncOwner(user?.id ?? null);
   }, [user?.id, syncOwner]);
-  useOnboardingAutosave();
 
-  const renderStatus = () => {
-    if (lastSaveError) {
-      return (
-        <div className="flex items-center gap-2 text-sm text-destructive bg-destructive/10 border border-destructive/30 rounded-2xl px-4 py-2">
-          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-          <span>Erro ao salvar automaticamente: {lastSaveError}</span>
-        </div>
-      );
-    }
-    if (lastSavedAt) {
-      const formatted = new Intl.DateTimeFormat("pt-BR", {
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(lastSavedAt));
-      return (
-        <div className="flex items-center gap-2 text-sm text-success bg-success/10 border border-success/30 rounded-2xl px-4 py-2">
-          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-          <span>Último salvamento automático às {formatted}</span>
-        </div>
-      );
-    }
+  // Hydrate from server if localStorage is empty
+  useEffect(() => {
+    async function loadDraft() {
+      if (!user?.id || step1Data) return; // Skip if no user or already have data
 
-    return (
-      <div className="flex items-center gap-2 text-sm text-ink-500 bg-surface border border-ink-100 rounded-2xl px-4 py-2">
-        <Clock3 className="h-4 w-4 text-ink-300" aria-hidden="true" />
-        <span>Preencha os dados obrigatórios para ativar o salvamento automático.</span>
-      </div>
-    );
-  };
-  
+      setIsHydrating(true);
+      try {
+        const hotel = await fetchHotelByOwner(user.id);
+        if (hotel) {
+          hydrateFromServer(hotel);
+          setWasHydrated(true); // Show "draft restored" banner
+          // Auto-hide banner after 5 seconds
+          setTimeout(() => setWasHydrated(false), 5000);
+        }
+      } catch (error) {
+        console.error("Failed to hydrate onboarding data:", error);
+      } finally {
+        setIsHydrating(false);
+      }
+    }
+    loadDraft();
+  }, [user?.id, step1Data, hydrateFromServer]);
+
+
+  // Determine layout classes based on variant
+  const isModalVariant = variant === "modal";
+
+  // For the page variant, we want a centered container.
+  // For the modal variant, we might already be inside a dialog, so we just fill it.
+  // But generally, we want this "card" look for both.
+
+  const outerWrapperClasses = isModalVariant
+    ? "contents"
+    : "min-h-screen bg-neutral-100 flex items-center justify-center p-4 md:p-8";
+
+  const cardClasses = cn(
+    "bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col md:flex-row w-full transition-all",
+    isModalVariant ? "w-[90vw] max-w-5xl h-[600px] md:h-[650px]" : "max-w-5xl md:min-h-[600px]"
+  );
+
+  // Sidebar width
+  const sidebarClasses = "w-full md:w-[320px] lg:w-[360px] flex-shrink-0";
+
+  // Content area
+  const contentClasses = "flex-1 overflow-y-auto p-6 md:p-10 relative";
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-50 via-surface to-brand-50/30 py-8 md:py-12">
-      <div className="container max-w-4xl mx-auto px-4">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-ink-900 mb-2">
-            Configure seu hotel pet
-          </h1>
-          <p className="text-base md:text-lg text-ink-500 font-light">
-            Apenas 3 passos para começar a operar
-          </p>
-        </div>
-        
-        {/* Step Indicator */}
-        <StepIndicator currentStep={currentStep} completedSteps={completedSteps} />
-        <div className="mb-6" aria-live="polite">
-          {renderStatus()}
-        </div>
-        
-        {/* Content */}
-        <div className="bg-white rounded-3xl shadow-e2 p-6 md:p-12">
-          {currentStep === 1 && <Step1Identity />}
-          {currentStep === 2 && <Step2Species />}
-          {currentStep === 3 && <Step3Requirements />}
-        </div>
+    <div className={outerWrapperClasses}>
+      <div className={cardClasses}>
+        {/* Sidebar */}
+        <aside className={sidebarClasses}>
+          <OnboardingSidebar currentStep={currentStep} completedSteps={completedSteps} />
+        </aside>
+
+        {/* Main Content */}
+        <main className={contentClasses}>
+          {/* Hydration / Loading Overlay or Status could go here if needed */}
+
+          {/* Header for content area */}
+          <div className="max-w-2xl mx-auto">
+            {/* Draft Restored Banner (Optional placement here or strictly transient toast) */}
+            {wasHydrated && (
+              <div className="mb-6 p-3 bg-brand-50 text-brand-700 rounded-xl text-sm flex items-center justify-center animate-in fade-in slide-in-from-top-2">
+                Rascunho restaurado! Continue de onde parou.
+              </div>
+            )}
+
+            {isHydrating ? (
+              <div className="flex flex-col items-center justify-center h-full min-h-[400px]">
+                <Loader2 className="h-8 w-8 animate-spin text-brand-400 mb-4" />
+                <p className="text-ink-500">Carregando seus dados...</p>
+              </div>
+            ) : (
+              <div className="animate-in fade-in duration-300 slide-in-from-right-4">
+                {currentStep === 1 && <Step1Identity onFlushDraft={flushPending} />}
+                {currentStep === 2 && <Step2Species onFlushDraft={flushPending} />}
+                {currentStep === 3 && <Step3Requirements />}
+              </div>
+            )}
+          </div>
+        </main>
       </div>
     </div>
   );

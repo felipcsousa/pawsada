@@ -1,6 +1,14 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Step1Data, Step2Data, Step3Data } from "@/lib/schemas/onboardingSchemas";
+import type { Tables } from "@/integrations/supabase/types";
+import {
+  mapHotelToStep1,
+  mapHotelToStep2,
+  mapHotelToStep3,
+} from "@/lib/utils/onboardingMappers";
+
+type HotelRecord = Tables<"hotels">;
 
 interface OnboardingDataState {
   currentStep: 1 | 2 | 3;
@@ -42,6 +50,8 @@ interface OnboardingState extends OnboardingDataState {
   setLastSaveStatus: (timestamp: number, error?: string | null) => void;
   resetOnboarding: (options?: { preserveOwnerId?: boolean }) => void;
   syncOwner: (userId: string | null) => void;
+  hydrateFromServer: (hotel: HotelRecord) => void;
+  clearSaveError: () => void;
 }
 
 export const useOnboardingStore = create<OnboardingState>()(
@@ -103,6 +113,28 @@ export const useOnboardingStore = create<OnboardingState>()(
             ownerId: userId,
           };
         }),
+
+      hydrateFromServer: (hotel) =>
+        set((state) => {
+          // Only hydrate if store is empty (no step1 data)
+          if (state.step1Data) return state;
+
+          return {
+            ...state,
+            hotelId: hotel.id,
+            slug: hotel.slug,
+            originalSlug: hotel.original_slug,
+            step1Data: mapHotelToStep1(hotel),
+            step2Data: mapHotelToStep2(hotel),
+            step3Data: mapHotelToStep3(hotel),
+            lastSavedAt: hotel.updated_at ? new Date(hotel.updated_at).getTime() : null,
+            lastSaveError: null,
+            // Determine current step based on completeness
+            completedSteps: hotel.is_published ? [1, 2, 3] : [],
+          };
+        }),
+
+      clearSaveError: () => set({ lastSaveError: null }),
     }),
     {
       name: "onboarding-storage",

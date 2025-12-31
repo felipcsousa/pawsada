@@ -1,6 +1,31 @@
-import { assertWingAvailability } from "@/lib/reservations/reservationValidation";
+import { assertWingAvailability, isRangeBlocked, fetchWingReservations } from "@/lib/reservations/reservationValidation";
 import type { WingReservationSnapshot } from "@/lib/reservations/reservationValidation";
 import type { WingWithRelations } from "@/lib/supabase/wings";
+
+jest.mock("@/integrations/supabase/serverClient", () => {
+  const mockResponse = { data: [] as unknown, error: null as null };
+  const query = {
+    select: jest.fn().mockReturnThis(),
+    eq: jest.fn().mockReturnThis(),
+    in: jest.fn().mockReturnThis(),
+    lte: jest.fn().mockReturnThis(),
+    gte: jest.fn().mockReturnThis(),
+    then: (resolve: (value: { data: unknown; error: null }) => void) => Promise.resolve(mockResponse).then(resolve),
+  };
+  return {
+    supabaseServer: {
+      from: jest.fn(() => query),
+    },
+    __setMockResponse: (response: { data: unknown }) => {
+      mockResponse.data = response.data;
+    },
+  };
+});
+
+const { supabaseServer, __setMockResponse } = jest.requireMock("@/integrations/supabase/serverClient") as {
+  supabaseServer: { from: jest.Mock };
+  __setMockResponse: (response: { data: unknown }) => void;
+};
 
 const wingBase: WingWithRelations = {
   id: "wing-1",
@@ -60,5 +85,68 @@ describe("assertWingAvailability - sharing policies", () => {
         tutorId: "tutor-existing",
       }),
     ).not.toThrow();
+  });
+});
+
+describe("isRangeBlocked", () => {
+  it("detects overlapping blocked periods", () => {
+    const wing: WingWithRelations = {
+      ...wingBase,
+      blocked_periods: [
+        {
+          id: "block-1",
+          wing_id: "wing-1",
+          start_date: "2024-07-10",
+          end_date: "2024-07-15",
+          reason: "Manutenção",
+          created_at: "2024-01-01T00:00:00.000Z",
+        },
+      ],
+    };
+
+    expect(isRangeBlocked(wing, "2024-07-12", "2024-07-18")).toBe(true);
+    expect(isRangeBlocked(wing, "2024-07-16", "2024-07-18")).toBe(false);
+  });
+});
+
+describe("fetchWingReservations", () => {
+  beforeEach(() => {
+    supabaseServer.from.mockClear();
+  });
+
+  it("caches queries per wing and date range", async () => {
+    const cache = new Map<string, WingReservationSnapshot[]>();
+    __setMockResponse({
+      data: [
+        {
+          id: "res-2",
+          status: "confirmed",
+          pet_count: 1,
+          check_in_date: "2024-08-01",
+          check_out_date: "2024-08-03",
+          hold_expires_at: null,
+          tutor_id: "tutor-1",
+        },
+      ],
+    });
+
+    const first = await fetchWingReservations({
+      hotelId: "hotel-1",
+      wingId: "wing-2",
+      cache,
+      dateRange: { start: "2024-08-01", end: "2024-08-05" },
+    });
+
+    __setMockResponse({ data: [] });
+    const second = await fetchWingReservations({
+      hotelId: "hotel-1",
+      wingId: "wing-2",
+      cache,
+      dateRange: { start: "2024-08-01", end: "2024-08-05" },
+    });
+
+    expect(second).toBe(first);
+    expect(supabaseServer.from).toHaveBeenCalledTimes(1);
+    expect(first[0]?.id).toBe("res-2");
   });
 });

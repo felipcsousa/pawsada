@@ -7,12 +7,16 @@ interface ReservationFilterSectionProps {
     currentFilter: ReservationFilterKey;
     onFilterChange: (filter: ReservationFilterKey) => void;
     counts: Record<ReservationFilterKey, number>;
+    searchTerm: string;
+    onSearchChange: (value: string) => void;
 }
 
 export function ReservationFilterSection({
     currentFilter,
     onFilterChange,
     counts,
+    searchTerm,
+    onSearchChange,
 }: ReservationFilterSectionProps) {
     return (
         <section className="space-y-4">
@@ -72,6 +76,8 @@ export function ReservationFilterSection({
                     <input
                         type="text"
                         placeholder="Buscar tutor ou pet..."
+                        value={searchTerm}
+                        onChange={(event) => onSearchChange(event.target.value)}
                         className="w-full rounded-full border border-ink-200 bg-white py-2 pl-10 pr-4 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400"
                     />
                 </div>

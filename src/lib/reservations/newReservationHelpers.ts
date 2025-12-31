@@ -126,12 +126,6 @@ export function buildNightRange(checkIn: string, checkOut: string) {
   return eachDayOfInterval({ start, end }).map((date) => format(date, "yyyy-MM-dd"));
 }
 
-export function nextDay(dateIso: string, limitIso: string) {
-  const next = addDays(parseISO(dateIso), 1);
-  const limit = parseISO(limitIso);
-  return format(next > limit ? limit : next, "yyyy-MM-dd");
-}
-
 export function addDaysISO(dateIso: string, amount: number) {
   return format(addDays(parseISO(dateIso), amount), "yyyy-MM-dd");
 }

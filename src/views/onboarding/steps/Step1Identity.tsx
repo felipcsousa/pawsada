@@ -9,43 +9,49 @@ import { MaskedInput } from "@/components/ui/masked-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
+import type { OnboardingAutosaveResult } from "@/hooks/useOnboardingAutosave";
 import { step1Schema, type Step1Data } from "@/lib/schemas/onboardingSchemas";
 import { fetchAddressByCEP } from "@/lib/utils/addressUtils";
 import { toast } from "sonner";
 
-export function Step1Identity() {
+type Step1IdentityProps = {
+  onFlushDraft?: () => Promise<OnboardingAutosaveResult>;
+};
+
+export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
   const router = useRouter();
-  const { step1Data, updateStep1Data, setCurrentStep, markStepComplete, lastSaveError } = useOnboardingStore();
+  const { step1Data, updateStep1Data, setCurrentStep, markStepComplete, lastSaveError, clearSaveError } = useOnboardingStore();
   const [loadingCEP, setLoadingCEP] = useState(false);
-  
+  const [isSaving, setIsSaving] = useState(false);
+
   const { register, handleSubmit, formState: { errors, isSubmitting }, setValue, watch, getValues } = useForm<Step1Data>({
     resolver: zodResolver(step1Schema),
     defaultValues: step1Data
       ? {
-          ...step1Data,
-          showWhatsappPublic: step1Data.showWhatsappPublic ?? true,
-          showEmailPublic: step1Data.showEmailPublic ?? true,
-          showHoursPublic: step1Data.showHoursPublic ?? true
-        }
+        ...step1Data,
+        showWhatsappPublic: step1Data.showWhatsappPublic ?? true,
+        showEmailPublic: step1Data.showEmailPublic ?? true,
+        showHoursPublic: step1Data.showHoursPublic ?? true
+      }
       : {
-          hotelName: '',
-          address: {
-            cep: '',
-            street: '',
-            number: '',
-            complement: '',
-            neighborhood: '',
-            city: '',
-            state: ''
-          },
-          whatsapp: '',
-          showWhatsappPublic: true,
-          showEmailPublic: true,
-          showHoursPublic: true,
-          email: '',
-          checkInTime: '14:00',
-          checkOutTime: '12:00'
-        }
+        hotelName: '',
+        address: {
+          cep: '',
+          street: '',
+          number: '',
+          complement: '',
+          neighborhood: '',
+          city: '',
+          state: ''
+        },
+        whatsapp: '',
+        showWhatsappPublic: true,
+        showEmailPublic: true,
+        showHoursPublic: true,
+        email: '',
+        checkInTime: '14:00',
+        checkOutTime: '12:00'
+      }
   });
 
   const showWhatsappPublic = watch('showWhatsappPublic');
@@ -54,7 +60,7 @@ export function Step1Identity() {
 
   const handleCEPBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
     const cep = e.target.value.replace(/\D/g, '');
-    
+
     if (cep.length === 8) {
       setLoadingCEP(true);
       try {
@@ -79,21 +85,30 @@ export function Step1Identity() {
     toast.success('Passo 1 concluído!');
   };
 
-  const handleSaveAndExit = () => {
-    if (lastSaveError) {
-      toast.error('Resolva o erro de salvamento automático antes de sair.');
+  const handleSaveAndExit = async () => {
+    if (!onFlushDraft) {
+      toast.error('Não foi possível salvar agora. Tente novamente.');
       return;
     }
 
     const values = getValues();
     updateStep1Data(values);
-    toast.success('Progresso salvo! Você pode continuar depois.');
-    router.push('/today');
+
+    setIsSaving(true);
+    const result = await onFlushDraft();
+    setIsSaving(false);
+
+    if (result.success) {
+      toast.success('Progresso salvo!');
+      router.push('/today');
+    } else {
+      toast.error(result.error || 'Erro ao salvar. Tente novamente.');
+    }
   };
 
   return (
     <div className="space-y-8">
-      <div className="text-center">
+      <div className="text-left">
         <h2 className="text-2xl md:text-3xl font-display font-bold text-ink-900 mb-2">
           Qual é a cara do seu hotel pet?
         </h2>
@@ -125,7 +140,7 @@ export function Step1Identity() {
             <MapPin className="w-5 h-5 text-brand-400" />
             Endereço
           </h3>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="cep" className="text-sm font-medium text-ink-900">
@@ -242,7 +257,7 @@ export function Step1Identity() {
         {/* Contact Section */}
         <div className="pt-4 border-t border-ink-200">
           <h3 className="text-lg font-semibold text-ink-900 mb-4">Contato</h3>
-          
+
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="whatsapp" className="text-sm font-medium text-ink-900">
@@ -258,7 +273,7 @@ export function Step1Identity() {
               {errors.whatsapp && (
                 <p className="text-sm text-destructive" role="alert">{errors.whatsapp.message}</p>
               )}
-              
+
               <div className="flex items-center gap-3 pt-2">
                 <Switch
                   id="showWhatsappPublic"
@@ -303,7 +318,7 @@ export function Step1Identity() {
         {/* Hours Section */}
         <div className="pt-4 border-t border-ink-200">
           <h3 className="text-lg font-semibold text-ink-900 mb-4">Horários padrão</h3>
-          
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="checkInTime" className="text-sm font-medium text-ink-900">
@@ -354,11 +369,18 @@ export function Step1Identity() {
             variant="ghost"
             onClick={handleSaveAndExit}
             className="sm:order-1"
-            disabled={isSubmitting || Boolean(lastSaveError)}
+            disabled={isSubmitting || isSaving}
           >
-            Salvar e sair
+            {isSaving ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Salvando...
+              </>
+            ) : (
+              'Salvar e sair'
+            )}
           </Button>
-          
+
           <Button
             type="submit"
             disabled={isSubmitting}

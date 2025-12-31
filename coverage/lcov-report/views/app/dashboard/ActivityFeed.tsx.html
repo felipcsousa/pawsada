@@ -32,7 +32,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/11</span>
+                <span class='fraction'>0/13</span>
             </div>
         
             
@@ -115,7 +115,14 @@
 <a name='L50'></a><a href='#L50'>50</a>
 <a name='L51'></a><a href='#L51'>51</a>
 <a name='L52'></a><a href='#L52'>52</a>
-<a name='L53'></a><a href='#L53'>53</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a></td><td class="line-coverage quiet"><span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -131,18 +138,25 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -171,7 +185,7 @@
 import { Button } from <span class="cstat-no" title="statement not covered" >"@/components/ui/button";</span>
 import { CheckCircle2, ChevronRight, MessageSquare, AlertCircle } from <span class="cstat-no" title="statement not covered" >"lucide-react";</span>
 &nbsp;
-interface ActivityItem {
+export interface ActivityItem {
     id: string;
     type: "success" | "warning" | "info" | "message";
     title: string;
@@ -181,9 +195,10 @@ interface ActivityItem {
 &nbsp;
 interface ActivityFeedProps {
     activities: ActivityItem[];
+    emptyMessage?: string;
 }
 &nbsp;
-export function <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >ActivityFeed({</span></span> activities }: ActivityFeedProps) {
+export function <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >ActivityFeed({</span></span> activities, emptyMessage = <span class="branch-0 cbranch-no" title="branch not covered" >"Sem atividades registradas." </span>}: ActivityFeedProps) {
     return (
         &lt;div className="flex h-full flex-col rounded-2xl border border-ink-100 bg-surface shadow-sm"&gt;
             &lt;div className="flex items-center justify-between border-b border-ink-100 px-6 py-4"&gt;
@@ -192,30 +207,36 @@ export function <span class="cstat-no" title="statement not covered" ><span clas
                     Ver tudo
                 &lt;/Button&gt;
             &lt;/div&gt;
-            &lt;div className="divide-y divide-ink-50"&gt;
-                {activities.map(<span class="fstat-no" title="function not covered" >(i</span>tem) =&gt; (
-<span class="cstat-no" title="statement not covered" >                    &lt;div key={item.id} c</span>lassName="group flex items-start gap-4 p-4 transition-colors hover:bg-ink-50/50"&gt;
-                        &lt;div className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${item.type === 'success' ? 'bg-success/10 border-success/20 text-success' :
-                            item.type === 'warning' ? 'bg-warning/10 border-warning/20 text-warning' :
-                                item.type === 'message' ? 'bg-brand-50 border-brand-100 text-brand-600' :
-                                    'bg-ink-100 border-ink-200 text-ink-500'
-                            }`}&gt;
-                            {<span class="branch-0 cbranch-no" title="branch not covered" >item.type === 'success' &amp;&amp; &lt;</span>CheckCircle2 className="h-4 w-4" /&gt;}
-                            {<span class="branch-0 cbranch-no" title="branch not covered" >item.type === 'warning' &amp;&amp; &lt;</span>AlertCircle className="h-4 w-4" /&gt;}
-                            {<span class="branch-0 cbranch-no" title="branch not covered" >item.type === 'message' &amp;&amp; &lt;</span>MessageSquare className="h-4 w-4" /&gt;}
-                            {<span class="branch-0 cbranch-no" title="branch not covered" >item.type === 'info' &amp;&amp; &lt;</span>Avatar className="h-full w-full"&gt;&lt;AvatarFallback className="text-[10px] bg-transparent"&gt;SYS&lt;/AvatarFallback&gt;&lt;/Avatar&gt;}
-                        &lt;/div&gt;
-                        &lt;div className="flex-1 space-y-0.5"&gt;
-                            &lt;div className="flex items-center justify-between"&gt;
-                                &lt;p className="text-sm font-medium text-ink-900"&gt;{item.title}&lt;/p&gt;
-                                &lt;span className="text-xs text-ink-400"&gt;{item.time}&lt;/span&gt;
+            {activities.length ? (
+<span class="branch-0 cbranch-no" title="branch not covered" >                &lt;div className="divide-y divide-ink-50"&gt;</span>
+                    {activities.map(<span class="fstat-no" title="function not covered" >(i</span>tem) =&gt; (
+<span class="cstat-no" title="statement not covered" >                        &lt;div key={item.id} c</span>lassName="group flex items-start gap-4 p-4 transition-colors hover:bg-ink-50/50"&gt;
+                            &lt;div className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${item.type === 'success' ? 'bg-success/10 border-success/20 text-success' :
+                                item.type === 'warning' ? 'bg-warning/10 border-warning/20 text-warning' :
+                                    item.type === 'message' ? 'bg-brand-50 border-brand-100 text-brand-600' :
+                                        'bg-ink-100 border-ink-200 text-ink-500'
+                                }`}&gt;
+                                {<span class="branch-0 cbranch-no" title="branch not covered" >item.type === 'success' &amp;&amp; &lt;</span>CheckCircle2 className="h-4 w-4" /&gt;}
+                                {<span class="branch-0 cbranch-no" title="branch not covered" >item.type === 'warning' &amp;&amp; &lt;</span>AlertCircle className="h-4 w-4" /&gt;}
+                                {<span class="branch-0 cbranch-no" title="branch not covered" >item.type === 'message' &amp;&amp; &lt;</span>MessageSquare className="h-4 w-4" /&gt;}
+                                {<span class="branch-0 cbranch-no" title="branch not covered" >item.type === 'info' &amp;&amp; &lt;</span>Avatar className="h-full w-full"&gt;&lt;AvatarFallback className="text-[10px] bg-transparent"&gt;SYS&lt;/AvatarFallback&gt;&lt;/Avatar&gt;}
                             &lt;/div&gt;
-                            {<span class="branch-0 cbranch-no" title="branch not covered" >item.description </span>&amp;&amp; &lt;p className="text-sm text-ink-500 line-clamp-1"&gt;{item.description}&lt;/p&gt;}
+                            &lt;div className="flex-1 space-y-0.5"&gt;
+                                &lt;div className="flex items-center justify-between"&gt;
+                                    &lt;p className="text-sm font-medium text-ink-900"&gt;{item.title}&lt;/p&gt;
+                                    &lt;span className="text-xs text-ink-400"&gt;{item.time}&lt;/span&gt;
+                                &lt;/div&gt;
+                                {<span class="branch-0 cbranch-no" title="branch not covered" >item.description </span>&amp;&amp; &lt;p className="text-sm text-ink-500 line-clamp-1"&gt;{item.description}&lt;/p&gt;}
+                            &lt;/div&gt;
+                            &lt;ChevronRight className="mt-1 h-4 w-4 text-ink-300 opacity-0 transition-opacity group-hover:opacity-100" /&gt;
                         &lt;/div&gt;
-                        &lt;ChevronRight className="mt-1 h-4 w-4 text-ink-300 opacity-0 transition-opacity group-hover:opacity-100" /&gt;
-                    &lt;/div&gt;
-                ))}
-            &lt;/div&gt;
+                    ))}
+                &lt;/div&gt;
+            ) : (
+                &lt;div className="flex flex-1 items-center justify-center px-6 py-10 text-sm text-ink-400"&gt;
+                    {emptyMessage}
+                &lt;/div&gt;
+            )}
         &lt;/div&gt;
     );
 }
@@ -226,7 +247,7 @@ export function <span class="cstat-no" title="statement not covered" ><span clas
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2025-12-18T23:37:03.492Z
+                at 2025-12-21T08:53:37.041Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

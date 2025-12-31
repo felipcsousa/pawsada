@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ClipboardList, LayoutDashboard, LogOut, MoreHorizontal, Settings, UserRound } from "lucide-react";
+import { LogOut, MoreHorizontal, Settings, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -11,41 +11,23 @@ import { cn } from "@/lib/utils";
 import { AppSidebar } from "./AppSidebar";
 import { useAuth } from "@/hooks/useAuth";
 import { useLogout } from "@/hooks/useLogout";
+import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
+import { APP_NAV_ITEMS, splitMobileNavItems } from "@/components/layouts/app-nav";
 
 type AppShellProps = {
   children?: ReactNode;
-};
-
-const NAV_ITEMS: { label: string; to: string; icon: React.ElementType; key?: string }[] = [
-  {
-    label: "Hoje",
-    to: "/today",
-    icon: LayoutDashboard,
-  },
-  {
-    label: "Calendário",
-    to: "/calendar",
-    icon: CalendarDays,
-  },
-  {
-    label: "Reservas",
-    to: "/reservations",
-    icon: ClipboardList,
-  },
-];
-
-const MORE_ITEM = {
-  label: "Mais",
-  key: "more",
-  icon: MoreHorizontal,
-  to: "", // Dummy path to satisfy type
 };
 
 export const AppShell = ({ children }: AppShellProps) => {
   const pathname = usePathname();
   const { user } = useAuth();
   const { handleLogout, isLoggingOut } = useLogout();
+  const {
+    loading: onboardingLoading,
+    isRefreshing: onboardingRefreshing,
+  } = useOnboardingStatus();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const { pinned: mobilePinnedNavItems, overflow: overflowMobileNavItems } = splitMobileNavItems(APP_NAV_ITEMS);
 
   const userInitial = useMemo(
     () => user?.user_metadata?.full_name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U",
@@ -54,9 +36,23 @@ export const AppShell = ({ children }: AppShellProps) => {
   const userName = user?.user_metadata?.full_name || "Usuário";
   const userEmail = user?.email || "";
 
+  // Show loading while checking onboarding status
+  if (onboardingLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-surface">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+      </div>
+    );
+  }
+
   return (
     <SidebarProvider>
       <div className="flex w-full min-h-screen bg-surface">
+        {onboardingRefreshing && (
+          <div className="pointer-events-none fixed inset-x-0 top-0 z-40">
+            <div className="h-0.5 w-full animate-pulse bg-brand-400" />
+          </div>
+        )}
         {/* Sidebar lateral - só desktop */}
         <div className="hidden lg:block">
           <AppSidebar />
@@ -77,52 +73,44 @@ export const AppShell = ({ children }: AppShellProps) => {
             aria-label="Navegação principal"
           >
             <ul className="mx-auto flex items-center justify-between px-2 py-2">
-              {[...NAV_ITEMS, MORE_ITEM].map(({ label, to, icon: Icon, key }) => {
-                const isMore = key === "more";
-                const isActive = isMore ? isMoreOpen : pathname.startsWith(to);
+              {mobilePinnedNavItems.map(({ id, label, href, icon: Icon }) => {
+                const isActive = pathname.startsWith(href);
 
                 return (
-                  <li key={key ?? to} className="flex flex-1 justify-center">
-                    {isMore ? (
-                      <button
-                        type="button"
-                        aria-label={label}
-                        className={cn(
-                          "relative flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-[10px] font-medium transition-all duration-200",
-                          isActive
-                            ? "bg-brand-50 text-brand-600"
-                            : "text-ink-400 hover:text-ink-600 hover:bg-ink-50"
-                        )}
-                        onClick={() => setIsMoreOpen(true)}
-                      >
-                        <span className="relative">
-                          <Icon className="h-5 w-5" strokeWidth={2.5} />
-                        </span>
-                        {isActive && <span>{label}</span>}
-                      </button>
-                    ) : (
-                      <Link
-                        href={to}
-                        aria-label={label}
-                        className={cn(
-                          "relative flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-[10px] font-medium transition-all duration-200",
-                          isActive
-                            ? "bg-brand-50 text-brand-600"
-                            : "text-ink-400 hover:text-ink-600 hover:bg-ink-50"
-                        )}
-                      >
-                        <span className="relative">
-                          <Icon
-                            className="h-5 w-5"
-                            strokeWidth={2.5}
-                          />
-                        </span>
-                        {isActive && <span>{label}</span>}
-                      </Link>
-                    )}
+                  <li key={id} className="flex flex-1 justify-center">
+                    <Link
+                      href={href}
+                      aria-label={label}
+                      className={cn(
+                        "relative flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-[10px] font-medium transition-all duration-200",
+                        isActive ? "bg-brand-50 text-brand-600" : "text-ink-400 hover:text-ink-600 hover:bg-ink-50"
+                      )}
+                    >
+                      <span className="relative">
+                        <Icon className="h-5 w-5" strokeWidth={2.5} />
+                      </span>
+                      {isActive && <span>{label}</span>}
+                    </Link>
                   </li>
                 );
               })}
+
+              <li className="flex flex-1 justify-center">
+                <button
+                  type="button"
+                  aria-label="Mais"
+                  className={cn(
+                    "relative flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-[10px] font-medium transition-all duration-200",
+                    isMoreOpen ? "bg-brand-50 text-brand-600" : "text-ink-400 hover:text-ink-600 hover:bg-ink-50"
+                  )}
+                  onClick={() => setIsMoreOpen(true)}
+                >
+                  <span className="relative">
+                    <MoreHorizontal className="h-5 w-5" strokeWidth={2.5} />
+                  </span>
+                  {isMoreOpen && <span>Mais</span>}
+                </button>
+              </li>
             </ul>
           </nav>
 
@@ -132,6 +120,22 @@ export const AppShell = ({ children }: AppShellProps) => {
                 <DrawerTitle>Conta</DrawerTitle>
               </DrawerHeader>
               <div className="px-4 space-y-4">
+                {overflowMobileNavItems.length > 0 && (
+                  <div className="flex flex-col overflow-hidden rounded-xl border border-ink-200">
+                    <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink-500">Navegação</p>
+                    {overflowMobileNavItems.map(({ id, label, href, icon: Icon }) => (
+                      <Link
+                        key={id}
+                        href={href}
+                        className="flex items-center gap-3 px-3 py-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
+                        onClick={() => setIsMoreOpen(false)}
+                      >
+                        <Icon className="h-4 w-4" />
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 <div className="flex items-center gap-3 rounded-xl border border-ink-200 bg-surface px-3 py-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-600">
                     {userInitial}
@@ -179,4 +183,3 @@ export const AppShell = ({ children }: AppShellProps) => {
     </SidebarProvider>
   );
 };
-

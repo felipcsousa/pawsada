@@ -1,0 +1,99 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import Onboarding from "@/views/onboarding/Onboarding";
+import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
+import { useAuth } from "@/hooks/useAuth";
+
+type OnboardingExperienceContextValue = {
+  isModalOpen: boolean;
+  openOnboardingModal: () => void;
+  closeOnboardingModal: () => void;
+};
+
+const OnboardingExperienceContext = createContext<OnboardingExperienceContextValue | undefined>(undefined);
+
+export function OnboardingExperienceProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const { loading, requiresOnboarding } = useOnboardingStatus();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [hasLoadedPreference, setHasLoadedPreference] = useState(false);
+  const [wasDismissed, setWasDismissed] = useState(false);
+
+  const storageKey = user ? `onboarding-modal-dismissed:${user.id}` : null;
+
+  useEffect(() => {
+    if (!storageKey || typeof window === "undefined") {
+      setWasDismissed(false);
+      setHasLoadedPreference(true);
+      return;
+    }
+
+    const stored = window.localStorage.getItem(storageKey);
+    setWasDismissed(stored === "dismissed");
+    setHasLoadedPreference(true);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!loading && hasLoadedPreference) {
+      if (!requiresOnboarding) {
+        setIsModalOpen(false);
+        return;
+      }
+
+      if (!wasDismissed) {
+        setIsModalOpen(true);
+      }
+    }
+  }, [loading, hasLoadedPreference, wasDismissed, requiresOnboarding]);
+
+  useEffect(() => {
+    if (!user) {
+      setIsModalOpen(false);
+      setWasDismissed(false);
+      setHasLoadedPreference(false);
+    }
+  }, [user]);
+
+  const handleModalClose = useCallback(() => {
+    setIsModalOpen(false);
+    if (storageKey && typeof window !== "undefined") {
+      window.localStorage.setItem(storageKey, "dismissed");
+    }
+    setWasDismissed(true);
+  }, [storageKey]);
+
+  const openModal = useCallback(() => {
+    setIsModalOpen(true);
+  }, []);
+
+  const contextValue = useMemo(
+    () => ({
+      isModalOpen,
+      openOnboardingModal: openModal,
+      closeOnboardingModal: handleModalClose,
+    }),
+    [handleModalClose, isModalOpen, openModal],
+  );
+
+  return (
+    <OnboardingExperienceContext.Provider value={contextValue}>
+      {children}
+      <Dialog open={isModalOpen} onOpenChange={(open) => (open ? setIsModalOpen(true) : handleModalClose())}>
+        <DialogContent className="max-w-fit w-auto border-none bg-transparent p-0 shadow-none">
+          <Onboarding variant="modal" />
+        </DialogContent>
+      </Dialog>
+    </OnboardingExperienceContext.Provider>
+  );
+}
+
+export const useOnboardingExperience = () => {
+  const context = useContext(OnboardingExperienceContext);
+  if (!context) {
+    throw new Error("useOnboardingExperience deve ser usado dentro de OnboardingExperienceProvider");
+  }
+  return context;
+};

@@ -1,11 +1,5 @@
-'use client';
-import { RequireAuth } from "@/components/auth/RequireAuth";
-import Onboarding from "@/views/onboarding/Onboarding";
+import { redirect } from "next/navigation";
 
-export default function OnboardingPage() {
-  return (
-    <RequireAuth>
-      <Onboarding />
-    </RequireAuth>
-  );
+export default function OnboardingRedirectPage() {
+  redirect("/today");
 }

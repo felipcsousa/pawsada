@@ -12,10 +12,9 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import type { Database } from "@/integrations/supabase/types";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
-import { calculateStayQuote } from "@/lib/capacity/capacityEngine";
-import { submitReservationRequest } from "../../../app/hotel/[slug]/actions";
+import { submitReservationRequest } from "./serverActions";
 import { useReservationSelection } from "@/hooks/useReservationSelection";
-import { Loader2, CalendarIcon, Users } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   addDaysISO,
   type WingAvailabilityPayload,
@@ -35,11 +34,6 @@ const whatsappMask = (value: string) => value.replace(/\D/g, "");
 
 export default function ReservationWidget({ slug, wings, availabilityStart, availabilityEnd, accentColor }: ReservationWidgetProps) {
   const { toast } = useToast();
-  // ... (keep existing hooks)
-
-  // ...
-
-
   const {
     species,
     setSpecies,
