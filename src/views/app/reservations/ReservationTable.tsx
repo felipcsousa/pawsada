@@ -1,5 +1,5 @@
-import { ReservationRecord, ReservationStatus } from "@/lib/supabase/reservations";
-import { STATUS_META, SOURCE_LABEL } from "./constants";
+import { ReservationRecord } from "@/lib/supabase/reservations";
+import { STATUS_META, SOURCE_LABEL, STAY_STATUS_META } from "./constants";
 import { cn } from "@/lib/utils";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -34,6 +34,7 @@ export function ReservationTable({ rows, onOpenDetails }: ReservationTableProps)
                 <tbody className="divide-y divide-ink-100">
                     {rows.map(({ reservation: res, groupLabel }) => {
                         const statusInfo = STATUS_META[res.status];
+                        const stayStatusInfo = STAY_STATUS_META[res.stay_status ?? "not_arrived"];
                         const checkInDate = parseISO(res.check_in_date);
                         const checkOutDate = parseISO(res.check_out_date);
 
@@ -74,9 +75,14 @@ export function ReservationTable({ rows, onOpenDetails }: ReservationTableProps)
                                     </div>
                                 </td>
                                 <td className="px-6 py-4">
-                                    <Badge className={cn("border px-2 py-0.5 text-[10px] font-bold", statusInfo.badgeClass)}>
-                                        {statusInfo.label}
-                                    </Badge>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Badge className={cn("border px-2 py-0.5 text-[10px] font-bold", statusInfo.badgeClass)}>
+                                            {statusInfo.label}
+                                        </Badge>
+                                        <Badge className={cn("border px-2 py-0.5 text-[10px] font-bold", stayStatusInfo.badgeClass)}>
+                                            {stayStatusInfo.label}
+                                        </Badge>
+                                    </div>
                                 </td>
                                 <td className="px-6 py-4">
                                     <span className="text-xs text-ink-500">

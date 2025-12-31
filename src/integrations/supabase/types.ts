@@ -270,21 +270,30 @@ export type Database = {
           allocation_group_id: string | null
           status: Database["public"]["Enums"]["reservation_status"]
           source: Database["public"]["Enums"]["reservation_source"]
+          stay_status: Database["public"]["Enums"]["reservation_stay_status"]
           check_in_date: string
           check_out_date: string
           check_in_window_start: string | null
           check_in_window_end: string | null
           check_out_window_start: string | null
           check_out_window_end: string | null
+          actual_check_in_at: string | null
+          actual_check_out_at: string | null
+          checked_in_by: string | null
+          checked_out_by: string | null
           pet_count: number
           pet_details: Json
           nightly_rate: number | null
           total_amount: number | null
+          final_total_amount: number | null
           currency: string
           tutor_name: string
           tutor_whatsapp: string
           tutor_email: string | null
           notes: string | null
+          check_in_note: string | null
+          check_out_note: string | null
+          no_show_note: string | null
           hold_expires_at: string | null
           alert_triggered: boolean
           created_at: string
@@ -301,21 +310,30 @@ export type Database = {
           allocation_group_id?: string | null
           status?: Database["public"]["Enums"]["reservation_status"]
           source?: Database["public"]["Enums"]["reservation_source"]
+          stay_status?: Database["public"]["Enums"]["reservation_stay_status"]
           check_in_date: string
           check_out_date: string
           check_in_window_start?: string | null
           check_in_window_end?: string | null
           check_out_window_start?: string | null
           check_out_window_end?: string | null
+          actual_check_in_at?: string | null
+          actual_check_out_at?: string | null
+          checked_in_by?: string | null
+          checked_out_by?: string | null
           pet_count: number
           pet_details?: Json
           nightly_rate?: number | null
           total_amount?: number | null
+          final_total_amount?: number | null
           currency?: string
           tutor_name: string
           tutor_whatsapp: string
           tutor_email?: string | null
           notes?: string | null
+          check_in_note?: string | null
+          check_out_note?: string | null
+          no_show_note?: string | null
           hold_expires_at?: string | null
           alert_triggered?: boolean
           created_at?: string
@@ -332,21 +350,30 @@ export type Database = {
           allocation_group_id?: string | null
           status?: Database["public"]["Enums"]["reservation_status"]
           source?: Database["public"]["Enums"]["reservation_source"]
+          stay_status?: Database["public"]["Enums"]["reservation_stay_status"]
           check_in_date?: string
           check_out_date?: string
           check_in_window_start?: string | null
           check_in_window_end?: string | null
           check_out_window_start?: string | null
           check_out_window_end?: string | null
+          actual_check_in_at?: string | null
+          actual_check_out_at?: string | null
+          checked_in_by?: string | null
+          checked_out_by?: string | null
           pet_count?: number
           pet_details?: Json
           nightly_rate?: number | null
           total_amount?: number | null
+          final_total_amount?: number | null
           currency?: string
           tutor_name?: string
           tutor_whatsapp?: string
           tutor_email?: string | null
           notes?: string | null
+          check_in_note?: string | null
+          check_out_note?: string | null
+          no_show_note?: string | null
           hold_expires_at?: string | null
           alert_triggered?: boolean
           last_status_note?: string | null
@@ -554,6 +581,7 @@ export type Database = {
       wing_pricing_strategy: "per_pet" | "base_plus_pet" | "tiered"
       reservation_status: "pending_owner_confirmation" | "owner_contacted" | "confirmed" | "declined" | "cancelled"
       reservation_source: "public_form" | "internal" | "imported"
+      reservation_stay_status: "not_arrived" | "checked_in" | "checked_out" | "no_show"
     }
     CompositeTypes: {
       [_ in never]: never

@@ -11,6 +11,7 @@ import type { Json } from "@/integrations/supabase/types";
 export type ReservationRecord = Tables<"hotel_reservations">;
 export type ReservationEventRecord = Tables<"hotel_reservation_events">;
 export type ReservationStatus = Database["public"]["Enums"]["reservation_status"];
+export type ReservationStayStatus = Database["public"]["Enums"]["reservation_stay_status"];
 export type HotelActivityEvent = ReservationEventRecord & {
   reservation?: ReservationRecord | null;
 };
@@ -53,6 +54,20 @@ export type ReservationFilter = {
   startDate?: string;
   endDate?: string;
   statuses?: Database["public"]["Enums"]["reservation_status"][];
+};
+
+export type ReservationStayUpdateInput = {
+  id: string;
+  stayStatus: ReservationStayStatus;
+  actualCheckInAt?: string | null;
+  actualCheckOutAt?: string | null;
+  checkedInBy?: string | null;
+  checkedOutBy?: string | null;
+  checkInNote?: string | null;
+  checkOutNote?: string | null;
+  noShowNote?: string | null;
+  checkOutDate?: string | null;
+  finalTotalAmount?: number | null;
 };
 
 const getClient = (client?: SupabaseClient<Database>) => client ?? supabase;
@@ -235,4 +250,52 @@ export async function updateReservationStatus(
   }
 
   return updated;
+}
+
+export async function updateReservationStay(
+  params: ReservationStayUpdateInput,
+  client?: SupabaseClient<Database>,
+) {
+  const updates: Partial<TablesUpdate<"hotel_reservations">> = {
+    stay_status: params.stayStatus,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (params.actualCheckInAt !== undefined) {
+    updates.actual_check_in_at = params.actualCheckInAt;
+  }
+
+  if (params.actualCheckOutAt !== undefined) {
+    updates.actual_check_out_at = params.actualCheckOutAt;
+  }
+
+  if (params.checkedInBy !== undefined) {
+    updates.checked_in_by = params.checkedInBy;
+  }
+
+  if (params.checkedOutBy !== undefined) {
+    updates.checked_out_by = params.checkedOutBy;
+  }
+
+  if (params.checkInNote !== undefined) {
+    updates.check_in_note = params.checkInNote;
+  }
+
+  if (params.checkOutNote !== undefined) {
+    updates.check_out_note = params.checkOutNote;
+  }
+
+  if (params.noShowNote !== undefined) {
+    updates.no_show_note = params.noShowNote;
+  }
+
+  if (params.checkOutDate !== undefined) {
+    updates.check_out_date = params.checkOutDate;
+  }
+
+  if (params.finalTotalAmount !== undefined) {
+    updates.final_total_amount = params.finalTotalAmount;
+  }
+
+  return updateReservation(params.id, updates, client);
 }
