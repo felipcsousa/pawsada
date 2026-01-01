@@ -87,8 +87,9 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
       <div className={`rounded-xl ${!isMobile ? "border border-ink-200 shadow-sm" : "bg-ink-50/50"} overflow-hidden`}>
         <div className={`flex ${!isMobile ? "border-b border-ink-200" : "flex-col gap-px"}`}>
           <div className={`flex-1 ${!isMobile ? "border-r border-ink-200" : "bg-white"} px-4 py-3 relative transition-colors`}>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-ink-500 mb-1 block">Check-in</label>
+            <label htmlFor={`check-in-${isMobile ? "mobile" : "desktop"}`} className="text-[10px] font-bold uppercase tracking-wider text-ink-500 mb-1 block">Check-in</label>
             <input
+              id={`check-in-${isMobile ? "mobile" : "desktop"}`}
               type="date"
               value={checkIn}
               min={availabilityStart}
@@ -98,8 +99,9 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
             />
           </div>
           <div className={`flex-1 ${!isMobile ? "" : "bg-white"} px-4 py-3 relative transition-colors`}>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-ink-500 mb-1 block">Check-out</label>
+            <label htmlFor={`check-out-${isMobile ? "mobile" : "desktop"}`} className="text-[10px] font-bold uppercase tracking-wider text-ink-500 mb-1 block">Check-out</label>
             <input
+              id={`check-out-${isMobile ? "mobile" : "desktop"}`}
               type="date"
               value={checkOut}
               min={addDaysISO(checkIn, 1)}
@@ -123,9 +125,10 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
                 onClick={() => setSpecies(s)}
                 className={`p-2 rounded-lg transition-colors ${species === s ? "bg-brand-100/50 text-brand-700 ring-1 ring-brand-200" : "text-ink-400 hover:text-ink-600 hover:bg-ink-100"}`}
                 title={s === "dog" ? "Cães" : "Gatos"}
+                aria-pressed={species === s}
               >
                 <span className="sr-only">{s === "dog" ? "Cães" : "Gatos"}</span>
-                <span className="text-lg">{s === "dog" ? "🐶" : "🐱"}</span>
+                <span className="text-lg" aria-hidden="true">{s === "dog" ? "🐶" : "🐱"}</span>
               </button>
             ))}
             <div className="h-4 w-px bg-ink-200 mx-1" />
@@ -133,14 +136,16 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
               className="h-6 w-6 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 disabled:opacity-50 text-ink-500"
               onClick={() => setPetCount(Math.max(1, petCount - 1))}
               disabled={petCount <= 1}
+              aria-label="Diminuir número de pets"
             >
-              <span className="h-4 w-4 flex items-center justify-center -mt-0.5">-</span>
+              <span className="h-4 w-4 flex items-center justify-center -mt-0.5" aria-hidden="true">-</span>
             </button>
             <button
               className="h-6 w-6 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 text-ink-500"
               onClick={() => setPetCount(petCount + 1)}
+              aria-label="Aumentar número de pets"
             >
-              <span className="h-4 w-4 flex items-center justify-center -mt-0.5">+</span>
+              <span className="h-4 w-4 flex items-center justify-center -mt-0.5" aria-hidden="true">+</span>
             </button>
           </div>
         </div>
