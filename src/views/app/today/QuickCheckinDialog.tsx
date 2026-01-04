@@ -86,7 +86,12 @@ export function QuickCheckinDialog({
       const petDetails = Array.isArray(reservation.pet_details)
         ? (reservation.pet_details as { name?: string | null }[])
         : [];
-      const matchesPet = petDetails.some((detail) => normalizeText(detail?.name ?? "").includes(term));
+      // BUG-04: Improved pet matching - normalize and handle undefined/null names properly
+      const matchesPet = petDetails.some((detail) => {
+        const petName = detail?.name;
+        if (!petName || typeof petName !== "string") return false;
+        return normalizeText(petName).includes(term);
+      });
       return matchesTutor || matchesEmail || matchesPhone || matchesPet;
     });
   }, [eligibleReservations, searchTerm]);

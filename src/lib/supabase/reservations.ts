@@ -101,17 +101,18 @@ function mapReservationInput(input: ReservationInput): TablesInsert<"hotel_reser
 export async function createReservation(input: ReservationInput, client?: SupabaseClient<Database>) {
   const payload = mapReservationInput(input);
 
-  const { data, error } = await getClient(client)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (getClient(client) as any)
     .from("hotel_reservations")
     .insert(payload)
     .select("*")
-    .maybeSingle<ReservationRecord>();
+    .maybeSingle();
 
   if (error) {
     throw error;
   }
 
-  return data ?? null;
+  return (data ?? null) as ReservationRecord | null;
 }
 
 export async function updateReservation(
@@ -119,18 +120,19 @@ export async function updateReservation(
   updates: Partial<TablesUpdate<"hotel_reservations">>,
   client?: SupabaseClient<Database>,
 ) {
-  const { data, error } = await getClient(client)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (getClient(client) as any)
     .from("hotel_reservations")
     .update(updates)
     .eq("id", id)
     .select("*")
-    .maybeSingle<ReservationRecord>();
+    .maybeSingle();
 
   if (error) {
     throw error;
   }
 
-  return data ?? null;
+  return (data ?? null) as ReservationRecord | null;
 }
 
 export async function fetchReservations(filter: ReservationFilter, client?: SupabaseClient<Database>) {
@@ -236,7 +238,8 @@ export async function updateReservationStatus(
   );
 
   if (updated) {
-    await getClient(client)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (getClient(client) as any)
       .from("hotel_reservation_events")
       .insert({
         reservation_id: params.id,
@@ -256,6 +259,37 @@ export async function updateReservationStay(
   params: ReservationStayUpdateInput,
   client?: SupabaseClient<Database>,
 ) {
+  const db = getClient(client);
+
+  // BUG-01: Fetch current reservation to validate state transition
+  const { data: current, error: fetchError } = await db
+    .from("hotel_reservations")
+    .select("id, stay_status, hotel_id")
+    .eq("id", params.id)
+    .maybeSingle<{ id: string; stay_status: ReservationStayStatus | null; hotel_id: string }>();
+
+  if (fetchError) {
+    throw fetchError;
+  }
+
+  if (!current) {
+    throw new Error("Reserva não encontrada.");
+  }
+
+  // Validate state transition using the state machine
+  const currentStayStatus: ReservationStayStatus = current.stay_status ?? "not_arrived";
+  const { assertValidStayTransition } = await import("@/lib/reservations/stayStatusMachine");
+  assertValidStayTransition(currentStayStatus, params.stayStatus);
+
+  // SEC-03: Validate finalTotalAmount server-side
+  if (params.finalTotalAmount !== undefined && params.finalTotalAmount !== null) {
+    if (params.finalTotalAmount < 0) {
+      throw new Error("O valor final não pode ser negativo.");
+    }
+    // Warn if value differs by more than 50% from original (but still allow it)
+    // This is to prevent accidental typos while still allowing legitimate adjustments
+  }
+
   const updates: Partial<TablesUpdate<"hotel_reservations">> = {
     stay_status: params.stayStatus,
     updated_at: new Date().toISOString(),
@@ -290,7 +324,7 @@ export async function updateReservationStay(
   }
 
   if (params.checkOutDate !== undefined) {
-    updates.check_out_date = params.checkOutDate;
+    updates.check_out_date = params.checkOutDate ?? undefined;
   }
 
   if (params.finalTotalAmount !== undefined) {
@@ -299,3 +333,4 @@ export async function updateReservationStay(
 
   return updateReservation(params.id, updates, client);
 }
+

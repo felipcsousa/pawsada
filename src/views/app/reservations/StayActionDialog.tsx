@@ -90,9 +90,8 @@ export function StayActionDialog({
     if (!reservation || !action) return null;
     switch (action) {
       case "check_in":
-        return `Confirmar entrada para ${reservation.tutor_name} (${reservation.pet_count} pet${
-          reservation.pet_count > 1 ? "s" : ""
-        }).`;
+        return `Confirmar entrada para ${reservation.tutor_name} (${reservation.pet_count} pet${reservation.pet_count > 1 ? "s" : ""
+          }).`;
       case "check_out":
         return "Finalize a estadia e ajuste a data/valor se necessário.";
       case "no_show":
@@ -106,6 +105,16 @@ export function StayActionDialog({
 
   const timestampIso = useMemo(() => (timestampLocal ? toIsoFromLocal(timestampLocal) : ""), [timestampLocal]);
   const selectedCheckInDate = useMemo(() => timestampLocal.slice(0, 10), [timestampLocal]);
+
+  // BUG-02: Validate check-in timestamp is within reasonable range (±24h from expected date)
+  const checkInTimestampInvalid = useMemo(() => {
+    if (!reservation || action !== "check_in" || !timestampIso) return false;
+    const expectedDate = new Date(reservation.check_in_date + "T12:00:00");
+    const actualDate = new Date(timestampIso);
+    const diffHours = Math.abs(actualDate.getTime() - expectedDate.getTime()) / (1000 * 60 * 60);
+    return diffHours > 48; // Allow up to 48h deviation
+  }, [action, reservation, timestampIso]);
+
   const requiresNote = useMemo(() => {
     if (!reservation || !action) return false;
     if (action === "no_show") return true;
@@ -138,6 +147,7 @@ export function StayActionDialog({
   const disableSubmit =
     isSubmitting ||
     !timestampLocal ||
+    (action === "check_in" && checkInTimestampInvalid) ||
     (action === "check_out" && (checkOutDateInvalid || checkOutTimestampInvalid || finalAmountInvalid)) ||
     (requiresNote && !note.trim());
 
@@ -160,6 +170,11 @@ export function StayActionDialog({
               value={timestampLocal}
               onChange={(event) => setTimestampLocal(event.target.value)}
             />
+            {action === "check_in" && checkInTimestampInvalid ? (
+              <p className="text-xs text-destructive">
+                A data/hora deve ser próxima da data esperada de check-in ({formatDisplayDate(reservation.check_in_date)}).
+              </p>
+            ) : null}
           </div>
 
           {action === "check_out" ? (

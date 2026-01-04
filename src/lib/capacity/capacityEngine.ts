@@ -55,12 +55,15 @@ export function buildWingCalendar({
   const now = new Date();
   const exclusiveUse = wing.sharing_policy !== "mixed";
 
+  // PERF-02: Pre-filter reservations by wing to avoid O(wings × all_reservations) complexity
+  const wingReservations = reservations.filter((r) => r.wing_id === wing.id);
+
   return intervalDates.map((date) => {
     let hardReserved = 0;
     let softReserved = 0;
     let hasExclusiveOccupancy = false;
 
-    reservations.forEach((reservation) => {
+    wingReservations.forEach((reservation) => {
       if (!isSameWingReservationOnDate(reservation, wing.id, date)) return;
       if (reservation.status === "confirmed" || reservation.status === "owner_contacted") {
         hardReserved += reservation.pet_count;
