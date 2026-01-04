@@ -1,0 +1,6 @@
+# Sentinel's Journal
+
+## 2025-02-18 - Leaked Supabase Service Role Key
+**Vulnerability:** Found a hardcoded `SUPABASE_SERVICE_ROLE_KEY` in `.env.example`. This key bypasses Row Level Security (RLS) and grants full administrative access to the database.
+**Learning:** Developers often treat `.env.example` as a safe place for "default" values, but putting real secrets there (even if intended for dev) leaks them to anyone with repo access.
+**Prevention:** Never put real secrets in `.env.example`. Use placeholders like `your-secret-here`. Add pre-commit hooks or CI checks to scan for high-entropy strings or known key formats in non-ignored files.
