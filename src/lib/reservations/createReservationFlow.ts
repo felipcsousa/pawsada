@@ -148,27 +148,38 @@ export async function processReservationCreation({
   );
 
   const flatPetDescriptors = payload.assignments.flatMap((assignment) => assignment.petDetails);
+  const validPetDescriptors = flatPetDescriptors
+    .filter((pet): pet is typeof pet & { name: string; species: NonNullable<typeof pet.species> } =>
+      Boolean(pet.name) && Boolean(pet.species)
+    )
+    .map((pet) => ({
+      name: pet.name,
+      species: pet.species,
+      notes: pet.notes ?? null,
+    }));
+
   const petRecords = await deps.ensurePetsForTutor(
     {
       hotelId: payload.hotel.id,
       tutorId: tutor.id,
-      pets: flatPetDescriptors.map((pet) => ({
-        name: pet.name,
-        species: pet.species,
-        notes: pet.notes ?? null,
-      })),
+      pets: validPetDescriptors,
       client: serviceClient,
     },
   );
 
   const assignmentsWithPets = payload.assignments.map((assignment, assignmentIndex) => {
     const petsWithIds = assignment.petDetails.map((pet) => {
+      if (!pet.name || !pet.species) {
+        throw new Error(`Pet inválido: nome e espécie são obrigatórios.`);
+      }
       const record = deps.getPetRecordByDescriptor(petRecords, { name: pet.name, species: pet.species });
       if (!record) {
         throw new Error(`Não foi possível relacionar o pet ${pet.name} ao tutor.`);
       }
       return {
         ...pet,
+        name: pet.name,
+        species: pet.species,
         petId: record.id,
       };
     });
@@ -188,7 +199,9 @@ export async function processReservationCreation({
   try {
     for (const assignment of assignmentsWithPets) {
       const wing = wingMap.get(assignment.wingId)!;
-      const speciesList = Array.from(new Set(assignment.petDetails.map((item) => item.species)));
+      const speciesList = Array.from(
+        new Set(assignment.petDetails.map((item) => item.species).filter((s): s is NonNullable<typeof s> => Boolean(s)))
+      );
 
       if (!wingSupportsRequest({ wing, species: speciesList, petCount: assignment.petCount })) {
         throw new Error(`A ala ${wing.name} não suporta a quantidade ou espécie informada.`);

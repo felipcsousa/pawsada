@@ -17,7 +17,7 @@ import {
   type ReservationStatus,
 } from "@/lib/supabase/reservations";
 import { formatDisplayDate } from "./reservations/utils";
-import { 
+import {
   RESERVATION_FILTERS
 } from "./reservations/constants";
 import {
@@ -257,8 +257,43 @@ export default function ReservationsPage() {
       note?: string | null;
     }) => {
       const actorId = user?.id ?? null;
-      const updates = await Promise.all(
-        payload.reservations.map(async (reservation) => {
+
+      // LOOP-05: Validate checkout extensions before processing
+      if (payload.action === "check_out" && payload.checkOutDate) {
+        const { validateCheckoutExtension } = await import(
+          "@/lib/reservations/checkoutValidation"
+        );
+
+        for (const reservation of payload.reservations) {
+          if (
+            reservation.wing_id &&
+            payload.checkOutDate > reservation.check_out_date
+          ) {
+            const validation = await validateCheckoutExtension({
+              reservationId: reservation.id,
+              wingId: reservation.wing_id,
+              hotelId: reservation.hotel_id,
+              currentCheckInDate: reservation.check_in_date,
+              currentCheckOutDate: reservation.check_out_date,
+              newCheckOutDate: payload.checkOutDate,
+              petCount: reservation.pet_count,
+              tutorId: reservation.tutor_id,
+            });
+
+            if (!validation.valid) {
+              throw new Error(validation.message);
+            }
+          }
+        }
+      }
+
+      // LOOP-04: Process sequentially to prevent partial state on batch errors
+      // If any update fails, we stop and report which succeeded/failed
+      const updates: ReservationRecord[] = [];
+      const errors: { reservationId: string; error: string }[] = [];
+
+      for (const reservation of payload.reservations) {
+        try {
           if (payload.action === "no_show") {
             await updateReservationStatus({
               id: reservation.id,
@@ -270,7 +305,7 @@ export default function ReservationsPage() {
             });
           }
 
-          return updateReservationStay({
+          const updated = await updateReservationStay({
             id: reservation.id,
             stayStatus:
               payload.action === "check_in"
@@ -291,10 +326,30 @@ export default function ReservationsPage() {
                 : undefined,
             finalTotalAmount: payload.action === "check_out" ? payload.finalTotalAmount : undefined,
           });
-        }),
-      );
 
-      return updates.filter((item): item is ReservationRecord => Boolean(item));
+          if (updated) {
+            updates.push(updated);
+          }
+        } catch (err) {
+          errors.push({
+            reservationId: reservation.id,
+            error: err instanceof Error ? err.message : "Erro desconhecido",
+          });
+          // Stop on first error to prevent inconsistent state
+          break;
+        }
+      }
+
+      // If we had errors and some succeeded, provide detailed feedback
+      if (errors.length > 0) {
+        const succeeded = updates.length;
+        const failed = errors.length;
+        throw new Error(
+          `${succeeded} reserva(s) atualizada(s). ${failed} falhou: ${errors[0].error}`
+        );
+      }
+
+      return updates;
     },
     onSuccess: (updatedReservations) => {
       toast({ title: "Estadia atualizada", description: "Check-in/check-out registrado com sucesso." });
@@ -313,10 +368,33 @@ export default function ReservationsPage() {
       });
     },
     onError: (error) => {
+      let title = "Não foi possível atualizar";
+      let description = "Tente novamente em instantes.";
+
+      if (error instanceof Error) {
+        // State machine transition error detection
+        if (error.message.includes("Transição inválida")) {
+          title = "⚠️ Ação não disponível";
+          // Parse the error to provide helpful guidance
+          if (error.message.includes("checked_out") && error.message.includes("not_arrived")) {
+            description = "Este hóspede ainda não fez check-in. Faça o check-in primeiro.";
+          } else if (error.message.includes("no_show") && error.message.includes("checked_in")) {
+            description = "Este hóspede já fez check-in. Use 'check-out' para finalizar a estadia.";
+          } else if (error.message.includes("checked_in") && error.message.includes("checked_out")) {
+            description = "Esta estadia já foi encerrada e não pode ser reaberta.";
+          } else {
+            description = error.message;
+          }
+        } else {
+          description = error.message;
+        }
+      }
+
       toast({
-        title: "Não foi possível atualizar",
-        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
+        title,
+        description,
         variant: "destructive",
+        duration: 6000,
       });
     },
     onSettled: () => {
@@ -331,11 +409,11 @@ export default function ReservationsPage() {
   const handleStayActionSelection = (reservation: ReservationRecord, action: PendingStayAction["action"]) => {
     const groupReservations = action === "check_in" && reservation.allocation_group_id
       ? reservations.filter(
-          (item) =>
-            item.allocation_group_id === reservation.allocation_group_id &&
-            item.status === "confirmed" &&
-            (item.stay_status ?? "not_arrived") === "not_arrived",
-        )
+        (item) =>
+          item.allocation_group_id === reservation.allocation_group_id &&
+          item.status === "confirmed" &&
+          (item.stay_status ?? "not_arrived") === "not_arrived",
+      )
       : [];
     setPendingStayAction({
       reservation,
@@ -413,7 +491,7 @@ export default function ReservationsPage() {
 
       <ReservationKpiSection stats={stats} />
 
-      <ReservationFilterSection 
+      <ReservationFilterSection
         currentFilter={statusFilter}
         onFilterChange={setStatusFilter}
         counts={filterCounts}
@@ -421,7 +499,7 @@ export default function ReservationsPage() {
         onSearchChange={setSearchTerm}
       />
 
-      <ReservationListSection 
+      <ReservationListSection
         items={reservationItems}
         isLoading={isLoading}
         onOpenDetails={handleOpenReservationDetails}

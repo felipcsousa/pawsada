@@ -322,12 +322,24 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
             });
             setIsDialogOpen(false);
           } catch (error) {
-            const description =
-              error instanceof Error ? error.message : "Tente novamente mais tarde.";
+            let title = "Erro ao reservar";
+            let description = "Tente novamente mais tarde.";
+
+            if (error instanceof Error) {
+              // Rate limit detection - matches RateLimitError message pattern
+              if (error.message.includes("Muitas solicitações") || error.message.includes("Aguarde")) {
+                title = "⏳ Muitas tentativas";
+                description = error.message;
+              } else {
+                description = error.message;
+              }
+            }
+
             toast({
-              title: "Erro ao reservar",
+              title,
               description,
               variant: "destructive",
+              duration: 8000, // Longer duration for rate limit errors
             });
           }
         }}

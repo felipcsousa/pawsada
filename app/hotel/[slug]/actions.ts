@@ -1,14 +1,30 @@
 'use server';
 
+import { headers } from "next/headers";
 import { supabaseServer } from "@/integrations/supabase/serverClient";
 import { supabaseServiceRole } from "@/integrations/supabase/serviceRoleClient";
 import type { Tables } from "@/integrations/supabase/types";
 import { publicReservationSchema } from "@/lib/reservations/reservationSchemas";
 import { processReservationCreation } from "@/lib/reservations/createReservationFlow";
+import {
+  checkRateLimit,
+  getClientIp,
+  RateLimitError,
+  RATE_LIMITS,
+} from "@/lib/rateLimit";
 
 type MinimalHotel = Pick<Tables<"hotels">, "id" | "reservation_hold_hours">;
 
 export async function submitReservationRequest(rawInput: unknown) {
+  // SEC-01: Rate limiting to prevent abuse
+  const headersList = await headers();
+  const clientIp = getClientIp(headersList);
+  const rateLimitResult = checkRateLimit(clientIp, RATE_LIMITS.publicReservation);
+
+  if (!rateLimitResult.success) {
+    throw new RateLimitError(rateLimitResult);
+  }
+
   const input = publicReservationSchema.parse(rawInput);
 
   const { data: hotel, error: hotelError } = await supabaseServer
@@ -43,3 +59,4 @@ export async function submitReservationRequest(rawInput: unknown) {
     serverClient: supabaseServer,
   });
 }
+
