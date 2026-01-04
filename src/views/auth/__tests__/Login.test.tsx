@@ -85,7 +85,7 @@ describe("Login Component", () => {
 
     expect(screen.getByRole("heading", { name: /bem-vindo de volta/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/senha/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Senha")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /entrar/i })).toBeInTheDocument();
   });
 
@@ -121,7 +121,7 @@ describe("Login Component", () => {
     const { user } = renderLogin();
 
     await user.type(screen.getByLabelText(/e-mail/i), "test@example.com");
-    await user.type(screen.getByLabelText(/senha/i), "password123");
+    await user.type(screen.getByLabelText("Senha"), "password123");
     await user.click(screen.getByRole("button", { name: /entrar/i }));
 
     await waitFor(() => {
@@ -140,7 +140,7 @@ describe("Login Component", () => {
     const { user } = renderLogin();
 
     await user.type(screen.getByLabelText(/e-mail/i), "wrong@example.com");
-    await user.type(screen.getByLabelText(/senha/i), "wrongpass");
+    await user.type(screen.getByLabelText("Senha"), "wrongpass");
     await user.click(screen.getByRole("button", { name: /entrar/i }));
 
     await waitFor(() => {

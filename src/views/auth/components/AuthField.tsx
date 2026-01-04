@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UseFormRegisterReturn } from "react-hook-form";
@@ -23,21 +25,42 @@ export function AuthField({
     className = "",
     children,
 }: AuthFieldProps) {
+    const [showPassword, setShowPassword] = useState(false);
+    const isPasswordType = type === "password";
+    const inputType = isPasswordType ? (showPassword ? "text" : "password") : type;
+
     return (
         <div className={`space-y-2 ${className}`}>
             <div className="flex items-center justify-between">
                 <Label htmlFor={id}>{label}</Label>
                 {children}
             </div>
-            <Input
-                id={id}
-                type={type}
-                placeholder={placeholder}
-                className={error ? "border-red-500 focus-visible:ring-red-500" : ""}
-                {...register}
-            />
+            <div className="relative">
+                <Input
+                    id={id}
+                    type={inputType}
+                    placeholder={placeholder}
+                    className={`${error ? "border-red-500 focus-visible:ring-red-500" : ""} ${isPasswordType ? "pr-10" : ""}`}
+                    aria-describedby={error ? `${id}-error` : undefined}
+                    {...register}
+                />
+                {isPasswordType && (
+                    <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
+                        aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    >
+                        {showPassword ? (
+                            <EyeOff className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                            <Eye className="h-4 w-4" aria-hidden="true" />
+                        )}
+                    </button>
+                )}
+            </div>
             {error && (
-                <p className="text-sm text-red-500" role="alert">
+                <p id={`${id}-error`} className="text-sm text-red-500" role="alert">
                     {error}
                 </p>
             )}
