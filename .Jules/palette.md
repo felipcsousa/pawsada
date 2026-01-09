@@ -5,3 +5,11 @@
 ## 2024-05-23 - Password Visibility Toggle
 **Learning:** Adding a "Show Password" toggle significantly improves usability by preventing typing errors, but it introduces accessibility challenges (tab order, aria-labels).
 **Action:** When implementing password toggles, ensure the button is `type="button"`, has dynamic `aria-label` ("Show password"/"Hide password"), and the input has `padding-right` to prevent text overlap.
+
+## 2025-05-23 - Toggle Button State
+**Learning:** Buttons that act as toggles (like "Dog/Cat" selection) need explicit state indication for screen readers. Visual cues (color change) are insufficient.
+**Action:** Add `aria-pressed={isSelected}` to toggle buttons to programmatically communicate their state.
+
+## 2025-05-23 - Icon-Only Button Labels
+**Learning:** Icon-only buttons (like "Delete") are invisible to screen readers without text labels.
+**Action:** Always add `aria-label` to icon-only buttons, preferably including context (e.g., "Delete Wing A" instead of just "Delete").
