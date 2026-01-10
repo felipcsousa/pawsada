@@ -1,6 +1,6 @@
 import { addDays, parseISO } from "date-fns";
-import { supabaseServer } from "@/integrations/supabase/serverClient";
-import type { Database, Tables } from "@/integrations/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import type { WingWithRelations } from "@/lib/supabase/wings";
 
 export type ReservationStatus = Database["public"]["Enums"]["reservation_status"];
@@ -15,23 +15,29 @@ export type WingReservationSnapshot = {
     tutor_id: string | null;
 };
 
+/**
+ * Fetches wing reservations for availability checking.
+ * SEC-03: Now requires an explicit client to be passed (DI pattern).
+ */
 export async function fetchWingReservations({
     hotelId,
     wingId,
     cache,
     dateRange,
+    client,
 }: {
     hotelId: string;
     wingId: string;
     cache: Map<string, Array<WingReservationSnapshot>>;
     dateRange?: { start: string; end: string };
+    client: SupabaseClient<Database>;
 }) {
     const cacheKey = dateRange ? `${wingId}:${dateRange.start}:${dateRange.end}` : wingId;
     if (cache.has(cacheKey)) {
         return cache.get(cacheKey)!;
     }
 
-    let query = supabaseServer
+    let query = client
         .from("hotel_reservations")
         .select("id, status, pet_count, check_in_date, check_out_date, hold_expires_at, tutor_id")
         .eq("hotel_id", hotelId)

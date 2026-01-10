@@ -1,4 +1,5 @@
-import { supabaseServer } from "@/integrations/supabase/serverClient";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { assertWingAvailability, fetchWingReservations } from "@/lib/reservations/reservationValidation";
 import type { WingWithRelations } from "@/lib/supabase/wings";
 
@@ -7,6 +8,8 @@ import type { WingWithRelations } from "@/lib/supabase/wings";
  *
  * This function should be called before updating a reservation's checkout date
  * to ensure the wing has availability for the extended nights.
+ * 
+ * SEC-03: Now requires an explicit client to be passed (DI pattern).
  */
 export async function validateCheckoutExtension({
     reservationId,
@@ -17,6 +20,7 @@ export async function validateCheckoutExtension({
     newCheckOutDate,
     petCount,
     tutorId,
+    client,
 }: {
     reservationId: string;
     wingId: string;
@@ -26,6 +30,7 @@ export async function validateCheckoutExtension({
     newCheckOutDate: string;
     petCount: number;
     tutorId: string | null;
+    client: SupabaseClient<Database>;
 }): Promise<{ valid: true } | { valid: false; message: string }> {
     // No extension, skip validation
     if (newCheckOutDate <= currentCheckOutDate) {
@@ -33,7 +38,7 @@ export async function validateCheckoutExtension({
     }
 
     // Fetch wing data
-    const { data: wing, error: wingError } = await supabaseServer
+    const { data: wing, error: wingError } = await client
         .from("hotel_wings")
         .select(
             "*, special_rates:hotel_wing_special_rates(*), pricing_tiers:hotel_wing_pricing_tiers(*), blocked_periods:hotel_wing_blocked_periods(*)"
@@ -60,6 +65,7 @@ export async function validateCheckoutExtension({
             start: currentCheckOutDate, // Start from original checkout
             end: newCheckOutDate, // To new checkout
         },
+        client,
     });
 
     // Filter out the current reservation from the list

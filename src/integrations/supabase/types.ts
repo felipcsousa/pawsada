@@ -7,581 +7,782 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "13.0.5"
   }
   public: {
     Tables: {
-      hotels: {
-        Row: {
-          id: string
-          owner_id: string
-          name: string
-          slug: string
-          original_slug: string
-          description: string
-          requires_vaccination: boolean
-          show_whatsapp_public: boolean
-          show_email_public: boolean
-          show_hours_public: boolean
-          show_description_public: boolean
-          whatsapp: string
-          email: string | null
-          check_in_time: string
-          check_out_time: string
-          accepts_dogs: boolean
-          dog_sizes: string[]
-          accepts_cats: boolean
-          notes: string | null
-          address: Json
-          cover_image_url: string | null
-          accent_color: string | null
-          is_published: boolean
-          created_at: string
-          updated_at: string
-          capacity_alert_threshold: number
-          reservation_hold_hours: number
-        }
-        Insert: {
-          id?: string
-          owner_id: string
-          name: string
-          slug: string
-          original_slug: string
-          description?: string
-          requires_vaccination?: boolean
-          show_whatsapp_public?: boolean
-          show_email_public?: boolean
-          show_hours_public?: boolean
-          show_description_public?: boolean
-          whatsapp: string
-          email?: string | null
-          check_in_time: string
-          check_out_time: string
-          accepts_dogs?: boolean
-          dog_sizes?: string[]
-          accepts_cats?: boolean
-          notes?: string | null
-          address: Json
-          cover_image_url?: string | null
-          accent_color?: string | null
-          is_published?: boolean
-          created_at?: string
-          updated_at?: string
-          capacity_alert_threshold?: number
-          reservation_hold_hours?: number
-        }
-        Update: {
-          id?: string
-          owner_id?: string
-          name?: string
-          slug?: string
-          original_slug?: string
-          description?: string
-          requires_vaccination?: boolean
-          show_whatsapp_public?: boolean
-          show_email_public?: boolean
-          show_hours_public?: boolean
-          show_description_public?: boolean
-          whatsapp?: string
-          email?: string | null
-          check_in_time?: string
-          check_out_time?: string
-          accepts_dogs?: boolean
-          dog_sizes?: string[]
-          accepts_cats?: boolean
-          notes?: string | null
-          address?: Json
-          cover_image_url?: string | null
-          accent_color?: string | null
-          is_published?: boolean
-          created_at?: string
-          updated_at?: string
-          capacity_alert_threshold?: number
-          reservation_hold_hours?: number
-        }
-      }
-      hotel_wings: {
-        Row: {
-          id: string
-          hotel_id: string
-          name: string
-          description: string | null
-          allowed_species: Database["public"]["Enums"]["pet_species"][]
-          max_pets: number
-          sharing_policy: Database["public"]["Enums"]["wing_sharing_policy"]
-          pricing_strategy: Database["public"]["Enums"]["wing_pricing_strategy"]
-          base_daily_rate: number
-          price_per_pet: number
-          additional_pet_rate: number | null
-          max_pets_per_reservation: number | null
-          allow_mixed_tutors: boolean
-          notes: string | null
-          is_active: boolean
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          hotel_id: string
-          name: string
-          description?: string | null
-          allowed_species?: Database["public"]["Enums"]["pet_species"][]
-          max_pets: number
-          sharing_policy?: Database["public"]["Enums"]["wing_sharing_policy"]
-          pricing_strategy?: Database["public"]["Enums"]["wing_pricing_strategy"]
-          base_daily_rate?: number
-          price_per_pet?: number
-          additional_pet_rate?: number | null
-          max_pets_per_reservation?: number | null
-          allow_mixed_tutors?: boolean
-          notes?: string | null
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          hotel_id?: string
-          name?: string
-          description?: string | null
-          allowed_species?: Database["public"]["Enums"]["pet_species"][]
-          max_pets?: number
-          sharing_policy?: Database["public"]["Enums"]["wing_sharing_policy"]
-          pricing_strategy?: Database["public"]["Enums"]["wing_pricing_strategy"]
-          base_daily_rate?: number
-          price_per_pet?: number
-          additional_pet_rate?: number | null
-          max_pets_per_reservation?: number | null
-          allow_mixed_tutors?: boolean
-          notes?: string | null
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-        }
-      }
-      hotel_wing_pricing_tiers: {
-        Row: {
-          id: string
-          wing_id: string
-          min_pets: number
-          max_pets: number
-          price_per_pet: number | null
-          total_price: number | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          wing_id: string
-          min_pets?: number
-          max_pets: number
-          price_per_pet?: number | null
-          total_price?: number | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          wing_id?: string
-          min_pets?: number
-          max_pets?: number
-          price_per_pet?: number | null
-          total_price?: number | null
-          created_at?: string
-          updated_at?: string
-        }
-      }
-      hotel_wing_special_rates: {
-        Row: {
-          id: string
-          wing_id: string
-          start_date: string
-          end_date: string
-          pricing_strategy: Database["public"]["Enums"]["wing_pricing_strategy"] | null
-          base_daily_rate: number | null
-          price_per_pet: number | null
-          additional_pet_rate: number | null
-          label: string | null
-          created_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          wing_id: string
-          start_date: string
-          end_date: string
-          pricing_strategy?: Database["public"]["Enums"]["wing_pricing_strategy"] | null
-          base_daily_rate?: number | null
-          price_per_pet?: number | null
-          additional_pet_rate?: number | null
-          label?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          wing_id?: string
-          start_date?: string
-          end_date?: string
-          pricing_strategy?: Database["public"]["Enums"]["wing_pricing_strategy"] | null
-          base_daily_rate?: number | null
-          price_per_pet?: number | null
-          additional_pet_rate?: number | null
-          label?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-      }
-      hotel_wing_blocked_periods: {
-        Row: {
-          id: string
-          wing_id: string
-          start_date: string
-          end_date: string
-          reason: string | null
-          created_at: string
-          created_by: string | null
-        }
-        Insert: {
-          id?: string
-          wing_id: string
-          start_date: string
-          end_date: string
-          reason?: string | null
-          created_at?: string
-          created_by?: string | null
-        }
-        Update: {
-          id?: string
-          wing_id?: string
-          start_date?: string
-          end_date?: string
-          reason?: string | null
-          created_at?: string
-          created_by?: string | null
-        }
-      }
-      hotel_reservations: {
-        Row: {
-          id: string
-          hotel_id: string
-          wing_id: string | null
-          allocation_group_id: string | null
-          status: Database["public"]["Enums"]["reservation_status"]
-          source: Database["public"]["Enums"]["reservation_source"]
-          stay_status: Database["public"]["Enums"]["reservation_stay_status"]
-          check_in_date: string
-          check_out_date: string
-          check_in_window_start: string | null
-          check_in_window_end: string | null
-          check_out_window_start: string | null
-          check_out_window_end: string | null
-          actual_check_in_at: string | null
-          actual_check_out_at: string | null
-          checked_in_by: string | null
-          checked_out_by: string | null
-          pet_count: number
-          pet_details: Json
-          nightly_rate: number | null
-          total_amount: number | null
-          final_total_amount: number | null
-          currency: string
-          tutor_name: string
-          tutor_whatsapp: string
-          tutor_email: string | null
-          notes: string | null
-          check_in_note: string | null
-          check_out_note: string | null
-          no_show_note: string | null
-          hold_expires_at: string | null
-          alert_triggered: boolean
-          created_at: string
-          updated_at: string
-          last_status_note: string | null
-          last_status_actor: string | null
-          last_status_changed_at: string | null
-          tutor_id: string | null
-        }
-        Insert: {
-          id?: string
-          hotel_id: string
-          wing_id?: string | null
-          allocation_group_id?: string | null
-          status?: Database["public"]["Enums"]["reservation_status"]
-          source?: Database["public"]["Enums"]["reservation_source"]
-          stay_status?: Database["public"]["Enums"]["reservation_stay_status"]
-          check_in_date: string
-          check_out_date: string
-          check_in_window_start?: string | null
-          check_in_window_end?: string | null
-          check_out_window_start?: string | null
-          check_out_window_end?: string | null
-          actual_check_in_at?: string | null
-          actual_check_out_at?: string | null
-          checked_in_by?: string | null
-          checked_out_by?: string | null
-          pet_count: number
-          pet_details?: Json
-          nightly_rate?: number | null
-          total_amount?: number | null
-          final_total_amount?: number | null
-          currency?: string
-          tutor_name: string
-          tutor_whatsapp: string
-          tutor_email?: string | null
-          notes?: string | null
-          check_in_note?: string | null
-          check_out_note?: string | null
-          no_show_note?: string | null
-          hold_expires_at?: string | null
-          alert_triggered?: boolean
-          created_at?: string
-          updated_at?: string
-          last_status_note?: string | null
-          last_status_actor?: string | null
-          last_status_changed_at?: string | null
-          tutor_id?: string | null
-        }
-        Update: {
-          id?: string
-          hotel_id?: string
-          wing_id?: string | null
-          allocation_group_id?: string | null
-          status?: Database["public"]["Enums"]["reservation_status"]
-          source?: Database["public"]["Enums"]["reservation_source"]
-          stay_status?: Database["public"]["Enums"]["reservation_stay_status"]
-          check_in_date?: string
-          check_out_date?: string
-          check_in_window_start?: string | null
-          check_in_window_end?: string | null
-          check_out_window_start?: string | null
-          check_out_window_end?: string | null
-          actual_check_in_at?: string | null
-          actual_check_out_at?: string | null
-          checked_in_by?: string | null
-          checked_out_by?: string | null
-          pet_count?: number
-          pet_details?: Json
-          nightly_rate?: number | null
-          total_amount?: number | null
-          final_total_amount?: number | null
-          currency?: string
-          tutor_name?: string
-          tutor_whatsapp?: string
-          tutor_email?: string | null
-          notes?: string | null
-          check_in_note?: string | null
-          check_out_note?: string | null
-          no_show_note?: string | null
-          hold_expires_at?: string | null
-          alert_triggered?: boolean
-          last_status_note?: string | null
-          last_status_actor?: string | null
-          last_status_changed_at?: string | null
-          created_at?: string
-          updated_at?: string
-          tutor_id?: string | null
-        }
-      }
       hotel_pet_tutors: {
         Row: {
-          id: string
-          hotel_id: string
-          pet_id: string
-          tutor_id: string
-          relationship: string | null
           created_at: string
+          hotel_id: string
+          id: string
+          pet_id: string
+          relationship: string | null
+          tutor_id: string
         }
         Insert: {
-          id?: string
-          hotel_id: string
-          pet_id: string
-          tutor_id: string
-          relationship?: string | null
           created_at?: string
+          hotel_id: string
+          id?: string
+          pet_id: string
+          relationship?: string | null
+          tutor_id: string
         }
         Update: {
-          id?: string
-          hotel_id?: string
-          pet_id?: string
-          tutor_id?: string
-          relationship?: string | null
           created_at?: string
+          hotel_id?: string
+          id?: string
+          pet_id?: string
+          relationship?: string | null
+          tutor_id?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_pet_tutors_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_pet_tutors_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_pet_tutors_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_tutors"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hotel_pets: {
         Row: {
-          id: string
-          hotel_id: string
-          name: string
-          normalized_name: string
-          species: Database["public"]["Enums"]["pet_species"]
           breed: string | null
           color: string | null
-          notes: string | null
           created_at: string
+          hotel_id: string
+          id: string
+          name: string
+          normalized_name: string
+          notes: string | null
+          species: Database["public"]["Enums"]["pet_species"]
           updated_at: string
         }
         Insert: {
-          id?: string
+          breed?: string | null
+          color?: string | null
+          created_at?: string
           hotel_id: string
+          id?: string
           name: string
           normalized_name: string
-          species: Database["public"]["Enums"]["pet_species"]
-          breed?: string | null
-          color?: string | null
           notes?: string | null
-          created_at?: string
+          species: Database["public"]["Enums"]["pet_species"]
           updated_at?: string
         }
         Update: {
-          id?: string
+          breed?: string | null
+          color?: string | null
+          created_at?: string
           hotel_id?: string
+          id?: string
           name?: string
           normalized_name?: string
-          species?: Database["public"]["Enums"]["pet_species"]
-          breed?: string | null
-          color?: string | null
           notes?: string | null
-          created_at?: string
+          species?: Database["public"]["Enums"]["pet_species"]
           updated_at?: string
         }
-      }
-      hotel_reservation_pets: {
-        Row: {
-          id: string
-          hotel_id: string
-          reservation_id: string
-          pet_id: string | null
-          pet_name_snapshot: string
-          pet_species_snapshot: Database["public"]["Enums"]["pet_species"]
-          notes: string | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          hotel_id: string
-          reservation_id: string
-          pet_id?: string | null
-          pet_name_snapshot: string
-          pet_species_snapshot: Database["public"]["Enums"]["pet_species"]
-          notes?: string | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          hotel_id?: string
-          reservation_id?: string
-          pet_id?: string | null
-          pet_name_snapshot?: string
-          pet_species_snapshot?: Database["public"]["Enums"]["pet_species"]
-          notes?: string | null
-          created_at?: string
-        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_pets_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hotel_reservation_events: {
         Row: {
-          id: string
-          reservation_id: string
-          hotel_id: string
-          status: Database["public"]["Enums"]["reservation_status"]
-          note: string | null
+          actor_email: string | null
           actor_id: string | null
           actor_name: string | null
-          actor_email: string | null
+          changes_json: Json | null
           created_at: string
+          event_type: string
+          hotel_id: string
+          id: string
+          note: string | null
+          reservation_id: string
+          status: Database["public"]["Enums"]["reservation_status"]
         }
         Insert: {
-          id?: string
-          reservation_id: string
-          hotel_id: string
-          status: Database["public"]["Enums"]["reservation_status"]
-          note?: string | null
+          actor_email?: string | null
           actor_id?: string | null
           actor_name?: string | null
-          actor_email?: string | null
+          changes_json?: Json | null
           created_at?: string
+          event_type?: string
+          hotel_id: string
+          id?: string
+          note?: string | null
+          reservation_id: string
+          status: Database["public"]["Enums"]["reservation_status"]
         }
         Update: {
-          id?: string
-          reservation_id?: string
-          hotel_id?: string
-          status?: Database["public"]["Enums"]["reservation_status"]
-          note?: string | null
+          actor_email?: string | null
           actor_id?: string | null
           actor_name?: string | null
-          actor_email?: string | null
+          changes_json?: Json | null
           created_at?: string
+          event_type?: string
+          hotel_id?: string
+          id?: string
+          note?: string | null
+          reservation_id?: string
+          status?: Database["public"]["Enums"]["reservation_status"]
         }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_reservation_events_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_reservation_events_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_reservation_pets: {
+        Row: {
+          created_at: string
+          hotel_id: string
+          id: string
+          notes: string | null
+          pet_id: string | null
+          pet_name_snapshot: string
+          pet_species_snapshot: Database["public"]["Enums"]["pet_species"]
+          reservation_id: string
+        }
+        Insert: {
+          created_at?: string
+          hotel_id: string
+          id?: string
+          notes?: string | null
+          pet_id?: string | null
+          pet_name_snapshot: string
+          pet_species_snapshot: Database["public"]["Enums"]["pet_species"]
+          reservation_id: string
+        }
+        Update: {
+          created_at?: string
+          hotel_id?: string
+          id?: string
+          notes?: string | null
+          pet_id?: string | null
+          pet_name_snapshot?: string
+          pet_species_snapshot?: Database["public"]["Enums"]["pet_species"]
+          reservation_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_reservation_pets_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_reservation_pets_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_reservation_pets_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_reservations: {
+        Row: {
+          absent_pet_count: number
+          actual_check_in_at: string | null
+          actual_check_out_at: string | null
+          alert_triggered: boolean
+          allocation_group_id: string | null
+          check_in_date: string
+          check_in_note: string | null
+          check_in_window_end: string | null
+          check_in_window_start: string | null
+          check_out_date: string
+          check_out_note: string | null
+          check_out_window_end: string | null
+          check_out_window_start: string | null
+          checked_in_by: string | null
+          checked_out_by: string | null
+          created_at: string
+          currency: string
+          final_total_amount: number | null
+          hold_expires_at: string | null
+          hotel_id: string
+          id: string
+          last_status_actor: string | null
+          last_status_changed_at: string | null
+          last_status_note: string | null
+          nightly_rate: number | null
+          no_show_note: string | null
+          notes: string | null
+          pet_count: number
+          pet_details: Json
+          price_adjustment_reason: string | null
+          source: Database["public"]["Enums"]["reservation_source"]
+          status: Database["public"]["Enums"]["reservation_status"]
+          stay_status: Database["public"]["Enums"]["reservation_stay_status"]
+          total_amount: number | null
+          tutor_email: string | null
+          tutor_id: string | null
+          tutor_name: string
+          tutor_whatsapp: string
+          updated_at: string
+          wing_id: string | null
+        }
+        Insert: {
+          absent_pet_count?: number
+          actual_check_in_at?: string | null
+          actual_check_out_at?: string | null
+          alert_triggered?: boolean
+          allocation_group_id?: string | null
+          check_in_date: string
+          check_in_note?: string | null
+          check_in_window_end?: string | null
+          check_in_window_start?: string | null
+          check_out_date: string
+          check_out_note?: string | null
+          check_out_window_end?: string | null
+          check_out_window_start?: string | null
+          checked_in_by?: string | null
+          checked_out_by?: string | null
+          created_at?: string
+          currency?: string
+          final_total_amount?: number | null
+          hold_expires_at?: string | null
+          hotel_id: string
+          id?: string
+          last_status_actor?: string | null
+          last_status_changed_at?: string | null
+          last_status_note?: string | null
+          nightly_rate?: number | null
+          no_show_note?: string | null
+          notes?: string | null
+          pet_count: number
+          pet_details?: Json
+          price_adjustment_reason?: string | null
+          source?: Database["public"]["Enums"]["reservation_source"]
+          status?: Database["public"]["Enums"]["reservation_status"]
+          stay_status?: Database["public"]["Enums"]["reservation_stay_status"]
+          total_amount?: number | null
+          tutor_email?: string | null
+          tutor_id?: string | null
+          tutor_name: string
+          tutor_whatsapp: string
+          updated_at?: string
+          wing_id?: string | null
+        }
+        Update: {
+          absent_pet_count?: number
+          actual_check_in_at?: string | null
+          actual_check_out_at?: string | null
+          alert_triggered?: boolean
+          allocation_group_id?: string | null
+          check_in_date?: string
+          check_in_note?: string | null
+          check_in_window_end?: string | null
+          check_in_window_start?: string | null
+          check_out_date?: string
+          check_out_note?: string | null
+          check_out_window_end?: string | null
+          check_out_window_start?: string | null
+          checked_in_by?: string | null
+          checked_out_by?: string | null
+          created_at?: string
+          currency?: string
+          final_total_amount?: number | null
+          hold_expires_at?: string | null
+          hotel_id?: string
+          id?: string
+          last_status_actor?: string | null
+          last_status_changed_at?: string | null
+          last_status_note?: string | null
+          nightly_rate?: number | null
+          no_show_note?: string | null
+          notes?: string | null
+          pet_count?: number
+          pet_details?: Json
+          price_adjustment_reason?: string | null
+          source?: Database["public"]["Enums"]["reservation_source"]
+          status?: Database["public"]["Enums"]["reservation_status"]
+          stay_status?: Database["public"]["Enums"]["reservation_stay_status"]
+          total_amount?: number | null
+          tutor_email?: string | null
+          tutor_id?: string | null
+          tutor_name?: string
+          tutor_whatsapp?: string
+          updated_at?: string
+          wing_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_reservations_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_reservations_tutor_id_fkey"
+            columns: ["tutor_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_tutors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hotel_reservations_wing_id_fkey"
+            columns: ["wing_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_wing_availability"
+            referencedColumns: ["wing_id"]
+          },
+          {
+            foreignKeyName: "hotel_reservations_wing_id_fkey"
+            columns: ["wing_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_wings"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       hotel_tutors: {
         Row: {
-          id: string
-          hotel_id: string
-          full_name: string
-          normalized_name: string
-          whatsapp: string
-          normalized_whatsapp: string
-          email: string | null
-          notes: string | null
-          last_seen_at: string | null
           created_at: string
+          email: string | null
+          full_name: string
+          hotel_id: string
+          id: string
+          last_seen_at: string | null
+          normalized_name: string
+          normalized_whatsapp: string
+          notes: string | null
+          updated_at: string
+          whatsapp: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name: string
+          hotel_id: string
+          id?: string
+          last_seen_at?: string | null
+          normalized_name: string
+          normalized_whatsapp: string
+          notes?: string | null
+          updated_at?: string
+          whatsapp: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          hotel_id?: string
+          id?: string
+          last_seen_at?: string | null
+          normalized_name?: string
+          normalized_whatsapp?: string
+          notes?: string | null
+          updated_at?: string
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_tutors_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_wing_blocked_periods: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          end_date: string
+          id: string
+          reason: string | null
+          start_date: string
+          wing_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          end_date: string
+          id?: string
+          reason?: string | null
+          start_date: string
+          wing_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          end_date?: string
+          id?: string
+          reason?: string | null
+          start_date?: string
+          wing_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_wing_blocked_periods_wing_id_fkey"
+            columns: ["wing_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_wing_availability"
+            referencedColumns: ["wing_id"]
+          },
+          {
+            foreignKeyName: "hotel_wing_blocked_periods_wing_id_fkey"
+            columns: ["wing_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_wings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_wing_pricing_tiers: {
+        Row: {
+          created_at: string
+          id: string
+          max_pets: number
+          min_pets: number
+          price_per_pet: number | null
+          total_price: number | null
+          updated_at: string
+          wing_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          max_pets: number
+          min_pets?: number
+          price_per_pet?: number | null
+          total_price?: number | null
+          updated_at?: string
+          wing_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          max_pets?: number
+          min_pets?: number
+          price_per_pet?: number | null
+          total_price?: number | null
+          updated_at?: string
+          wing_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_wing_pricing_tiers_wing_id_fkey"
+            columns: ["wing_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_wing_availability"
+            referencedColumns: ["wing_id"]
+          },
+          {
+            foreignKeyName: "hotel_wing_pricing_tiers_wing_id_fkey"
+            columns: ["wing_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_wings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_wing_special_rates: {
+        Row: {
+          additional_pet_rate: number | null
+          base_daily_rate: number | null
+          created_at: string
+          end_date: string
+          id: string
+          label: string | null
+          price_per_pet: number | null
+          pricing_strategy:
+          | Database["public"]["Enums"]["wing_pricing_strategy"]
+          | null
+          start_date: string
+          updated_at: string
+          wing_id: string
+        }
+        Insert: {
+          additional_pet_rate?: number | null
+          base_daily_rate?: number | null
+          created_at?: string
+          end_date: string
+          id?: string
+          label?: string | null
+          price_per_pet?: number | null
+          pricing_strategy?:
+          | Database["public"]["Enums"]["wing_pricing_strategy"]
+          | null
+          start_date: string
+          updated_at?: string
+          wing_id: string
+        }
+        Update: {
+          additional_pet_rate?: number | null
+          base_daily_rate?: number | null
+          created_at?: string
+          end_date?: string
+          id?: string
+          label?: string | null
+          price_per_pet?: number | null
+          pricing_strategy?:
+          | Database["public"]["Enums"]["wing_pricing_strategy"]
+          | null
+          start_date?: string
+          updated_at?: string
+          wing_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_wing_special_rates_wing_id_fkey"
+            columns: ["wing_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_wing_availability"
+            referencedColumns: ["wing_id"]
+          },
+          {
+            foreignKeyName: "hotel_wing_special_rates_wing_id_fkey"
+            columns: ["wing_id"]
+            isOneToOne: false
+            referencedRelation: "hotel_wings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotel_wings: {
+        Row: {
+          additional_pet_rate: number | null
+          allow_mixed_tutors: boolean
+          allowed_species: Database["public"]["Enums"]["pet_species"][]
+          base_daily_rate: number
+          created_at: string
+          description: string | null
+          hotel_id: string
+          id: string
+          is_active: boolean
+          max_pets: number
+          max_pets_per_reservation: number | null
+          name: string
+          notes: string | null
+          price_per_pet: number
+          pricing_strategy: Database["public"]["Enums"]["wing_pricing_strategy"]
+          sharing_policy: Database["public"]["Enums"]["wing_sharing_policy"]
           updated_at: string
         }
         Insert: {
-          id?: string
-          hotel_id: string
-          full_name: string
-          normalized_name: string
-          whatsapp: string
-          normalized_whatsapp: string
-          email?: string | null
-          notes?: string | null
-          last_seen_at?: string | null
+          additional_pet_rate?: number | null
+          allow_mixed_tutors?: boolean
+          allowed_species?: Database["public"]["Enums"]["pet_species"][]
+          base_daily_rate?: number
           created_at?: string
+          description?: string | null
+          hotel_id: string
+          id?: string
+          is_active?: boolean
+          max_pets: number
+          max_pets_per_reservation?: number | null
+          name: string
+          notes?: string | null
+          price_per_pet?: number
+          pricing_strategy?: Database["public"]["Enums"]["wing_pricing_strategy"]
+          sharing_policy?: Database["public"]["Enums"]["wing_sharing_policy"]
           updated_at?: string
         }
         Update: {
-          id?: string
-          hotel_id?: string
-          full_name?: string
-          normalized_name?: string
-          whatsapp?: string
-          normalized_whatsapp?: string
-          email?: string | null
-          notes?: string | null
-          last_seen_at?: string | null
+          additional_pet_rate?: number | null
+          allow_mixed_tutors?: boolean
+          allowed_species?: Database["public"]["Enums"]["pet_species"][]
+          base_daily_rate?: number
           created_at?: string
+          description?: string | null
+          hotel_id?: string
+          id?: string
+          is_active?: boolean
+          max_pets?: number
+          max_pets_per_reservation?: number | null
+          name?: string
+          notes?: string | null
+          price_per_pet?: number
+          pricing_strategy?: Database["public"]["Enums"]["wing_pricing_strategy"]
+          sharing_policy?: Database["public"]["Enums"]["wing_sharing_policy"]
           updated_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: "hotel_wings_hotel_id_fkey"
+            columns: ["hotel_id"]
+            isOneToOne: false
+            referencedRelation: "hotels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hotels: {
+        Row: {
+          accent_color: string | null
+          accepts_cats: boolean
+          accepts_dogs: boolean
+          address: Json
+          capacity_alert_threshold: number
+          check_in_time: string
+          check_out_time: string
+          cover_image_url: string | null
+          created_at: string
+          description: string
+          dog_sizes: Database["public"]["Enums"]["dog_size"][]
+          email: string | null
+          id: string
+          is_published: boolean
+          name: string
+          notes: string | null
+          original_slug: string
+          owner_id: string
+          requires_vaccination: boolean
+          reservation_hold_hours: number
+          show_description_public: boolean
+          show_email_public: boolean
+          show_hours_public: boolean
+          show_whatsapp_public: boolean
+          slug: string
+          updated_at: string
+          whatsapp: string
+        }
+        Insert: {
+          accent_color?: string | null
+          accepts_cats?: boolean
+          accepts_dogs?: boolean
+          address: Json
+          capacity_alert_threshold?: number
+          check_in_time: string
+          check_out_time: string
+          cover_image_url?: string | null
+          created_at?: string
+          description: string
+          dog_sizes?: Database["public"]["Enums"]["dog_size"][]
+          email?: string | null
+          id?: string
+          is_published?: boolean
+          name: string
+          notes?: string | null
+          original_slug: string
+          owner_id: string
+          requires_vaccination?: boolean
+          reservation_hold_hours?: number
+          show_description_public?: boolean
+          show_email_public?: boolean
+          show_hours_public?: boolean
+          show_whatsapp_public?: boolean
+          slug: string
+          updated_at?: string
+          whatsapp: string
+        }
+        Update: {
+          accent_color?: string | null
+          accepts_cats?: boolean
+          accepts_dogs?: boolean
+          address?: Json
+          capacity_alert_threshold?: number
+          check_in_time?: string
+          check_out_time?: string
+          cover_image_url?: string | null
+          created_at?: string
+          description?: string
+          dog_sizes?: Database["public"]["Enums"]["dog_size"][]
+          email?: string | null
+          id?: string
+          is_published?: boolean
+          name?: string
+          notes?: string | null
+          original_slug?: string
+          owner_id?: string
+          requires_vaccination?: boolean
+          reservation_hold_hours?: number
+          show_description_public?: boolean
+          show_email_public?: boolean
+          show_hours_public?: boolean
+          show_whatsapp_public?: boolean
+          slug?: string
+          updated_at?: string
+          whatsapp?: string
+        }
+        Relationships: []
       }
     }
     Views: {
       hotel_wing_availability: {
         Row: {
-          wing_id: string
-          day: string
-          max_pets: number
-          reserved_pets: number
+          day: string | null
+          max_pets: number | null
+          reserved_pets: number | null
+          wing_id: string | null
         }
+        Relationships: []
       }
     }
     Functions: {
-      is_hotel_owner: {
-        Args: {
-          hotel_id: string
-        }
-        Returns: boolean
+      cancel_expired_holds: {
+        Args: never
+        Returns: {
+          cancelled_count: number
+          cancelled_ids: string[]
+        }[]
       }
+      is_hotel_owner: { Args: { hotel_id: string }; Returns: boolean }
     }
     Enums: {
+      dog_size: "small" | "medium" | "large"
       pet_species: "dog" | "cat"
-      wing_sharing_policy: "exclusive" | "same_owner" | "mixed"
-      wing_pricing_strategy: "per_pet" | "base_plus_pet" | "tiered"
-      reservation_status: "pending_owner_confirmation" | "owner_contacted" | "confirmed" | "declined" | "cancelled"
       reservation_source: "public_form" | "internal" | "imported"
-      reservation_stay_status: "not_arrived" | "checked_in" | "checked_out" | "no_show"
+      reservation_status:
+      | "pending_owner_confirmation"
+      | "owner_contacted"
+      | "confirmed"
+      | "declined"
+      | "cancelled"
+      reservation_stay_status:
+      | "not_arrived"
+      | "checked_in"
+      | "checked_out"
+      | "no_show"
+      wing_pricing_strategy: "per_pet" | "base_plus_pet" | "tiered"
+      wing_sharing_policy: "exclusive" | "same_owner" | "mixed"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -708,6 +909,25 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      dog_size: ["small", "medium", "large"],
+      pet_species: ["dog", "cat"],
+      reservation_source: ["public_form", "internal", "imported"],
+      reservation_status: [
+        "pending_owner_confirmation",
+        "owner_contacted",
+        "confirmed",
+        "declined",
+        "cancelled",
+      ],
+      reservation_stay_status: [
+        "not_arrived",
+        "checked_in",
+        "checked_out",
+        "no_show",
+      ],
+      wing_pricing_strategy: ["per_pet", "base_plus_pet", "tiered"],
+      wing_sharing_policy: ["exclusive", "same_owner", "mixed"],
+    },
   },
 } as const

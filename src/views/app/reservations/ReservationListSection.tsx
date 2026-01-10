@@ -32,11 +32,11 @@ export function ReservationListSection({
             <div className="flex flex-col items-center justify-center space-y-3 py-16 text-center text-sm text-ink-500">
                 <ClipboardList className="h-12 w-12 text-brand-400" aria-hidden="true" />
                 <p>
-                    Nenhum pedido em&nbsp;
+                    Nenhuma reserva em&nbsp;
                     <span className="font-semibold text-ink-700">{filterLabel.toLowerCase()}</span> para o período
                     selecionado.
                 </p>
-                <p className="text-xs text-ink-400">Pedidos anteriores continuam disponíveis em relatórios futuros.</p>
+                <p className="text-xs text-ink-400">Reservas anteriores continuam disponíveis em relatórios futuros.</p>
             </div>
         );
     }

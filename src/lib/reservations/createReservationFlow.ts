@@ -134,6 +134,7 @@ export async function processReservationCreation({
   const allocationGroupId =
     payload.assignments.length > 1 ? payload.allocationGroupId ?? randomUUID() : payload.allocationGroupId ?? null;
   const holdDuration = payload.hotel.reservation_hold_hours ?? 24;
+  const isInternal = payload.source === "internal";
   const wingReservationCache = new Map<string, Awaited<ReturnType<typeof fetchWingReservations>>>();
 
   const tutor = await deps.findOrCreateTutor(
@@ -211,7 +212,7 @@ export async function processReservationCreation({
         throw new Error(`A ala ${wing.name} está bloqueada para este período.`);
       }
 
-      const holdExpiration = addHours(new Date(), holdDuration).toISOString();
+      const holdExpiration = isInternal ? null : addHours(new Date(), holdDuration).toISOString();
       const cacheKey = `${wing.id}:${payload.checkInDate}:${payload.checkOutDate}`;
       const existingReservations =
         wingReservationCache.get(cacheKey) ??
@@ -223,6 +224,7 @@ export async function processReservationCreation({
             start: payload.checkInDate,
             end: payload.checkOutDate,
           },
+          client: serverClient,
         }));
 
       wingReservationCache.set(cacheKey, existingReservations);
@@ -266,9 +268,10 @@ export async function processReservationCreation({
           notes: combinedNotes,
           totalAmount: quote.totalAmount,
           nightlyRate: quote.nightlyAverage,
-          holdExpiresAt: holdExpiration,
+          holdExpiresAt: isInternal ? null : holdExpiration,
           tutorId: tutor.id,
           source: payload.source,
+          status: isInternal ? "confirmed" : undefined,
         },
         serviceClient,
       );

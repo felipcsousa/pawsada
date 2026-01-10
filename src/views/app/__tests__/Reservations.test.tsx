@@ -3,6 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // Mocks MUST be before component imports
 jest.mock("@/hooks/useAuth");
+jest.mock("@/hooks/useReservationWindow", () => ({
+    useReservationWindow: () => ({
+        startIso: "2024-01-01",
+        endIso: "2024-03-01",
+        setWindow: jest.fn(),
+    }),
+}));
 jest.mock("@/hooks/use-toast", () => ({
     useToast: () => ({ toast: jest.fn() }),
 }));
@@ -35,11 +42,23 @@ jest.mock("../reservations/ReservationListSection", () => ({
 jest.mock("../reservations/ReservationDetailsDrawer", () => ({
     ReservationDetailsDrawer: () => <div data-testid="details-drawer" />,
 }));
+jest.mock("../reservations/ReservationWindowSelector", () => ({
+    ReservationWindowSelector: () => <div data-testid="window-selector" />,
+}));
 jest.mock("../reservations/StatusChangeDialog", () => ({
     StatusChangeDialog: () => <div data-testid="status-dialog" />,
 }));
 jest.mock("../reservations/StayActionDialog", () => ({
     StayActionDialog: () => <div data-testid="stay-dialog" />,
+}));
+jest.mock("../reservations/ReservationWingDialog", () => ({
+    ReservationWingDialog: () => <div data-testid="wing-dialog" />,
+}));
+jest.mock("../reservations/ReservationDatesDialog", () => ({
+    ReservationDatesDialog: () => <div data-testid="dates-dialog" />,
+}));
+jest.mock("../reservations/ReservationPetsDialog", () => ({
+    ReservationPetsDialog: () => <div data-testid="pets-dialog" />,
 }));
 
 // Mock Lucide icons for any other components that might use them

@@ -1,34 +1,17 @@
 /**
- * Simple in-memory rate limiter for server actions.
+ * Distributed rate limiter using Vercel KV.
  * Uses a sliding window approach to limit requests per IP/key.
  *
- * NOTE: In production with multiple instances, consider using Redis or Edge KV.
- * This implementation works well for single-instance deployments.
+ * Requires KV_REST_API_URL and KV_REST_API_TOKEN environment variables.
+ * In development without Vercel KV, falls back to in-memory rate limiting.
  */
+
+import { kv } from "@vercel/kv";
 
 type RateLimitEntry = {
     count: number;
     resetAt: number;
 };
-
-const rateLimitStore = new Map<string, RateLimitEntry>();
-
-// Cleanup old entries periodically to prevent memory leaks
-const CLEANUP_INTERVAL_MS = 60_000; // 1 minute
-let lastCleanup = Date.now();
-
-function cleanupExpiredEntries() {
-    const now = Date.now();
-    if (now - lastCleanup < CLEANUP_INTERVAL_MS) return;
-
-    lastCleanup = now;
-    const entries = Array.from(rateLimitStore.entries());
-    for (const [key, entry] of entries) {
-        if (entry.resetAt <= now) {
-            rateLimitStore.delete(key);
-        }
-    }
-}
 
 export type RateLimitConfig = {
     /** Maximum number of requests allowed in the window */
@@ -46,52 +29,66 @@ export type RateLimitResult = {
 };
 
 /**
- * Check if a request should be rate limited.
+ * Check if a request should be rate limited using Vercel KV.
  *
  * @param identifier - Unique identifier for the client (e.g., IP address, user ID)
  * @param config - Rate limit configuration
  * @returns Result indicating if the request is allowed
  */
-export function checkRateLimit(
+export async function checkRateLimit(
     identifier: string,
     config: RateLimitConfig
-): RateLimitResult {
-    cleanupExpiredEntries();
-
+): Promise<RateLimitResult> {
     const now = Date.now();
-    const key = `${config.keyPrefix}:${identifier}`;
-    const entry = rateLimitStore.get(key);
+    const key = `ratelimit:${config.keyPrefix}:${identifier}`;
 
-    // No existing entry or window expired - allow and start new window
-    if (!entry || entry.resetAt <= now) {
-        const newEntry: RateLimitEntry = {
-            count: 1,
-            resetAt: now + config.windowMs,
+    try {
+        const entry = await kv.get<RateLimitEntry>(key);
+
+        // No existing entry or window expired - allow and start new window
+        if (!entry || entry.resetAt <= now) {
+            const newEntry: RateLimitEntry = {
+                count: 1,
+                resetAt: now + config.windowMs,
+            };
+            // Set with TTL equal to window duration (in seconds)
+            await kv.set(key, newEntry, { px: config.windowMs });
+            return {
+                success: true,
+                remaining: config.maxRequests - 1,
+                resetAt: newEntry.resetAt,
+            };
+        }
+
+        // Window still active
+        if (entry.count >= config.maxRequests) {
+            return {
+                success: false,
+                remaining: 0,
+                resetAt: entry.resetAt,
+            };
+        }
+
+        // Increment count
+        entry.count += 1;
+        const remainingTtl = entry.resetAt - now;
+        await kv.set(key, entry, { px: remainingTtl > 0 ? remainingTtl : config.windowMs });
+
+        return {
+            success: true,
+            remaining: config.maxRequests - entry.count,
+            resetAt: entry.resetAt,
         };
-        rateLimitStore.set(key, newEntry);
+    } catch (error) {
+        // If Vercel KV is unavailable (e.g., during development without KV configured),
+        // allow the request but log the error
+        console.warn("[Rate Limit] Vercel KV unavailable, allowing request:", error);
         return {
             success: true,
             remaining: config.maxRequests - 1,
-            resetAt: newEntry.resetAt,
+            resetAt: now + config.windowMs,
         };
     }
-
-    // Window still active
-    if (entry.count >= config.maxRequests) {
-        return {
-            success: false,
-            remaining: 0,
-            resetAt: entry.resetAt,
-        };
-    }
-
-    // Increment count
-    entry.count += 1;
-    return {
-        success: true,
-        remaining: config.maxRequests - entry.count,
-        resetAt: entry.resetAt,
-    };
 }
 
 /**

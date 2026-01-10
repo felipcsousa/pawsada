@@ -1,7 +1,7 @@
 'use server';
 
 import { headers } from "next/headers";
-import { supabaseServer } from "@/integrations/supabase/serverClient";
+import { createSupabaseServerClient } from "@/integrations/supabase/serverClient";
 import { supabaseServiceRole } from "@/integrations/supabase/serviceRoleClient";
 import type { Tables } from "@/integrations/supabase/types";
 import { publicReservationSchema } from "@/lib/reservations/reservationSchemas";
@@ -16,16 +16,19 @@ import {
 type MinimalHotel = Pick<Tables<"hotels">, "id" | "reservation_hold_hours">;
 
 export async function submitReservationRequest(rawInput: unknown) {
-  // SEC-01: Rate limiting to prevent abuse
+  // SEC-01: Rate limiting to prevent abuse (now using Vercel KV)
   const headersList = await headers();
   const clientIp = getClientIp(headersList);
-  const rateLimitResult = checkRateLimit(clientIp, RATE_LIMITS.publicReservation);
+  const rateLimitResult = await checkRateLimit(clientIp, RATE_LIMITS.publicReservation);
 
   if (!rateLimitResult.success) {
     throw new RateLimitError(rateLimitResult);
   }
 
   const input = publicReservationSchema.parse(rawInput);
+
+  // SEC-02: Use factory with cookies for consistency
+  const supabaseServer = await createSupabaseServerClient();
 
   const { data: hotel, error: hotelError } = await supabaseServer
     .from("hotels")
@@ -59,4 +62,3 @@ export async function submitReservationRequest(rawInput: unknown) {
     serverClient: supabaseServer,
   });
 }
-

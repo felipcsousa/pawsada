@@ -8,7 +8,7 @@ export const VALID_STAY_TRANSITIONS: Record<ReservationStayStatus, ReservationSt
     not_arrived: ["checked_in", "no_show"],
     checked_in: ["checked_out"],
     checked_out: [], // Terminal state - no transitions allowed
-    no_show: [], // Terminal state - no transitions allowed
+    no_show: ["not_arrived"], // Can revert if tutor eventually shows up
 };
 
 /**
@@ -46,7 +46,7 @@ const STAY_STATUS_LABELS: Record<ReservationStayStatus, string> = {
     not_arrived: "Aguardando chegada",
     checked_in: "Hospedado",
     checked_out: "Check-out realizado",
-    no_show: "No-show",
+    no_show: "Não compareceu",
 };
 
 /**

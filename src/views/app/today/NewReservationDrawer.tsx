@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +22,8 @@ import { Loader2, PawPrint, Users, CalendarDays, AlertCircle } from "lucide-reac
 import { createInternalReservation } from "./serverActions";
 import type { Database } from "@/integrations/supabase/types";
 import { useReservationSelection } from "@/hooks/useReservationSelection";
+import { TutorCombobox } from "@/components/tutors/TutorCombobox";
+import type { TutorRecord } from "@/lib/supabase/tutors";
 
 type DrawerProps = {
   open: boolean;
@@ -65,9 +69,9 @@ export function NewReservationDrawer({
     availabilityEnd,
   });
 
-  const [tutorName, setTutorName] = useState("");
-  const [tutorWhatsapp, setTutorWhatsapp] = useState("");
-  const [tutorEmail, setTutorEmail] = useState("");
+  const [selectedTutor, setSelectedTutor] = useState<TutorRecord | null>(null);
+  const [tutorMode, setTutorMode] = useState<"search" | "create">("search");
+  const [newTutorData, setNewTutorData] = useState({ name: "", whatsapp: "", email: "" });
   const [notes, setNotes] = useState("");
   const [petForms, setPetForms] = useState<string[]>(() => Array.from({ length: petCount }, () => ""));
   const [isSubmitting, startTransition] = useTransition();
@@ -75,13 +79,24 @@ export function NewReservationDrawer({
   // Reset internal fields on open
   useEffect(() => {
     if (open) {
-      setTutorName("");
-      setTutorWhatsapp("");
-      setTutorEmail("");
+      setSelectedTutor(null);
+      setTutorMode("search");
+      setNewTutorData({ name: "", whatsapp: "", email: "" });
       setNotes("");
       setPetForms([""]);
     }
   }, [open]);
+
+  const handleCreateNewTutor = (name: string) => {
+    setTutorMode("create");
+    setNewTutorData({ ...newTutorData, name });
+  };
+
+  const handleClearTutor = () => {
+    setSelectedTutor(null);
+    setTutorMode("search");
+    setNewTutorData({ name: "", whatsapp: "", email: "" });
+  };
 
   useEffect(() => {
     setPetForms((current) => {
@@ -98,12 +113,14 @@ export function NewReservationDrawer({
     });
   }, [petCount]);
 
-  const hotelPublished = Boolean(hotel?.is_published);
   const petsValid = petForms.every((pet) => pet.trim().length > 0);
+
+  const tutorName = selectedTutor ? selectedTutor.full_name : newTutorData.name;
+  const tutorWhatsapp = selectedTutor ? selectedTutor.whatsapp : newTutorData.whatsapp;
+  const tutorEmail = selectedTutor ? selectedTutor.email ?? "" : newTutorData.email;
 
   const canSubmit =
     Boolean(hotel?.id) &&
-    hotelPublished &&
     allocation.status === "success" &&
     tutorName.trim().length > 2 &&
     whatsappMask(tutorWhatsapp).length >= 10 &&
@@ -158,8 +175,8 @@ export function NewReservationDrawer({
           }),
         });
         toast({
-          title: "Reserva criada",
-          description: "O pedido entrou na sua pipeline e aguarda confirmação.",
+          title: "Reserva criada com sucesso",
+          description: "A reserva foi criada e está confirmada.",
         });
         onOpenChange(false);
         onCreated();
@@ -173,219 +190,300 @@ export function NewReservationDrawer({
     });
   };
 
-  const disabledReason = !hotelPublished
-    ? "Publique o hotel para criar reservas internas."
-    : !wings.length
-      ? "Cadastre pelo menos uma ala ativa antes de criar reservas internas."
-      : !speciesOptions.length
-        ? "Atualize as alas para aceitar pelo menos uma espécie."
-        : null;
+  const disabledReason = !wings.length
+    ? "Cadastre pelo menos uma ala ativa antes de criar reservas internas."
+    : !speciesOptions.length
+      ? "Atualize as alas para aceitar pelo menos uma espécie."
+      : null;
 
-  return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="mx-auto w-full max-w-4xl rounded-t-3xl border border-ink-200 p-0">
-        <DrawerHeader className="space-y-2 border-b border-ink-100 px-6 py-4 text-left">
-          <DrawerTitle>Nova reserva</DrawerTitle>
-          <DrawerDescription>Cadastre pedidos internos quando o tutor entra em contato fora do site.</DrawerDescription>
-        </DrawerHeader>
+  const isMobile = useIsMobile();
 
-        <div className="grid gap-6 px-6 py-6 md:grid-cols-2">
-          <section className="space-y-4">
-            <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink-700">
-                <CalendarDays className="h-4 w-4" />
-                Período
-              </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+  // Shared form content for both Drawer and Sheet
+  const formContent = (
+    <div className="grid gap-6 px-6 py-6 md:grid-cols-2">
+      <section className="space-y-4">
+        {/* 1. TUTOR - Primary block */}
+        <div className="rounded-2xl border border-brand-200 bg-brand-50/30 p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-sm font-semibold text-brand-700">
+            <Users className="h-4 w-4" />
+            Tutor
+          </div>
+          <div className="mt-4 space-y-3">
+            {tutorMode === "search" ? (
+              <>
                 <div className="space-y-1">
-                  <Label htmlFor="today-checkin">Check-in</Label>
-                  <Input
-                    id="today-checkin"
-                    type="date"
-                    value={checkIn}
-                    min={availabilityStart}
-                    max={availabilityEnd}
-                    onChange={(event) => setCheckIn(event.target.value)}
+                  <Label htmlFor="today-tutor-search">Buscar tutor existente</Label>
+                  <TutorCombobox
+                    value={selectedTutor}
+                    onChange={setSelectedTutor}
+                    onCreateNew={handleCreateNewTutor}
                   />
+                  <p className="text-xs text-ink-400">Digite nome, WhatsApp ou e-mail para buscar</p>
                 </div>
-                <div className="space-y-1">
-                  <Label htmlFor="today-checkout">Check-out</Label>
-                  <Input
-                    id="today-checkout"
-                    type="date"
-                    value={checkOut}
-                    min={addDaysISO(checkIn, 1)}
-                    max={availabilityEnd}
-                    onChange={(event) => setCheckOut(event.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink-700">
-                <Users className="h-4 w-4" />
-                Hóspedes
-              </div>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                {speciesOptions.map((value) => (
-                  <button
-                    key={value}
+              </>
+            ) : (
+              <>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="today-tutor-name">Novo tutor</Label>
+                  <Button
                     type="button"
-                    onClick={() => setSpecies(value)}
-                    className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition ${species === value ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-500 hover:border-ink-300"
-                      }`}
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleClearTutor}
+                    className="text-xs"
                   >
-                    <PawPrint className="h-4 w-4" />
-                    {value === "dog" ? "Cães" : "Gatos"}
-                  </button>
-                ))}
-              </div>
-              <div className="mt-4 flex items-center gap-3">
-                <span className="text-sm text-ink-500">Quantidade</span>
-                <div className="inline-flex items-center rounded-full border border-ink-200">
-                  <button
+                    ← Voltar para busca
+                  </Button>
+                </div>
+                <Input
+                  id="today-tutor-name"
+                  value={newTutorData.name}
+                  onChange={(event) => setNewTutorData({ ...newTutorData, name: event.target.value })}
+                  placeholder="Nome do tutor"
+                />
+                <Input
+                  id="today-tutor-whatsapp"
+                  value={newTutorData.whatsapp}
+                  onChange={(event) => setNewTutorData({ ...newTutorData, whatsapp: event.target.value })}
+                  placeholder="WhatsApp (00) 00000-0000"
+                />
+                <Input
+                  id="today-tutor-email"
+                  type="email"
+                  value={newTutorData.email}
+                  onChange={(event) => setNewTutorData({ ...newTutorData, email: event.target.value })}
+                  placeholder="E-mail (opcional)"
+                />
+              </>
+            )}
+
+            {selectedTutor && (
+              <div className="rounded-xl bg-white p-3 border border-brand-100">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-ink-900">{selectedTutor.full_name}</span>
+                  <Button
                     type="button"
-                    className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-50"
-                    onClick={() => setPetCount((current) => Math.max(1, current - 1))}
-                    disabled={petCount <= 1}
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleClearTutor}
+                    className="h-6 px-2 text-xs text-ink-500"
                   >
-                    -
-                  </button>
-                  <span className="w-12 text-center text-base font-semibold text-ink-900">{petCount}</span>
-                  <button
-                    type="button"
-                    className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900"
-                    onClick={() => setPetCount((current) => current + 1)}
-                  >
-                    +
-                  </button>
+                    Trocar
+                  </Button>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-2 text-xs text-ink-500">
+                  <span>{selectedTutor.whatsapp}</span>
+                  {selectedTutor.email && <span>• {selectedTutor.email}</span>}
                 </div>
               </div>
-            </div>
-
-            <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
-              <div className="text-sm font-semibold text-ink-700">Pets nesta reserva</div>
-              <p className="mt-2 text-xs text-ink-500">Preencha os nomes para facilitar o atendimento.</p>
-              <div className="mt-4 space-y-2">
-                {petForms.map((value, index) => (
-                  <Input
-                    key={`pet-${index}`}
-                    value={value}
-                    onChange={(event) =>
-                      setPetForms((current) => {
-                        const next = [...current];
-                        next[index] = event.target.value;
-                        return next;
-                      })
-                    }
-                    placeholder={`Nome do pet ${index + 1}`}
-                  />
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <section className="space-y-4">
-            <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <div className="text-sm font-medium text-ink-600">Estimativa</div>
-                {quote ? (
-                  <Badge variant="outline" className="border-brand-200 text-brand-700">
-                    {quote.allocationCount > 1 ? "Múltiplas alas" : "Uma ala"}
-                  </Badge>
-                ) : null}
-              </div>
-              <div className="mt-4 space-y-2">
-                <p className="text-3xl font-bold text-ink-900">
-                  {quote ? formatCurrency(quote.totalAmount) : "—"}
-                </p>
-                <p className="text-xs uppercase tracking-wide text-ink-400">
-                  {quote ? `${quote.totalNights} noites` : "Selecione datas válidas"}
-                </p>
-              </div>
-              {validationMessage ? (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                  <AlertCircle className="mt-0.5 h-4 w-4" />
-                  {validationMessage}
-                </div>
-              ) : allocation.status === "success" ? (
-                <ul className="mt-4 space-y-2 text-sm text-ink-600">
-                  {allocation.assignments.map((assignment) => (
-                    <li key={assignment.wing.id} className="flex items-center justify-between rounded-lg bg-ink-50 px-3 py-2 text-xs font-medium text-ink-700">
-                      <span>{assignment.wing.name}</span>
-                      <span>{assignment.petCount} pet(s)</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-
-            <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
-              <div className="space-y-3">
-                <div className="space-y-1">
-                  <Label htmlFor="today-tutor-name">Nome do tutor</Label>
-                  <Input
-                    id="today-tutor-name"
-                    value={tutorName}
-                    onChange={(event) => setTutorName(event.target.value)}
-                    placeholder="Ex.: Marina Costa"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="today-tutor-whatsapp">WhatsApp</Label>
-                  <Input
-                    id="today-tutor-whatsapp"
-                    value={tutorWhatsapp}
-                    onChange={(event) => setTutorWhatsapp(event.target.value)}
-                    placeholder="(00) 00000-0000"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="today-tutor-email">
-                    E-mail <span className="text-xs text-ink-400">(opcional)</span>
-                  </Label>
-                  <Input
-                    id="today-tutor-email"
-                    type="email"
-                    value={tutorEmail}
-                    onChange={(event) => setTutorEmail(event.target.value)}
-                    placeholder="Para enviar confirmação"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="today-notes">
-                    Observações <span className="text-xs text-ink-400">(opcional)</span>
-                  </Label>
-                  <Textarea
-                    id="today-notes"
-                    value={notes}
-                    onChange={(event) => setNotes(event.target.value)}
-                    rows={3}
-                    placeholder="Medicamentos, comedor separado, restrições..."
-                  />
-                </div>
-              </div>
-            </div>
-          </section>
+            )}
+          </div>
         </div>
 
-        <DrawerFooter className="border-t border-ink-100 bg-ink-50/50 px-6 py-4">
-          <div className="flex flex-col gap-2 text-sm text-ink-500 lg:flex-row lg:items-center lg:justify-between">
-            {disabledReason ? <span className="text-destructive">{disabledReason}</span> : null}
-            <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:justify-end">
-              <Button
-                onClick={handleSubmit}
-                disabled={!canSubmit || isSubmitting || Boolean(disabledReason)}
-                className="h-12 rounded-2xl px-6 text-base font-semibold"
-              >
-                {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Criar reserva
-              </Button>
+        {/* 2. PERÍODO */}
+        <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-sm font-semibold text-ink-700">
+            <CalendarDays className="h-4 w-4" />
+            Período
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label htmlFor="today-checkin">Check-in</Label>
+              <Input
+                id="today-checkin"
+                type="date"
+                value={checkIn}
+                min={availabilityStart}
+                max={availabilityEnd}
+                onChange={(event) => setCheckIn(event.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="today-checkout">Check-out</Label>
+              <Input
+                id="today-checkout"
+                type="date"
+                value={checkOut}
+                min={addDaysISO(checkIn, 1)}
+                max={availabilityEnd}
+                onChange={(event) => setCheckOut(event.target.value)}
+              />
             </div>
           </div>
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
+        </div>
+
+        {/* 3. HÓSPEDES */}
+        <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-sm font-semibold text-ink-700">
+            <PawPrint className="h-4 w-4" />
+            Hóspedes
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {speciesOptions.map((value) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setSpecies(value)}
+                className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition ${species === value ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-500 hover:border-ink-300"
+                  }`}
+              >
+                <PawPrint className="h-4 w-4" />
+                {value === "dog" ? "Cães" : "Gatos"}
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 flex items-center gap-3">
+            <span className="text-sm text-ink-500">Quantidade</span>
+            <div className="inline-flex items-center rounded-full border border-ink-200">
+              <button
+                type="button"
+                className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-50"
+                onClick={() => setPetCount((current) => Math.max(1, current - 1))}
+                disabled={petCount <= 1}
+              >
+                -
+              </button>
+              <span className="w-12 text-center text-base font-semibold text-ink-900">{petCount}</span>
+              <button
+                type="button"
+                className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900"
+                onClick={() => setPetCount((current) => current + 1)}
+              >
+                +
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. PETS NESTA RESERVA */}
+        <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
+          <div className="text-sm font-semibold text-ink-700">Pets nesta reserva</div>
+          <p className="mt-2 text-xs text-ink-500">Preencha os nomes para facilitar o atendimento.</p>
+          <div className="mt-4 space-y-2">
+            {petForms.map((value, index) => (
+              <Input
+                key={`pet-${index}`}
+                value={value}
+                onChange={(event) =>
+                  setPetForms((current) => {
+                    const next = [...current];
+                    next[index] = event.target.value;
+                    return next;
+                  })
+                }
+                placeholder={`Nome do pet ${index + 1}`}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        {/* 5. ESTIMATIVA */}
+        <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-medium text-ink-600">Estimativa</div>
+            {quote ? (
+              <Badge variant="outline" className="border-brand-200 text-brand-700">
+                {quote.allocationCount > 1 ? "Múltiplas alas" : "Uma ala"}
+              </Badge>
+            ) : null}
+          </div>
+          <div className="mt-4 space-y-2">
+            <p className="text-3xl font-bold text-ink-900">
+              {quote ? formatCurrency(quote.totalAmount) : "—"}
+            </p>
+            <p className="text-xs uppercase tracking-wide text-ink-400">
+              {quote ? `${quote.totalNights} noites` : "Selecione datas válidas"}
+            </p>
+          </div>
+          {validationMessage ? (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+              <AlertCircle className="mt-0.5 h-4 w-4" />
+              {validationMessage}
+            </div>
+          ) : allocation.status === "success" ? (
+            <ul className="mt-4 space-y-2 text-sm text-ink-600">
+              {allocation.assignments.map((assignment) => (
+                <li key={assignment.wing.id} className="flex items-center justify-between rounded-lg bg-ink-50 px-3 py-2 text-xs font-medium text-ink-700">
+                  <span>{assignment.wing.name}</span>
+                  <span>{assignment.petCount} pet(s)</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
+        {/* 6. OBSERVAÇÕES */}
+        <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
+          <div className="space-y-1">
+            <Label htmlFor="today-notes">
+              Observações <span className="text-xs text-ink-400">(opcional)</span>
+            </Label>
+            <Textarea
+              id="today-notes"
+              value={notes}
+              onChange={(event) => setNotes(event.target.value)}
+              rows={4}
+              placeholder="Medicamentos, comedor separado, restrições alimentares..."
+            />
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+
+  const footerContent = (
+    <div className="flex flex-col gap-2 text-sm text-ink-500 lg:flex-row lg:items-center lg:justify-between">
+      {disabledReason ? <span className="text-destructive">{disabledReason}</span> : null}
+      <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:justify-end">
+        <Button
+          onClick={handleSubmit}
+          disabled={!canSubmit || isSubmitting || Boolean(disabledReason)}
+          className="h-12 px-6 text-base font-semibold"
+        >
+          {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          Criar reserva
+        </Button>
+      </div>
+    </div>
+  );
+
+  // Mobile: Bottom Drawer
+  if (isMobile) {
+    return (
+      <Drawer open={open} onOpenChange={onOpenChange}>
+        <DrawerContent className="mx-auto w-full max-w-4xl rounded-t-3xl border border-ink-200 p-0 max-h-[90vh] flex flex-col">
+          <DrawerHeader className="space-y-2 border-b border-ink-100 px-6 py-4 text-left shrink-0">
+            <DrawerTitle>Nova reserva</DrawerTitle>
+            <DrawerDescription>Cadastre pedidos internos quando o tutor entra em contato fora do site.</DrawerDescription>
+          </DrawerHeader>
+          <div className="flex-1 overflow-y-auto">
+            {formContent}
+          </div>
+          <DrawerFooter className="border-t border-ink-100 bg-ink-50/50 px-6 py-4 shrink-0">
+            {footerContent}
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
+  // Desktop: Side Sheet
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full sm:max-w-2xl p-0 flex flex-col overflow-hidden">
+        <SheetHeader className="space-y-2 border-b border-ink-100 px-6 py-4 text-left shrink-0">
+          <SheetTitle>Nova reserva</SheetTitle>
+          <SheetDescription>Cadastre pedidos internos quando o tutor entra em contato fora do site.</SheetDescription>
+        </SheetHeader>
+        <div className="flex-1 overflow-y-auto">
+          {formContent}
+        </div>
+        <SheetFooter className="border-t border-ink-100 bg-ink-50/50 px-6 py-4 shrink-0">
+          {footerContent}
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }

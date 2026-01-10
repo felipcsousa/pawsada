@@ -28,7 +28,7 @@ export type HotelDraftInput = {
   step2?: {
     acceptsDogs: boolean;
     acceptsCats: boolean;
-    dogSizes: string[];
+    dogSizes: ('small' | 'medium' | 'large')[];
     notes?: string;
   } | null;
   step3?: {

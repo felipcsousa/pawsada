@@ -1,31 +1,8 @@
 import { assertWingAvailability, isRangeBlocked, fetchWingReservations } from "@/lib/reservations/reservationValidation";
 import type { WingReservationSnapshot } from "@/lib/reservations/reservationValidation";
 import type { WingWithRelations } from "@/lib/supabase/wings";
-
-jest.mock("@/integrations/supabase/serverClient", () => {
-  const mockResponse = { data: [] as unknown, error: null as null };
-  const query = {
-    select: jest.fn().mockReturnThis(),
-    eq: jest.fn().mockReturnThis(),
-    in: jest.fn().mockReturnThis(),
-    lte: jest.fn().mockReturnThis(),
-    gte: jest.fn().mockReturnThis(),
-    then: (resolve: (value: { data: unknown; error: null }) => void) => Promise.resolve(mockResponse).then(resolve),
-  };
-  return {
-    supabaseServer: {
-      from: jest.fn(() => query),
-    },
-    __setMockResponse: (response: { data: unknown }) => {
-      mockResponse.data = response.data;
-    },
-  };
-});
-
-const { supabaseServer, __setMockResponse } = jest.requireMock("@/integrations/supabase/serverClient") as {
-  supabaseServer: { from: jest.Mock };
-  __setMockResponse: (response: { data: unknown }) => void;
-};
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 const wingBase: WingWithRelations = {
   id: "wing-1",
@@ -100,6 +77,7 @@ describe("isRangeBlocked", () => {
           end_date: "2024-07-15",
           reason: "Manutenção",
           created_at: "2024-01-01T00:00:00.000Z",
+          created_by: null,
         },
       ],
     };
@@ -110,43 +88,57 @@ describe("isRangeBlocked", () => {
 });
 
 describe("fetchWingReservations", () => {
-  beforeEach(() => {
-    supabaseServer.from.mockClear();
-  });
+  function createMockClient(mockData: WingReservationSnapshot[]) {
+    const query = {
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      in: jest.fn().mockReturnThis(),
+      lte: jest.fn().mockReturnThis(),
+      gte: jest.fn().mockReturnThis(),
+      then: (resolve: (value: { data: WingReservationSnapshot[]; error: null }) => void) =>
+        Promise.resolve({ data: mockData, error: null }).then(resolve),
+    };
+    const from = jest.fn(() => query);
+    return { from } as unknown as SupabaseClient<Database>;
+  }
 
   it("caches queries per wing and date range", async () => {
     const cache = new Map<string, WingReservationSnapshot[]>();
-    __setMockResponse({
-      data: [
-        {
-          id: "res-2",
-          status: "confirmed",
-          pet_count: 1,
-          check_in_date: "2024-08-01",
-          check_out_date: "2024-08-03",
-          hold_expires_at: null,
-          tutor_id: "tutor-1",
-        },
-      ],
-    });
+    const mockData: WingReservationSnapshot[] = [
+      {
+        id: "res-2",
+        status: "confirmed",
+        pet_count: 1,
+        check_in_date: "2024-08-01",
+        check_out_date: "2024-08-03",
+        hold_expires_at: null,
+        tutor_id: "tutor-1",
+      },
+    ];
+
+    const mockClient = createMockClient(mockData);
 
     const first = await fetchWingReservations({
       hotelId: "hotel-1",
       wingId: "wing-2",
       cache,
       dateRange: { start: "2024-08-01", end: "2024-08-05" },
+      client: mockClient,
     });
 
-    __setMockResponse({ data: [] });
+    // Change mock data to empty array - but cache should return first result
+    const mockClient2 = createMockClient([]);
     const second = await fetchWingReservations({
       hotelId: "hotel-1",
       wingId: "wing-2",
       cache,
       dateRange: { start: "2024-08-01", end: "2024-08-05" },
+      client: mockClient2,
     });
 
     expect(second).toBe(first);
-    expect(supabaseServer.from).toHaveBeenCalledTimes(1);
+    // mockClient2.from should not be called because result was cached
+    expect((mockClient2 as unknown as { from: jest.Mock }).from).not.toHaveBeenCalled();
     expect(first[0]?.id).toBe("res-2");
   });
 });

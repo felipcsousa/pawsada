@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -96,75 +98,38 @@ export function QuickCheckinDialog({
     });
   }, [eligibleReservations, searchTerm]);
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl rounded-3xl p-0">
-        <DialogHeader className="border-b border-ink-100 px-6 py-5">
-          <DialogTitle>Check-in rapido</DialogTitle>
-          <DialogDescription>Registre chegadas em poucos cliques durante a recepcao.</DialogDescription>
-        </DialogHeader>
+  const isMobile = useIsMobile();
 
-        <div className="space-y-6 px-6 py-5">
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-400">
-              <Search className="h-3.5 w-3.5" />
-              Buscar reserva
-            </div>
-            <div className="flex items-center gap-2 rounded-2xl border border-ink-200 bg-white px-3 py-2">
-              <Search className="h-4 w-4 text-ink-400" />
-              <Input
-                className="border-0 p-0 text-sm focus-visible:ring-0"
-                placeholder="Nome do tutor, pet ou WhatsApp"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-              />
-            </div>
-            {searchTerm ? (
-              <div className="space-y-3">
-                {isLoading ? (
-                  <div className="space-y-2">
-                    {[1, 2].map((item) => (
-                      <Skeleton key={item} className="h-16 w-full rounded-2xl" />
-                    ))}
-                  </div>
-                ) : searchResults.length ? (
-                  <div className="space-y-2">
-                    {searchResults.map((reservation) => (
-                      <QuickCheckinRow
-                        key={`search-${reservation.id}`}
-                        reservation={reservation}
-                        wingName={reservation.wing_id ? wingMap.get(reservation.wing_id)?.name : undefined}
-                        groupSize={reservation.allocation_group_id ? reservations.filter((item) => item.allocation_group_id === reservation.allocation_group_id).length : 0}
-                        onSelect={(groupReservations) => onSelectReservation(reservation, groupReservations)}
-                        eligibleReservations={eligibleReservations}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-ink-500">Nenhuma reserva encontrada para o termo informado.</p>
-                )}
-              </div>
-            ) : (
-              <p className="text-xs text-ink-500">Digite para localizar rapidamente qualquer reserva confirmada.</p>
-            )}
-          </section>
-
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-400">
-              <CalendarDays className="h-3.5 w-3.5" />
-              Chegadas de hoje
-            </div>
+  // Shared content for both Drawer and Dialog
+  const content = (
+    <div className="space-y-6 px-6 py-5">
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-400">
+          <Search className="h-3.5 w-3.5" />
+          Buscar reserva
+        </div>
+        <div className="flex items-center gap-2 rounded-2xl border border-ink-200 bg-white px-3 py-2">
+          <Search className="h-4 w-4 text-ink-400" />
+          <Input
+            className="border-0 p-0 text-sm focus-visible:ring-0"
+            placeholder="Nome do tutor, pet ou WhatsApp"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+          />
+        </div>
+        {searchTerm ? (
+          <div className="space-y-3">
             {isLoading ? (
               <div className="space-y-2">
-                {[1, 2, 3].map((item) => (
+                {[1, 2].map((item) => (
                   <Skeleton key={item} className="h-16 w-full rounded-2xl" />
                 ))}
               </div>
-            ) : todayCheckins.length ? (
+            ) : searchResults.length ? (
               <div className="space-y-2">
-                {todayCheckins.map((reservation) => (
+                {searchResults.map((reservation) => (
                   <QuickCheckinRow
-                    key={`today-${reservation.id}`}
+                    key={`search-${reservation.id}`}
                     reservation={reservation}
                     wingName={reservation.wing_id ? wingMap.get(reservation.wing_id)?.name : undefined}
                     groupSize={reservation.allocation_group_id ? reservations.filter((item) => item.allocation_group_id === reservation.allocation_group_id).length : 0}
@@ -174,10 +139,71 @@ export function QuickCheckinDialog({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-ink-500">Nenhuma chegada confirmada para hoje.</p>
+              <p className="text-xs text-ink-500">Nenhuma reserva encontrada para o termo informado.</p>
             )}
-          </section>
+          </div>
+        ) : (
+          <p className="text-xs text-ink-500">Digite para localizar rapidamente qualquer reserva confirmada.</p>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-400">
+          <CalendarDays className="h-3.5 w-3.5" />
+          Chegadas de hoje
         </div>
+        {isLoading ? (
+          <div className="space-y-2">
+            {[1, 2, 3].map((item) => (
+              <Skeleton key={item} className="h-16 w-full rounded-2xl" />
+            ))}
+          </div>
+        ) : todayCheckins.length ? (
+          <div className="space-y-2">
+            {todayCheckins.map((reservation) => (
+              <QuickCheckinRow
+                key={`today-${reservation.id}`}
+                reservation={reservation}
+                wingName={reservation.wing_id ? wingMap.get(reservation.wing_id)?.name : undefined}
+                groupSize={reservation.allocation_group_id ? reservations.filter((item) => item.allocation_group_id === reservation.allocation_group_id).length : 0}
+                onSelect={(groupReservations) => onSelectReservation(reservation, groupReservations)}
+                eligibleReservations={eligibleReservations}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-ink-500">Nenhuma chegada confirmada para hoje.</p>
+        )}
+      </section>
+    </div>
+  );
+
+  // Mobile: Bottom Drawer
+  if (isMobile) {
+    return (
+      <Drawer open={open} onOpenChange={onOpenChange}>
+        <DrawerContent className="max-h-[90vh] rounded-t-3xl flex flex-col">
+          <DrawerHeader className="border-b border-ink-100 px-6 py-5 shrink-0 text-left">
+            <DrawerTitle>Check-in rápido</DrawerTitle>
+            <DrawerDescription>Registre chegadas em poucos cliques durante a recepção.</DrawerDescription>
+          </DrawerHeader>
+          <div className="flex-1 overflow-y-auto">
+            {content}
+          </div>
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
+  // Desktop: Dialog
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl rounded-3xl p-0">
+        <DialogHeader className="border-b border-ink-100 px-6 py-5">
+          <DialogTitle>Check-in rápido</DialogTitle>
+          <DialogDescription>Registre chegadas em poucos cliques durante a recepção.</DialogDescription>
+        </DialogHeader>
+        {content}
       </DialogContent>
     </Dialog>
   );

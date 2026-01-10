@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { addDays, differenceInCalendarDays, parseISO, subDays } from "date-fns";
+import { differenceInCalendarDays, parseISO } from "date-fns";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useReservationWindow } from "@/hooks/useReservationWindow";
 import { useToast } from "@/hooks/use-toast";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchWingsByHotel, type WingWithRelations } from "@/lib/supabase/wings";
@@ -16,7 +17,7 @@ import {
   type ReservationRecord,
   type ReservationStatus,
 } from "@/lib/supabase/reservations";
-import { formatDisplayDate } from "./reservations/utils";
+import { getAvailabilityWindow } from "@/lib/reservations/availabilityWindow";
 import {
   RESERVATION_FILTERS
 } from "./reservations/constants";
@@ -33,11 +34,13 @@ import { ReservationListSection } from "./reservations/ReservationListSection";
 import { ReservationDetailsDrawer } from "./reservations/ReservationDetailsDrawer";
 import { StatusChangeDialog } from "./reservations/StatusChangeDialog";
 import { StayActionDialog } from "./reservations/StayActionDialog";
+import { ReservationWingDialog } from "./reservations/ReservationWingDialog";
+import { ReservationDatesDialog } from "./reservations/ReservationDatesDialog";
+import { ReservationPetsDialog } from "./reservations/ReservationPetsDialog";
+import { ReservationWindowSelector } from "./reservations/ReservationWindowSelector";
 import { NewReservationDrawer } from "@/views/app/today/NewReservationDrawer";
 import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
 import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
-
-const DEFAULT_RANGE_DAYS = 60;
 
 export default function ReservationsPage() {
   const { user } = useAuth();
@@ -47,18 +50,17 @@ export default function ReservationsPage() {
   const [selectedReservation, setSelectedReservation] = useState<ReservationRecord | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [pendingStayAction, setPendingStayAction] = useState<PendingStayAction | null>(null);
+  const [pendingWingUpdate, setPendingWingUpdate] = useState<ReservationRecord | null>(null);
+  const [pendingDatesUpdate, setPendingDatesUpdate] = useState<ReservationRecord | null>(null);
+  const [pendingPetsUpdate, setPendingPetsUpdate] = useState<ReservationRecord | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isNewReservationOpen, setIsNewReservationOpen] = useState(false);
 
   const today = useMemo(() => new Date(), []);
-  const startIso = useMemo(
-    () => subDays(today, 7).toISOString().slice(0, 10),
-    [today],
-  );
-  const endIso = useMemo(
-    () => addDays(today, DEFAULT_RANGE_DAYS).toISOString().slice(0, 10),
-    [today],
-  );
+  const { startIso, endIso, setWindow } = useReservationWindow({ userId: user?.id });
+  const availabilityWindow = useMemo(() => getAvailabilityWindow(), []);
+  const availabilityStartIso = availabilityWindow.startIso;
+  const availabilityEndIso = availabilityWindow.endIso;
 
   const { data: hotel, isLoading: loadingHotel } = useQuery({
     queryKey: ["hotel:owner", user?.id],
@@ -86,6 +88,17 @@ export default function ReservationsPage() {
     enabled: Boolean(hotel?.id),
   });
 
+  const { data: availabilityReservations = [] } = useQuery({
+    queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
+    queryFn: () =>
+      fetchReservations({
+        hotelId: hotel!.id,
+        startDate: availabilityStartIso,
+        endDate: availabilityEndIso,
+      }),
+    enabled: Boolean(hotel?.id),
+  });
+
   const wingMap = useMemo(() => {
     const map = new Map<string, WingWithRelations>();
     wings.forEach((wing) => map.set(wing.id, wing));
@@ -98,14 +111,14 @@ export default function ReservationsPage() {
       ...wing,
       availability: buildWingCalendar({
         wing,
-        reservations,
+        reservations: availabilityReservations,
         blockedPeriods: wing.blocked_periods ?? [],
-        startDate: startIso,
-        endDate: endIso,
+        startDate: availabilityStartIso,
+        endDate: availabilityEndIso,
         alertThreshold: hotel?.capacity_alert_threshold ?? 80,
       }),
     }));
-  }, [wings, reservations, startIso, endIso, hotel?.capacity_alert_threshold]);
+  }, [wings, availabilityReservations, availabilityStartIso, availabilityEndIso, hotel?.capacity_alert_threshold]);
 
   const filterDefinition = RESERVATION_FILTERS.find((filter) => filter.key === statusFilter) ?? RESERVATION_FILTERS[0];
 
@@ -226,8 +239,11 @@ export default function ReservationsPage() {
         actorEmail: user?.email ?? null,
       }),
     onSuccess: (_, variables) => {
-      toast({ title: "Status atualizado", description: "Pedido atualizado com sucesso." });
+      toast({ title: "Status atualizado", description: "Reserva atualizada com sucesso." });
       queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
+      queryClient.invalidateQueries({
+        queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
+      });
       queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
       queryClient.invalidateQueries({ queryKey: ["today:activity"] });
       queryClient.invalidateQueries({ queryKey: ["reservation:events", variables.id] });
@@ -250,7 +266,7 @@ export default function ReservationsPage() {
   const stayMutation = useMutation({
     mutationFn: async (payload: {
       reservations: ReservationRecord[];
-      action: "check_in" | "check_out" | "no_show";
+      action: "check_in" | "check_out" | "no_show" | "revert_no_show";
       timestampIso: string;
       checkOutDate?: string;
       finalTotalAmount?: number | null;
@@ -260,8 +276,8 @@ export default function ReservationsPage() {
 
       // LOOP-05: Validate checkout extensions before processing
       if (payload.action === "check_out" && payload.checkOutDate) {
-        const { validateCheckoutExtension } = await import(
-          "@/lib/reservations/checkoutValidation"
+        const { validateCheckoutExtensionAction } = await import(
+          "@/../app/(app)/(protected)/reservations/actions"
         );
 
         for (const reservation of payload.reservations) {
@@ -269,7 +285,7 @@ export default function ReservationsPage() {
             reservation.wing_id &&
             payload.checkOutDate > reservation.check_out_date
           ) {
-            const validation = await validateCheckoutExtension({
+            const validation = await validateCheckoutExtensionAction({
               reservationId: reservation.id,
               wingId: reservation.wing_id,
               hotelId: reservation.hotel_id,
@@ -294,32 +310,33 @@ export default function ReservationsPage() {
 
       for (const reservation of payload.reservations) {
         try {
-          if (payload.action === "no_show") {
-            await updateReservationStatus({
-              id: reservation.id,
-              status: "cancelled",
-              note: payload.note ?? undefined,
-              actorId,
-              actorName: user?.user_metadata?.full_name ?? user?.email ?? null,
-              actorEmail: user?.email ?? null,
-            });
-          }
+          // No-show now only updates stay_status, keeping status as confirmed
+          // This distinguishes no-shows from actual cancellations
+
+          const stayStatus =
+            payload.action === "check_in"
+              ? "checked_in"
+              : payload.action === "check_out"
+                ? "checked_out"
+                : payload.action === "no_show"
+                  ? "no_show"
+                  : "not_arrived";
 
           const updated = await updateReservationStay({
             id: reservation.id,
-            stayStatus:
-              payload.action === "check_in"
-                ? "checked_in"
-                : payload.action === "check_out"
-                  ? "checked_out"
-                  : "no_show",
+            stayStatus,
             actualCheckInAt: payload.action === "check_in" ? payload.timestampIso : undefined,
             actualCheckOutAt: payload.action === "check_out" ? payload.timestampIso : undefined,
             checkedInBy: payload.action === "check_in" ? actorId : undefined,
             checkedOutBy: payload.action === "check_out" ? actorId : undefined,
             checkInNote: payload.action === "check_in" ? payload.note ?? null : undefined,
             checkOutNote: payload.action === "check_out" ? payload.note ?? null : undefined,
-            noShowNote: payload.action === "no_show" ? payload.note ?? null : undefined,
+            noShowNote:
+              payload.action === "no_show"
+                ? payload.note ?? null
+                : payload.action === "revert_no_show"
+                  ? null
+                  : undefined,
             checkOutDate:
               payload.action === "check_out"
                 ? payload.checkOutDate ?? reservation.check_out_date
@@ -354,6 +371,9 @@ export default function ReservationsPage() {
     onSuccess: (updatedReservations) => {
       toast({ title: "Estadia atualizada", description: "Check-in/check-out registrado com sucesso." });
       queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
+      queryClient.invalidateQueries({
+        queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
+      });
       queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
       queryClient.invalidateQueries({ queryKey: ["today:activity"] });
       updatedReservations.forEach((updated) => {
@@ -399,6 +419,102 @@ export default function ReservationsPage() {
     },
     onSettled: () => {
       setPendingStayAction(null);
+    },
+  });
+
+  const wingMutation = useMutation({
+    mutationFn: async (payload: { reservationId: string; newWingId: string; recalculatePrice: boolean; note?: string | null }) => {
+      const { updateReservationWing } = await import("@/../app/(app)/(protected)/reservations/actions");
+      return updateReservationWing(payload);
+    },
+    onSuccess: (updated) => {
+      toast({ title: "Ala atualizada", description: "A reserva foi movida com sucesso." });
+      queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
+      queryClient.invalidateQueries({
+        queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
+      });
+      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
+      queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
+      setSelectedReservation((current) => (current?.id === updated.id ? { ...current, ...updated } : current));
+    },
+    onError: (error) => {
+      toast({
+        title: "Não foi possível atualizar a ala",
+        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      setPendingWingUpdate(null);
+    },
+  });
+
+  const datesMutation = useMutation({
+    mutationFn: async (payload: {
+      reservationId: string;
+      newCheckInDate: string;
+      newCheckOutDate: string;
+      recalculatePrice: boolean;
+      priceAdjustmentReason?: string | null;
+    }) => {
+      const { updateReservationDates } = await import("@/../app/(app)/(protected)/reservations/actions");
+      return updateReservationDates(payload);
+    },
+    onSuccess: (updated) => {
+      toast({ title: "Datas atualizadas", description: "O período da reserva foi ajustado." });
+      queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
+      queryClient.invalidateQueries({
+        queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
+      });
+      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
+      queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
+      setSelectedReservation((current) => (current?.id === updated.id ? { ...current, ...updated } : current));
+    },
+    onError: (error) => {
+      toast({
+        title: "Não foi possível atualizar as datas",
+        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      setPendingDatesUpdate(null);
+    },
+  });
+
+  const petsMutation = useMutation({
+    mutationFn: async (payload: {
+      reservationId: string;
+      petCount: number;
+      petDetails: Array<{ name: string; species: "dog" | "cat"; notes?: string | null }>;
+      absentPetCount?: number | null;
+      note?: string | null;
+    }) => {
+      const { updateReservationPets } = await import("@/../app/(app)/(protected)/reservations/actions");
+      return updateReservationPets(payload);
+    },
+    onSuccess: (updated) => {
+      toast({ title: "Pets atualizados", description: "Dados dos pets salvos com sucesso." });
+      queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
+      queryClient.invalidateQueries({
+        queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
+      });
+      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
+      queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
+      setSelectedReservation((current) => (current?.id === updated.id ? { ...current, ...updated } : current));
+    },
+    onError: (error) => {
+      toast({
+        title: "Não foi possível atualizar os pets",
+        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      setPendingPetsUpdate(null);
     },
   });
 
@@ -463,6 +579,9 @@ export default function ReservationsPage() {
 
   const handleReservationCreated = () => {
     queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
+    queryClient.invalidateQueries({
+      queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
+    });
   };
 
   return (
@@ -470,17 +589,15 @@ export default function ReservationsPage() {
       <header className="flex flex-col gap-1">
         <div className="flex items-center gap-2 text-ink-500 text-xs font-medium uppercase tracking-wider">
           <ClipboardList className="h-3.5 w-3.5 text-brand-500" aria-hidden="true" />
-          Pipeline de pedidos
+          Gestão de Reservas
         </div>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-3xl font-bold text-ink-900 tracking-tight">Reservas</h1>
-            <p className="text-sm text-ink-500 mt-0.5">Gestão centralizada de pedidos e ocupação.</p>
+            <p className="text-sm text-ink-500 mt-0.5">Gestão centralizada de reservas e ocupação.</p>
           </div>
           <div className="flex items-center gap-3">
-            <div className="hidden text-xs font-semibold text-ink-400 md:block bg-ink-50 px-3 py-1.5 rounded-full border border-ink-100 italic">
-              Janela {formatDisplayDate(startIso)} – {formatDisplayDate(endIso)}
-            </div>
+            <ReservationWindowSelector startIso={startIso} endIso={endIso} onSelectWindow={setWindow} />
             <Button className="hidden md:inline-flex" onClick={() => setIsNewReservationOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               Nova reserva
@@ -521,8 +638,12 @@ export default function ReservationsPage() {
         onClose={() => setSelectedReservation(null)}
         onActionSelect={handleActionSelection}
         onStayActionSelect={handleStayActionSelection}
+        onEditWing={(reservation) => setPendingWingUpdate(reservation)}
+        onEditDates={(reservation) => setPendingDatesUpdate(reservation)}
+        onEditPets={(reservation) => setPendingPetsUpdate(reservation)}
         isUpdating={statusMutation.isPending}
         isStayUpdating={stayMutation.isPending}
+        isEditingDetails={wingMutation.isPending || datesMutation.isPending || petsMutation.isPending}
       />
 
       <StatusChangeDialog
@@ -538,14 +659,34 @@ export default function ReservationsPage() {
         onConfirm={handleConfirmStayChange}
         isSubmitting={stayMutation.isPending}
       />
+      <ReservationWingDialog
+        reservation={pendingWingUpdate}
+        wings={wings}
+        isSubmitting={wingMutation.isPending}
+        onClose={() => setPendingWingUpdate(null)}
+        onConfirm={(payload) => wingMutation.mutate(payload)}
+      />
+      <ReservationDatesDialog
+        reservation={pendingDatesUpdate}
+        wing={pendingDatesUpdate?.wing_id ? wingMap.get(pendingDatesUpdate.wing_id) : undefined}
+        isSubmitting={datesMutation.isPending}
+        onClose={() => setPendingDatesUpdate(null)}
+        onConfirm={(payload) => datesMutation.mutate(payload)}
+      />
+      <ReservationPetsDialog
+        reservation={pendingPetsUpdate}
+        isSubmitting={petsMutation.isPending}
+        onClose={() => setPendingPetsUpdate(null)}
+        onConfirm={(payload) => petsMutation.mutate(payload)}
+      />
 
       <NewReservationDrawer
         open={isNewReservationOpen}
         onOpenChange={setIsNewReservationOpen}
         hotel={hotel ?? null}
         wings={wingsWithAvailability}
-        availabilityStart={startIso}
-        availabilityEnd={endIso}
+        availabilityStart={availabilityStartIso}
+        availabilityEnd={availabilityEndIso}
         onCreated={() => {
           handleReservationCreated();
           setIsNewReservationOpen(false);

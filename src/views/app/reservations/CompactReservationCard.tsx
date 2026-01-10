@@ -22,7 +22,7 @@ export function CompactReservationCard({ reservation, onOpenDetails }: CompactRe
             className="flex items-center gap-4 rounded-2xl border border-ink-100 bg-white p-3 shadow-sm active:scale-[0.98] transition-transform"
         >
             {/* Date Anchor */}
-            <div className="flex flex-col items-center justify-center rounded-xl bg-ink-50 px-3 py-2 text-center min-w-[56px]">
+            <div className="flex flex-col items-center justify-center rounded-lg bg-ink-50 px-3 py-2 text-center min-w-[56px]">
                 <span className="text-xs font-bold uppercase text-ink-500">
                     {format(checkInDate, "eee", { locale: ptBR })}
                 </span>

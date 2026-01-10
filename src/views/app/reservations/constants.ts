@@ -66,7 +66,7 @@ export const STATUS_META: Record<
     cancelled: {
         label: "Cancelado",
         badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
-        description: "Tutor desistiu",
+        description: "Reserva encerrada",
     },
 };
 
@@ -94,7 +94,7 @@ export const STAY_STATUS_META: Record<
         description: "Estadia finalizada",
     },
     no_show: {
-        label: "No-show",
+        label: "Não compareceu",
         badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
         description: "Tutor não compareceu",
     },
@@ -104,6 +104,12 @@ export const SOURCE_LABEL: Record<string, string> = {
     public_form: "Site / Formulário",
     internal: "Criado no painel",
     imported: "Importado",
+};
+
+export const EVENT_TYPE_LABELS: Record<string, string> = {
+    wing_changed: "Ala alterada",
+    dates_changed: "Datas alteradas",
+    pets_updated: "Pets atualizados",
 };
 
 export const STATUS_ACTIONS: Partial<Record<ReservationStatus, ReservationAction[]>> = {
