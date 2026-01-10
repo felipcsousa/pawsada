@@ -18,9 +18,13 @@ import {
   PlayCircle,
   Check
 } from "lucide-react";
-import { IndexFaq, type FaqItem } from "@/views/IndexFaq";
+import dynamic from "next/dynamic";
+import { type FaqItem } from "@/views/IndexFaq";
 import dashboardMockup from "@/assets/dashboard-mockup.png";
 import checkinMockup from "@/assets/checkin-mockup.png";
+
+// Optimize initial load by lazy loading the FAQ section (below the fold)
+const IndexFaq = dynamic(() => import("@/views/IndexFaq").then((mod) => mod.IndexFaq));
 
 const FAQS: FaqItem[] = [
   {
