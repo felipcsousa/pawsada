@@ -101,20 +101,30 @@ export async function searchTutors(params: {
   client?: SupabaseClient<Database>;
 }): Promise<TutorSearchResult[]> {
   const limit = params.limit ?? 10;
-  const searchTerm = normalizeTextKey(params.query.trim());
+  const rawQuery = params.query.trim();
+  const searchTerm = normalizeTextKey(rawQuery);
+  const phoneTerm = buildTutorLookupKey(rawQuery);
 
   if (searchTerm.length < 2) {
     return [];
   }
 
   const supabaseClient = getClient(params.client);
+  const filters = [
+    `normalized_name.ilike.%${searchTerm}%`,
+    `email.ilike.%${searchTerm}%`,
+  ];
+
+  if (phoneTerm.length >= 2) {
+    filters.push(`normalized_whatsapp.ilike.%${phoneTerm}%`);
+  }
 
   // Search for tutors by normalized name, normalized whatsapp, or email
   const { data: tutors, error: tutorsError } = await supabaseClient
     .from("hotel_tutors")
     .select("*")
     .eq("hotel_id", params.hotelId)
-    .or(`normalized_name.ilike.%${searchTerm}%,normalized_whatsapp.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%`)
+    .or(filters.join(","))
     .limit(limit)
     .order("last_seen_at", { ascending: false, nullsFirst: false });
 
