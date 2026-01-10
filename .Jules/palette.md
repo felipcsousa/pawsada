@@ -6,6 +6,10 @@
 **Learning:** Adding a "Show Password" toggle significantly improves usability by preventing typing errors, but it introduces accessibility challenges (tab order, aria-labels).
 **Action:** When implementing password toggles, ensure the button is `type="button"`, has dynamic `aria-label` ("Show password"/"Hide password"), and the input has `padding-right` to prevent text overlap.
 
-## 2024-05-24 - Accordion Accessibility
-**Learning:** Accordions require `aria-controls` on the trigger and `id` on the content region to explicitly associate them for screen readers. Using `role="region"` and `aria-labelledby` on the content further enhances navigation.
-**Action:** When building collapsible content, always ensure the trigger button points to the content ID via `aria-controls`, and use `aria-expanded` to communicate state.
+## 2025-05-23 - Toggle Button State
+**Learning:** Buttons that act as toggles (like "Dog/Cat" selection) need explicit state indication for screen readers. Visual cues (color change) are insufficient.
+**Action:** Add `aria-pressed={isSelected}` to toggle buttons to programmatically communicate their state.
+
+## 2025-05-23 - Icon-Only Button Labels
+**Learning:** Icon-only buttons (like "Delete") are invisible to screen readers without text labels.
+**Action:** Always add `aria-label` to icon-only buttons, preferably including context (e.g., "Delete Wing A" instead of just "Delete").

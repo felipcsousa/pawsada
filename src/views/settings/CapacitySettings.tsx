@@ -284,6 +284,7 @@ export default function CapacitySettings() {
                         event.stopPropagation();
                         handleDeleteWing(wing.id);
                       }}
+                      aria-label={`Remover ala ${wing.name}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -345,6 +346,7 @@ export default function CapacitySettings() {
                       className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm ${checked ? "border-brand-500 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-600"
                         }`}
                       onClick={() => toggleSpecies(form, species)}
+                      aria-pressed={checked}
                     >
                       <PawPrint className="h-4 w-4" /> {species === "dog" ? "Cães" : "Gatos"}
                     </button>
