@@ -189,7 +189,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
       ) : null}
 
       {!isMobile && (
-        <div className="flex items-center justify-center gap-2 pt-2 opacity-60">
+        <div className="flex items-center justify-center gap-2 pt-2 opacity-60" title="Suporte Pawsada em caso de problemas com sua reserva">
           <ShieldCheckIcon className="h-3 w-3" />
           <span className="text-[10px] font-medium uppercase tracking-wide">Garantia Pawsada</span>
         </div>
@@ -228,7 +228,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
                 className="rounded-xl px-8 font-semibold shadow-md active:scale-95 transition-all"
                 style={accentColor ? { backgroundColor: accentColor } : undefined}
               >
-                Reservar
+                Solicitar reserva
               </Button>
             </DrawerTrigger>
             <DrawerContent>

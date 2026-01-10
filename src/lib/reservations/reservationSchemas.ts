@@ -1,8 +1,22 @@
 import { z } from "zod";
-import type { Database } from "@/integrations/supabase/types";
 
 export const speciesValues = ["dog", "cat"] as const;
 export const speciesEnum = z.enum(speciesValues);
+
+/**
+ * ISO date string in YYYY-MM-DD format.
+ * SCHEMA-01: Validates format, not just length.
+ */
+const isoDateSchema = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Data deve estar no formato YYYY-MM-DD")
+    .refine(
+        (date) => {
+            const parsed = new Date(date);
+            return !isNaN(parsed.getTime());
+        },
+        { message: "Data inválida" }
+    );
 
 export const petDetailSchema = z.object({
     name: z.string().min(1),
@@ -17,9 +31,10 @@ export const assignmentSchema = z.object({
     notes: z.string().max(500).optional().or(z.literal("")),
 });
 
-export const reservationBaseSchema = z.object({
-    checkInDate: z.string().min(10),
-    checkOutDate: z.string().min(10),
+// Base object without refine (for extending)
+const reservationBaseObject = z.object({
+    checkInDate: isoDateSchema,
+    checkOutDate: isoDateSchema,
     petCount: z.number().int().positive(),
     tutorName: z.string().min(2),
     tutorWhatsapp: z.string().min(10),
@@ -29,10 +44,27 @@ export const reservationBaseSchema = z.object({
     assignments: z.array(assignmentSchema).min(1),
 });
 
-export const publicReservationSchema = reservationBaseSchema.extend({
-    slug: z.string().min(1),
-});
+/**
+ * SCHEMA-02: Validates checkOutDate > checkInDate at schema level.
+ */
+const dateRangeRefine = <T extends { checkInDate: string; checkOutDate: string }>(
+    schema: z.ZodType<T>
+) =>
+    schema.refine((data) => data.checkOutDate > data.checkInDate, {
+        message: "Data de saída deve ser posterior à data de entrada",
+        path: ["checkOutDate"],
+    });
 
-export const internalReservationSchema = reservationBaseSchema.extend({
-    hotelId: z.string().uuid(),
-});
+export const reservationBaseSchema = dateRangeRefine(reservationBaseObject);
+
+export const publicReservationSchema = dateRangeRefine(
+    reservationBaseObject.extend({
+        slug: z.string().min(1),
+    })
+);
+
+export const internalReservationSchema = dateRangeRefine(
+    reservationBaseObject.extend({
+        hotelId: z.string().uuid(),
+    })
+);

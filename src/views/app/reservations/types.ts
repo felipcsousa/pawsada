@@ -33,7 +33,7 @@ export type PendingAction = {
     action: ReservationAction;
 };
 
-export type ReservationStayAction = "check_in" | "check_out" | "no_show";
+export type ReservationStayAction = "check_in" | "check_out" | "no_show" | "revert_no_show";
 
 export type PendingStayAction = {
     reservation: ReservationRecord;

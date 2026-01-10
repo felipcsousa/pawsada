@@ -1,1 +1,1 @@
-export { createInternalReservation } from "@/../app/(app)/(protected)/today/actions";
+export { createInternalReservation, searchTutorsAction } from "@/../app/(app)/(protected)/today/actions";

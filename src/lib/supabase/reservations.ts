@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { parseISO, startOfDay } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   Database,
@@ -264,9 +265,14 @@ export async function updateReservationStay(
   // BUG-01: Fetch current reservation to validate state transition
   const { data: current, error: fetchError } = await db
     .from("hotel_reservations")
-    .select("id, stay_status, hotel_id")
+    .select("id, stay_status, hotel_id, check_in_date")
     .eq("id", params.id)
-    .maybeSingle<{ id: string; stay_status: ReservationStayStatus | null; hotel_id: string }>();
+    .maybeSingle<{
+      id: string;
+      stay_status: ReservationStayStatus | null;
+      hotel_id: string;
+      check_in_date: string;
+    }>();
 
   if (fetchError) {
     throw fetchError;
@@ -280,6 +286,14 @@ export async function updateReservationStay(
   const currentStayStatus: ReservationStayStatus = current.stay_status ?? "not_arrived";
   const { assertValidStayTransition } = await import("@/lib/reservations/stayStatusMachine");
   assertValidStayTransition(currentStayStatus, params.stayStatus);
+
+  if (params.stayStatus === "no_show") {
+    const today = startOfDay(new Date());
+    const checkInDate = startOfDay(parseISO(current.check_in_date));
+    if (checkInDate.getTime() > today.getTime()) {
+      throw new Error("Não é possível marcar como não compareceu antes da data de check-in.");
+    }
+  }
 
   // SEC-03: Validate finalTotalAmount server-side
   if (params.finalTotalAmount !== undefined && params.finalTotalAmount !== null) {
@@ -333,4 +347,3 @@ export async function updateReservationStay(
 
   return updateReservation(params.id, updates, client);
 }
-

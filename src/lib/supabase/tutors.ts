@@ -6,6 +6,11 @@ import { normalizeTextKey } from "@/lib/utils/text";
 
 export type TutorRecord = Tables<"hotel_tutors">;
 
+export type TutorSearchResult = TutorRecord & {
+  pet_count: number;
+  last_reservation_date: string | null;
+};
+
 type TutorInput = {
   hotelId: string;
   fullName: string;
@@ -87,4 +92,93 @@ export async function findOrCreateTutor(input: TutorInput, client?: SupabaseClie
   }
 
   return data as TutorRecord;
+}
+
+export async function searchTutors(params: {
+  hotelId: string;
+  query: string;
+  limit?: number;
+  client?: SupabaseClient<Database>;
+}): Promise<TutorSearchResult[]> {
+  const limit = params.limit ?? 10;
+  const rawQuery = params.query.trim();
+  const searchTerm = normalizeTextKey(rawQuery);
+  const phoneTerm = buildTutorLookupKey(rawQuery);
+
+  if (searchTerm.length < 2) {
+    return [];
+  }
+
+  const supabaseClient = getClient(params.client);
+  const filters = [
+    `normalized_name.ilike.%${searchTerm}%`,
+    `email.ilike.%${searchTerm}%`,
+  ];
+
+  if (phoneTerm.length >= 2) {
+    filters.push(`normalized_whatsapp.ilike.%${phoneTerm}%`);
+  }
+
+  // Search for tutors by normalized name, normalized whatsapp, or email
+  const { data: tutors, error: tutorsError } = await supabaseClient
+    .from("hotel_tutors")
+    .select("*")
+    .eq("hotel_id", params.hotelId)
+    .or(filters.join(","))
+    .limit(limit)
+    .order("last_seen_at", { ascending: false, nullsFirst: false });
+
+  if (tutorsError) {
+    throw tutorsError;
+  }
+
+  if (!tutors || tutors.length === 0) {
+    return [];
+  }
+
+  const tutorIds = tutors.map((t) => t.id);
+
+  // Get unique pet count per tutor from hotel_pet_tutors (true pet ownership)
+  const { data: petTutorLinks, error: petLinksError } = await supabaseClient
+    .from("hotel_pet_tutors")
+    .select("tutor_id, pet_id")
+    .in("tutor_id", tutorIds);
+
+  if (petLinksError) {
+    throw petLinksError;
+  }
+
+  // Get last reservation date for each tutor
+  const { data: lastReservations, error: lastResError } = await supabaseClient
+    .from("hotel_reservations")
+    .select("tutor_id, check_in_date")
+    .in("tutor_id", tutorIds)
+    .order("check_in_date", { ascending: false });
+
+  if (lastResError) {
+    throw lastResError;
+  }
+
+  // Count unique pets per tutor
+  const petCountByTutor = new Map<string, Set<string>>();
+  petTutorLinks?.forEach((link) => {
+    if (!petCountByTutor.has(link.tutor_id)) {
+      petCountByTutor.set(link.tutor_id, new Set());
+    }
+    petCountByTutor.get(link.tutor_id)!.add(link.pet_id);
+  });
+
+  // Build the results with unique pet counts and last reservation dates
+  const results: TutorSearchResult[] = tutors.map((tutor) => {
+    const uniquePets = petCountByTutor.get(tutor.id);
+    const lastRes = lastReservations?.find((lr) => lr.tutor_id === tutor.id);
+
+    return {
+      ...tutor,
+      pet_count: uniquePets?.size ?? 0,
+      last_reservation_date: lastRes?.check_in_date ?? null,
+    };
+  });
+
+  return results;
 }

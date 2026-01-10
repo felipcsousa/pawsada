@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
+import { format } from "date-fns";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -80,7 +83,9 @@ export function StayActionDialog({
       case "check_out":
         return "Fazer check-out";
       case "no_show":
-        return "Marcar no-show";
+        return "Marcar não compareceu";
+      case "revert_no_show":
+        return "Reabrir check-in";
       default:
         return "Atualizar estadia";
     }
@@ -96,12 +101,16 @@ export function StayActionDialog({
         return "Finalize a estadia e ajuste a data/valor se necessário.";
       case "no_show":
         return "Use quando o tutor não compareceu até o fim do dia de check-in.";
+      case "revert_no_show":
+        return "Remove o status de não compareceu e reabre o check-in.";
       default:
         return null;
     }
   }, [action, reservation]);
 
   const canApplyToGroup = action === "check_in" && groupReservations.length > 1;
+  const requiresTimestamp = action === "check_in" || action === "check_out" || action === "no_show";
+  const todayIso = format(new Date(), "yyyy-MM-dd");
 
   const timestampIso = useMemo(() => (timestampLocal ? toIsoFromLocal(timestampLocal) : ""), [timestampLocal]);
   const selectedCheckInDate = useMemo(() => timestampLocal.slice(0, 10), [timestampLocal]);
@@ -122,6 +131,11 @@ export function StayActionDialog({
     if (action === "check_out") return checkOutDate !== reservation.check_out_date;
     return false;
   }, [action, checkOutDate, reservation, selectedCheckInDate]);
+
+  const noShowDateInvalid = useMemo(() => {
+    if (!reservation || action !== "no_show") return false;
+    return reservation.check_in_date > todayIso;
+  }, [action, reservation, todayIso]);
 
   const checkOutDateInvalid = useMemo(() => {
     if (!reservation || action !== "check_out") return false;
@@ -146,13 +160,171 @@ export function StayActionDialog({
 
   const disableSubmit =
     isSubmitting ||
-    !timestampLocal ||
+    (requiresTimestamp && !timestampLocal) ||
     (action === "check_in" && checkInTimestampInvalid) ||
     (action === "check_out" && (checkOutDateInvalid || checkOutTimestampInvalid || finalAmountInvalid)) ||
+    (action === "no_show" && noShowDateInvalid) ||
     (requiresNote && !note.trim());
 
   if (!pendingAction || !reservation || !action) return null;
 
+  const isMobile = useIsMobile();
+
+  // Shared form content
+  const formContent = (
+    <div className="space-y-4">
+      {requiresTimestamp ? (
+        <div className="space-y-1">
+          <Label htmlFor="stay-timestamp">Data e hora</Label>
+          <Input
+            id="stay-timestamp"
+            type="datetime-local"
+            value={timestampLocal}
+            onChange={(event) => setTimestampLocal(event.target.value)}
+          />
+          {action === "check_in" && checkInTimestampInvalid ? (
+            <p className="text-xs text-destructive">
+              A data/hora deve ser próxima da data esperada de check-in ({formatDisplayDate(reservation.check_in_date)}).
+            </p>
+          ) : null}
+          {action === "no_show" && noShowDateInvalid ? (
+            <p className="text-xs text-destructive">
+              O status de não compareceu só pode ser marcado a partir de {formatDisplayDate(reservation.check_in_date)}.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {action === "check_out" ? (
+        <div className="space-y-1">
+          <Label htmlFor="stay-checkout-date">Data de saída</Label>
+          <Input
+            id="stay-checkout-date"
+            type="date"
+            value={checkOutDate}
+            min={reservation.check_in_date}
+            onChange={(event) => setCheckOutDate(event.target.value)}
+          />
+          {checkOutDateInvalid ? (
+            <p className="text-xs text-destructive">
+              A data de saída precisa ser igual ou após {formatDisplayDate(reservation.check_in_date)}.
+            </p>
+          ) : null}
+          {checkOutTimestampInvalid ? (
+            <p className="text-xs text-destructive">
+              O horário de check-out não pode ser anterior ao check-in real.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {action === "check_out" ? (
+        <div className="space-y-1">
+          <Label htmlFor="stay-final-amount">Valor final (opcional)</Label>
+          <Input
+            id="stay-final-amount"
+            type="number"
+            step="0.01"
+            inputMode="decimal"
+            value={finalAmount}
+            onChange={(event) => setFinalAmount(event.target.value)}
+          />
+          {finalAmountInvalid ? (
+            <p className="text-xs text-destructive">Informe um valor numérico válido.</p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {canApplyToGroup ? (
+        <div className="flex items-start gap-2 rounded-xl border border-ink-100 bg-ink-50/60 px-3 py-2">
+          <Checkbox
+            id="stay-apply-group"
+            checked={applyToGroup}
+            onCheckedChange={(checked) => setApplyToGroup(Boolean(checked))}
+          />
+          <Label htmlFor="stay-apply-group" className="text-xs text-ink-700">
+            Aplicar check-in a todas as {groupReservations.length} reservas do grupo
+          </Label>
+        </div>
+      ) : null}
+
+      {requiresNote ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          Ajuste fora do combinado. Registre o motivo para manter o histórico.
+        </div>
+      ) : null}
+
+      <div className="space-y-1">
+        <Label htmlFor="stay-note">Nota interna {requiresNote ? "" : "(opcional)"}</Label>
+        <Textarea
+          id="stay-note"
+          rows={3}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+          placeholder="Ex.: tutor avisou atraso, estadia estendida, etc."
+        />
+      </div>
+    </div>
+  );
+
+  // Shared footer content
+  const footerContent = (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        className="rounded-full"
+        onClick={onClose}
+        disabled={isSubmitting}
+      >
+        Cancelar
+      </Button>
+      <Button
+        type="button"
+        className="rounded-full"
+        onClick={() =>
+          onConfirm({
+            action,
+            timestampIso,
+            checkOutDate: action === "check_out" ? checkOutDate : undefined,
+            finalTotalAmount:
+              action === "check_out"
+                ? finalAmountValue === null
+                  ? undefined
+                  : finalAmountValue
+                : undefined,
+            note: note.trim() ? note.trim() : null,
+            applyToGroup,
+          })
+        }
+        disabled={disableSubmit}
+      >
+        {isSubmitting ? "Atualizando..." : actionTitle}
+      </Button>
+    </>
+  );
+
+  // Mobile: Bottom Drawer
+  if (isMobile) {
+    return (
+      <Drawer open={Boolean(pendingAction)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
+        <DrawerContent className="max-h-[90vh] rounded-t-3xl flex flex-col">
+          <DrawerHeader className="px-6 pt-6 pb-2 shrink-0 text-left">
+            <DrawerTitle>{actionTitle}</DrawerTitle>
+            <DrawerDescription>{actionDescription}</DrawerDescription>
+          </DrawerHeader>
+          <div className="flex-1 overflow-y-auto px-6 pb-6">
+            {formContent}
+          </div>
+          <DrawerFooter className="border-t border-ink-100 px-6 py-4 shrink-0 gap-2">
+            {footerContent}
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
+  // Desktop: Dialog
   return (
     <Dialog open={Boolean(pendingAction)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <DialogContent className="rounded-2xl">
@@ -160,126 +332,9 @@ export function StayActionDialog({
           <DialogTitle>{actionTitle}</DialogTitle>
           <DialogDescription>{actionDescription}</DialogDescription>
         </DialogHeader>
-
-        <div className="space-y-4">
-          <div className="space-y-1">
-            <Label htmlFor="stay-timestamp">Data e hora</Label>
-            <Input
-              id="stay-timestamp"
-              type="datetime-local"
-              value={timestampLocal}
-              onChange={(event) => setTimestampLocal(event.target.value)}
-            />
-            {action === "check_in" && checkInTimestampInvalid ? (
-              <p className="text-xs text-destructive">
-                A data/hora deve ser próxima da data esperada de check-in ({formatDisplayDate(reservation.check_in_date)}).
-              </p>
-            ) : null}
-          </div>
-
-          {action === "check_out" ? (
-            <div className="space-y-1">
-              <Label htmlFor="stay-checkout-date">Data de saída</Label>
-              <Input
-                id="stay-checkout-date"
-                type="date"
-                value={checkOutDate}
-                min={reservation.check_in_date}
-                onChange={(event) => setCheckOutDate(event.target.value)}
-              />
-              {checkOutDateInvalid ? (
-                <p className="text-xs text-destructive">
-                  A data de saída precisa ser igual ou após {formatDisplayDate(reservation.check_in_date)}.
-                </p>
-              ) : null}
-              {checkOutTimestampInvalid ? (
-                <p className="text-xs text-destructive">
-                  O horário de check-out não pode ser anterior ao check-in real.
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {action === "check_out" ? (
-            <div className="space-y-1">
-              <Label htmlFor="stay-final-amount">Valor final (opcional)</Label>
-              <Input
-                id="stay-final-amount"
-                type="number"
-                step="0.01"
-                inputMode="decimal"
-                value={finalAmount}
-                onChange={(event) => setFinalAmount(event.target.value)}
-              />
-              {finalAmountInvalid ? (
-                <p className="text-xs text-destructive">Informe um valor numérico válido.</p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {canApplyToGroup ? (
-            <div className="flex items-start gap-2 rounded-xl border border-ink-100 bg-ink-50/60 px-3 py-2">
-              <Checkbox
-                id="stay-apply-group"
-                checked={applyToGroup}
-                onCheckedChange={(checked) => setApplyToGroup(Boolean(checked))}
-              />
-              <Label htmlFor="stay-apply-group" className="text-xs text-ink-700">
-                Aplicar check-in a todas as {groupReservations.length} reservas do grupo
-              </Label>
-            </div>
-          ) : null}
-
-          {requiresNote ? (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Ajuste fora do combinado. Registre o motivo para manter o histórico.
-            </div>
-          ) : null}
-
-          <div className="space-y-1">
-            <Label htmlFor="stay-note">Nota interna {requiresNote ? "" : "(opcional)"}</Label>
-            <Textarea
-              id="stay-note"
-              rows={3}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="Ex.: tutor avisou atraso, estadia estendida, etc."
-            />
-          </div>
-        </div>
-
+        {formContent}
         <DialogFooter className="gap-2 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-full"
-            onClick={onClose}
-            disabled={isSubmitting}
-          >
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            className="rounded-full"
-            onClick={() =>
-              onConfirm({
-                action,
-                timestampIso,
-                checkOutDate: action === "check_out" ? checkOutDate : undefined,
-                finalTotalAmount:
-                  action === "check_out"
-                    ? finalAmountValue === null
-                      ? undefined
-                      : finalAmountValue
-                    : undefined,
-                note: note.trim() ? note.trim() : null,
-                applyToGroup,
-              })
-            }
-            disabled={disableSubmit}
-          >
-            {isSubmitting ? "Atualizando..." : actionTitle}
-          </Button>
+          {footerContent}
         </DialogFooter>
       </DialogContent>
     </Dialog>
