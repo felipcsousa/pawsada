@@ -182,7 +182,9 @@ const TodayDashboard = () => {
       (sum, reservation) => sum + (reservation.final_total_amount ?? reservation.total_amount ?? 0),
       0,
     );
-    const totalCapacity = wings.reduce((sum, wing) => sum + (wing.max_pets ?? 0), 0);
+    // Only count capacity from managed wings (capacity_control=true)
+    const managedWings = wings.filter((wing) => wing.capacity_control !== false);
+    const totalCapacity = managedWings.reduce((sum, wing) => sum + (wing.max_pets ?? 0), 0);
     const occupancyRate = totalCapacity > 0 ? Math.min(100, Math.round((inHousePets / totalCapacity) * 100)) : 0;
 
     return {
