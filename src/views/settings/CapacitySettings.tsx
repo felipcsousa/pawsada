@@ -40,6 +40,7 @@ const wingSchema = z
     name: z.string().min(2, "Informe um nome"),
     description: z.string().optional().or(z.literal("")),
     allowedSpecies: z.array(z.enum(speciesValues)).min(1, "Selecione pelo menos uma espécie"),
+    capacityControl: z.boolean().default(true),
     maxPets: z.coerce.number().int().positive(),
     sharingPolicy: z.enum(sharingPolicies),
     pricingStrategy: z.enum(pricingStrategies),
@@ -75,7 +76,8 @@ const wingSchema = z
       }
     }
 
-    if (values.maxPetsPerReservation && values.maxPetsPerReservation > values.maxPets) {
+    // Only validate capacity limits when capacity control is enabled
+    if (values.capacityControl && values.maxPetsPerReservation && values.maxPetsPerReservation > values.maxPets) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "O limite por reserva não pode exceder a capacidade total.",
@@ -90,6 +92,7 @@ const defaultWingValues: WingFormValues = {
   name: "",
   description: "",
   allowedSpecies: ["dog"],
+  capacityControl: true,
   maxPets: 1,
   sharingPolicy: "exclusive",
   pricingStrategy: "per_pet",
@@ -149,6 +152,7 @@ export default function CapacitySettings() {
         name: selectedWing.name,
         description: selectedWing.description ?? "",
         allowedSpecies: selectedWing.allowed_species,
+        capacityControl: selectedWing.capacity_control,
         maxPets: selectedWing.max_pets,
         sharingPolicy: selectedWing.sharing_policy,
         pricingStrategy: selectedWing.pricing_strategy,
@@ -173,13 +177,14 @@ export default function CapacitySettings() {
         name: values.name,
         description: values.description || null,
         allowedSpecies: values.allowedSpecies,
-        maxPets: values.maxPets,
+        capacityControl: values.capacityControl,
+        maxPets: values.capacityControl ? values.maxPets : 999, // High value for simplified mode
         sharingPolicy: values.sharingPolicy,
         pricingStrategy: values.pricingStrategy,
         baseDailyRate: values.baseDailyRate ?? 0,
         pricePerPet: values.pricePerPet ?? 0,
         additionalPetRate: values.additionalPetRate ?? null,
-        maxPetsPerReservation: values.maxPetsPerReservation ?? null,
+        maxPetsPerReservation: values.capacityControl ? (values.maxPetsPerReservation ?? null) : null,
         allowMixedTutors: values.sharingPolicy === "mixed",
         notes: values.notes || null,
         isActive: values.isActive,
@@ -274,7 +279,11 @@ export default function CapacitySettings() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-sm text-ink-900">{wing.name}</p>
-                      <p className="text-xs text-ink-500">Capacidade: {wing.max_pets} pets</p>
+                      <p className="text-xs text-ink-500">
+                        {wing.capacity_control
+                          ? `Capacidade: ${wing.max_pets} pets`
+                          : "Sem limite de capacidade"}
+                      </p>
                     </div>
                     <Button
                       size="icon"
@@ -290,6 +299,11 @@ export default function CapacitySettings() {
                     </Button>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
+                    {!wing.capacity_control && (
+                      <Badge variant="secondary" className="bg-amber-50 text-amber-700 border-amber-200">
+                        Simplificado
+                      </Badge>
+                    )}
                     <Badge variant="secondary" className="bg-ink-50 text-ink-600">
                       {wing.sharing_policy === "exclusive"
                         ? "Exclusiva"
@@ -321,17 +335,35 @@ export default function CapacitySettings() {
           </div>
 
           <form className="space-y-4" onSubmit={onSubmitWing}>
+            {/* Capacity Control Toggle */}
+            <div className="flex items-center justify-between rounded-2xl border border-ink-100 px-4 py-3 bg-ink-50/50">
+              <div>
+                <p className="text-sm font-medium text-ink-900">Controle de capacidade</p>
+                <p className="text-xs text-ink-500">
+                  {form.watch("capacityControl")
+                    ? "Reservas são validadas contra limites de lotação"
+                    : "Modo simplificado: sem limite de pets, seleção direta"}
+                </p>
+              </div>
+              <Switch
+                checked={form.watch("capacityControl")}
+                onCheckedChange={(value) => form.setValue("capacityControl", value)}
+              />
+            </div>
+
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-1">
                 <label className="text-xs font-medium text-ink-500">Nome</label>
                 <Input placeholder="Suíte Azul" {...form.register("name")} />
                 <FormError message={form.formState.errors.name?.message} />
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-ink-500">Capacidade máxima</label>
-                <Input type="number" min={1} {...form.register("maxPets", { valueAsNumber: true })} />
-                <FormError message={form.formState.errors.maxPets?.message} />
-              </div>
+              {form.watch("capacityControl") && (
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-ink-500">Capacidade máxima</label>
+                  <Input type="number" min={1} {...form.register("maxPets", { valueAsNumber: true })} />
+                  <FormError message={form.formState.errors.maxPets?.message} />
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -413,14 +445,16 @@ export default function CapacitySettings() {
               </div>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
-              <NumberField
-                labelText="Máx. por reserva"
-                name="maxPetsPerReservation"
-                control={form}
-                placeholder="Opcional"
-              />
-            </div>
+            {form.watch("capacityControl") && (
+              <div className="grid gap-4 md:grid-cols-2">
+                <NumberField
+                  labelText="Máx. por reserva"
+                  name="maxPetsPerReservation"
+                  control={form}
+                  placeholder="Opcional"
+                />
+              </div>
+            )}
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-ink-500">Notas internas</label>
