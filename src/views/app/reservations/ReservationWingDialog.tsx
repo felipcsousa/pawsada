@@ -96,7 +96,10 @@ export function ReservationWingDialog({
                 <div>
                   <p className="font-semibold text-ink-900">{wing.name}</p>
                   <p className="text-xs text-ink-500">
-                    {wing.allowed_species.join(" / ")} · {wing.max_pets} pets
+                    {wing.allowed_species.join(" / ")}
+                    {wing.capacity_control
+                      ? ` · ${wing.max_pets} pets`
+                      : " · Simplificado"}
                   </p>
                 </div>
                 {selectedWingId === wing.id ? (
