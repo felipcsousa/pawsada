@@ -51,11 +51,17 @@ export function NewReservationDrawer({
 }: DrawerProps) {
   const { toast } = useToast();
 
-  // Determine if explicit wing selection is needed (simplified mode or multiple prices)
+  // Determine if explicit wing selection is needed (simplified mode or different pricing)
   const hasSimplifiedWings = wings.some((w) => !w.capacity_control);
-  const hasMultiplePrices = wings.length > 1 &&
-    new Set(wings.map((w) => w.price_per_pet)).size > 1;
-  const requireExplicitSelection = hasSimplifiedWings || hasMultiplePrices;
+  const hasMultiplePricingConfigs = useMemo(() => {
+    if (wings.length <= 1) return false;
+    // Create a pricing signature for each wing
+    const signatures = wings.map((w) =>
+      `${w.pricing_strategy}|${w.base_daily_rate}|${w.price_per_pet}|${w.additional_pet_rate ?? 0}`
+    );
+    return new Set(signatures).size > 1;
+  }, [wings]);
+  const requireExplicitSelection = hasSimplifiedWings || hasMultiplePricingConfigs;
 
   const {
     species,
@@ -405,14 +411,18 @@ export function NewReservationDrawer({
                   type="button"
                   onClick={() => setSelectedWingId(wing.id)}
                   className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${selectedWingId === wing.id
-                      ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
-                      : "border-ink-200 hover:border-ink-300"
+                    ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
+                    : "border-ink-200 hover:border-ink-300"
                     }`}
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium text-ink-900">{wing.name}</span>
                     <span className="text-sm font-semibold text-ink-700">
-                      {formatCurrency(wing.price_per_pet)}/pet
+                      {wing.pricing_strategy === "per_pet"
+                        ? `${formatCurrency(wing.price_per_pet)}/pet`
+                        : wing.pricing_strategy === "base_plus_pet"
+                          ? `a partir de ${formatCurrency(wing.base_daily_rate)}`
+                          : "ver preço"}
                     </span>
                   </div>
                   {wing.description && (

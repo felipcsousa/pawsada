@@ -6,6 +6,7 @@ import {
     determineAllocation,
     getAllocationValidationMessage,
     addDaysISO,
+    buildNightRange,
     type WingAvailabilityPayload,
 } from "@/lib/reservations/newReservationHelpers";
 
@@ -86,11 +87,35 @@ export function useReservationSelection({
         if (!requireExplicitSelection || !selectedWingId) return null;
         const wing = wings.find((w) => w.id === selectedWingId);
         if (!wing) return null;
+
+        // Validate: check for blocked periods
+        const nights = buildNightRange(checkIn, checkOut);
+        for (const date of nights) {
+            const day = wing.availability.find((d) => d.date === date);
+            if (day?.status === "blocked") {
+                return {
+                    status: "unavailable" as const,
+                    reason: "DATES_UNAVAILABLE" as const,
+                };
+            }
+            // For managed mode, also check capacity
+            if (wing.capacity_control && day) {
+                const remaining = day.remainingPets ?? wing.max_pets;
+                if (remaining < petCount) {
+                    return {
+                        status: "unavailable" as const,
+                        reason: "EXCEEDS_CAPACITY" as const,
+                        capacity: remaining,
+                    };
+                }
+            }
+        }
+
         return {
             status: "success" as const,
             assignments: [{ wing, petCount }],
         };
-    }, [requireExplicitSelection, selectedWingId, wings, petCount]);
+    }, [requireExplicitSelection, selectedWingId, wings, petCount, checkIn, checkOut]);
 
     // Auto allocation (original behavior)
     const autoAllocation = useMemo(
