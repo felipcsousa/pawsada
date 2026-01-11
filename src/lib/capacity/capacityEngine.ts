@@ -16,7 +16,7 @@ export type WingAvailabilityDay = {
   reservedPets: number;
   hardReservedPets: number;
   softReservedPets: number;
-  remainingPets: number;
+  remainingPets: number | null; // null = unlimited (simplified mode)
   occupancyPercent: number;
   status: CapacityStatus;
   blockedReason?: string | null;
@@ -64,11 +64,11 @@ export function buildWingCalendar({
         reservedPets: 0,
         hardReservedPets: 0,
         softReservedPets: 0,
-        remainingPets: blocked ? 0 : Infinity,
+        remainingPets: blocked ? 0 : null, // null = unlimited (JSON-serializable)
         occupancyPercent: 0,
         status: blocked ? "blocked" : "available",
         blockedReason: blocked?.reason ?? null,
-      };
+      } as WingAvailabilityDay;
     });
   }
 

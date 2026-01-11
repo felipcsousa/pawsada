@@ -178,13 +178,15 @@ export default function CapacitySettings() {
         description: values.description || null,
         allowedSpecies: values.allowedSpecies,
         capacityControl: values.capacityControl,
-        maxPets: values.capacityControl ? values.maxPets : 999, // High value for simplified mode
+        // Keep max_pets as-is; logic ignores it when capacity_control=false
+        maxPets: values.maxPets,
         sharingPolicy: values.sharingPolicy,
         pricingStrategy: values.pricingStrategy,
         baseDailyRate: values.baseDailyRate ?? 0,
         pricePerPet: values.pricePerPet ?? 0,
         additionalPetRate: values.additionalPetRate ?? null,
-        maxPetsPerReservation: values.capacityControl ? (values.maxPetsPerReservation ?? null) : null,
+        // Keep maxPetsPerReservation as-is; logic ignores it when capacity_control=false
+        maxPetsPerReservation: values.maxPetsPerReservation ?? null,
         allowMixedTutors: values.sharingPolicy === "mixed",
         notes: values.notes || null,
         isActive: values.isActive,

@@ -143,6 +143,18 @@ function sortWingsByPriority(a: WingAvailabilityPayload, b: WingAvailabilityPayl
 }
 
 function getMaxAssignablePets(wing: WingAvailabilityPayload, nights: string[]) {
+  // For simplified mode: only check for blocked periods, no capacity limits
+  if (!wing.capacity_control) {
+    for (const date of nights) {
+      const day = wing.availability.find((item) => item.date === date);
+      if (day?.status === "blocked") {
+        return 0; // Blocked period
+      }
+    }
+    return Number.MAX_SAFE_INTEGER; // Unlimited capacity
+  }
+
+  // Managed mode: check availability and capacity limits
   let max = wing.max_pets;
   for (const date of nights) {
     const day = wing.availability.find((item) => item.date === date);
@@ -150,7 +162,9 @@ function getMaxAssignablePets(wing: WingAvailabilityPayload, nights: string[]) {
     if (day.status === "blocked") {
       return 0;
     }
-    max = Math.min(max, day.remainingPets);
+    if (day.remainingPets !== null) {
+      max = Math.min(max, day.remainingPets);
+    }
   }
 
   const reservationLimit = wing.max_pets_per_reservation ?? wing.max_pets;
