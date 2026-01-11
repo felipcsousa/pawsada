@@ -50,6 +50,13 @@ export function NewReservationDrawer({
   onCreated,
 }: DrawerProps) {
   const { toast } = useToast();
+
+  // Determine if explicit wing selection is needed (simplified mode or multiple prices)
+  const hasSimplifiedWings = wings.some((w) => !w.capacity_control);
+  const hasMultiplePrices = wings.length > 1 &&
+    new Set(wings.map((w) => w.price_per_pet)).size > 1;
+  const requireExplicitSelection = hasSimplifiedWings || hasMultiplePrices;
+
   const {
     species,
     setSpecies,
@@ -63,10 +70,14 @@ export function NewReservationDrawer({
     allocation,
     quote,
     validationMessage,
+    selectedWingId,
+    setSelectedWingId,
+    wingsForSpecies,
   } = useReservationSelection({
     wings,
     availabilityStart,
     availabilityEnd,
+    requireExplicitSelection,
   });
 
   const [selectedTutor, setSelectedTutor] = useState<TutorRecord | null>(null);
@@ -379,6 +390,45 @@ export function NewReservationDrawer({
       </section>
 
       <section className="space-y-4">
+        {/* Wing/Area Selector - shown when explicit selection is required */}
+        {requireExplicitSelection && wingsForSpecies.length > 0 && (
+          <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink-700">
+              <PawPrint className="h-4 w-4" />
+              Área de hospedagem
+            </div>
+            <p className="mt-2 text-xs text-ink-500">Selecione onde o pet será hospedado.</p>
+            <div className="mt-4 space-y-2">
+              {wingsForSpecies.map((wing) => (
+                <button
+                  key={wing.id}
+                  type="button"
+                  onClick={() => setSelectedWingId(wing.id)}
+                  className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${selectedWingId === wing.id
+                      ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
+                      : "border-ink-200 hover:border-ink-300"
+                    }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-ink-900">{wing.name}</span>
+                    <span className="text-sm font-semibold text-ink-700">
+                      {formatCurrency(wing.price_per_pet)}/pet
+                    </span>
+                  </div>
+                  {wing.description && (
+                    <p className="text-xs text-ink-500 mt-0.5">{wing.description}</p>
+                  )}
+                  {!wing.capacity_control && (
+                    <Badge variant="secondary" className="mt-1 bg-amber-50 text-amber-700 text-[10px]">
+                      Simplificado
+                    </Badge>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* 5. ESTIMATIVA */}
         <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
           <div className="flex items-center justify-between">
