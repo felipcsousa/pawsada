@@ -14,6 +14,11 @@ export type ReservationSelectionProps = {
     availabilityStart: string;
     availabilityEnd: string;
     initialPetCount?: number;
+    /** 
+     * When true, requires explicit wing selection instead of auto-allocation.
+     * Useful for simplified mode or when wings have different prices.
+     */
+    requireExplicitSelection?: boolean;
 };
 
 export function useReservationSelection({
@@ -21,6 +26,7 @@ export function useReservationSelection({
     availabilityStart,
     availabilityEnd,
     initialPetCount = 1,
+    requireExplicitSelection = false,
 }: ReservationSelectionProps) {
     const [species, setSpecies] = useState<Database["public"]["Enums"]["pet_species"]>("dog");
     const [petCount, setPetCount] = useState(initialPetCount);
@@ -29,8 +35,33 @@ export function useReservationSelection({
         const candidate = addDaysISO(availabilityStart, 1);
         return candidate > availabilityEnd ? availabilityEnd : candidate;
     });
+    const [selectedWingId, setSelectedWingId] = useState<string | null>(null);
 
     const speciesOptions = useMemo(() => deriveSpeciesOptions(wings), [wings]);
+
+    // Filter wings by selected species
+    const wingsForSpecies = useMemo(
+        () => wings.filter((w) => w.allowed_species.includes(species)),
+        [wings, species],
+    );
+
+    // Auto-select first wing when requiring explicit selection and none selected
+    useEffect(() => {
+        if (requireExplicitSelection && !selectedWingId && wingsForSpecies.length > 0) {
+            setSelectedWingId(wingsForSpecies[0].id);
+        }
+    }, [requireExplicitSelection, selectedWingId, wingsForSpecies]);
+
+    // Reset wing selection when species changes if current wing doesn't support it
+    useEffect(() => {
+        if (selectedWingId) {
+            const wing = wings.find((w) => w.id === selectedWingId);
+            if (wing && !wing.allowed_species.includes(species)) {
+                const fallback = wingsForSpecies[0];
+                setSelectedWingId(fallback?.id ?? null);
+            }
+        }
+    }, [species, selectedWingId, wings, wingsForSpecies]);
 
     useEffect(() => {
         if (speciesOptions.length && !speciesOptions.includes(species)) {
@@ -50,7 +81,19 @@ export function useReservationSelection({
         });
     }, [availabilityEnd, checkIn]);
 
-    const allocation = useMemo(
+    // Explicit allocation (for simplified mode or manual selection)
+    const explicitAllocation = useMemo(() => {
+        if (!requireExplicitSelection || !selectedWingId) return null;
+        const wing = wings.find((w) => w.id === selectedWingId);
+        if (!wing) return null;
+        return {
+            status: "success" as const,
+            assignments: [{ wing, petCount }],
+        };
+    }, [requireExplicitSelection, selectedWingId, wings, petCount]);
+
+    // Auto allocation (original behavior)
+    const autoAllocation = useMemo(
         () =>
             determineAllocation({
                 wings,
@@ -61,6 +104,9 @@ export function useReservationSelection({
             }),
         [wings, species, petCount, checkIn, checkOut],
     );
+
+    // Use explicit allocation if available, otherwise auto
+    const allocation = explicitAllocation ?? autoAllocation;
 
     const quote = useMemo(() => {
         if (allocation.status !== "success") return null;
@@ -109,5 +155,10 @@ export function useReservationSelection({
         allocation,
         quote,
         validationMessage,
+        // New: explicit wing selection for simplified mode
+        selectedWingId,
+        setSelectedWingId,
+        wingsForSpecies,
     };
 }
+
