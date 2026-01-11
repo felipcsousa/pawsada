@@ -73,7 +73,13 @@ export async function validateCheckoutExtension({
         (r) => r.id !== reservationId
     );
 
-    // Check availability for extended nights only
+    // Check for blocked periods (applies to both managed and simplified modes)
+    const { isRangeBlocked } = await import("@/lib/reservations/reservationValidation");
+    if (isRangeBlocked(wing, currentCheckOutDate, newCheckOutDate)) {
+        return { valid: false, message: "O período de extensão inclui datas bloqueadas." };
+    }
+
+    // Check availability for extended nights only (skipped in simplified mode by assertWingAvailability)
     try {
         assertWingAvailability({
             reservations: otherReservations,

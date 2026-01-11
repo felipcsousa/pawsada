@@ -74,6 +74,11 @@ export function assertWingAvailability({
     petCount: number;
     tutorId: string;
 }) {
+    // Simplified mode: skip capacity validation entirely
+    if (!wing.capacity_control) {
+        return;
+    }
+
     const nights = buildNightRange(checkInDate, checkOutDate);
     const exclusiveUse = wing.sharing_policy !== "mixed";
 
