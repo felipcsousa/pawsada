@@ -8,9 +8,11 @@ interface StatsHeroProps {
     variation: number; // Percentage
     onNewBooking: () => void;
     onQuickCheckin: () => void;
+    /** When true, hide occupancy rate (for simplified mode) */
+    hideOccupancy?: boolean;
 }
 
-export function StatsHero({ totalRevenue, occupancyRate, variation, onNewBooking, onQuickCheckin }: StatsHeroProps) {
+export function StatsHero({ totalRevenue, occupancyRate, variation, onNewBooking, onQuickCheckin, hideOccupancy = false }: StatsHeroProps) {
     return (
         <div className="col-span-1 lg:col-span-2">
             <Card className="relative h-full overflow-hidden border-none bg-gradient-to-br from-ink-900 to-ink-800 p-6 lg:p-8 text-white shadow-xl dark:from-ink-950 dark:to-black">
@@ -29,7 +31,9 @@ export function StatsHero({ totalRevenue, occupancyRate, variation, onNewBooking
                                 <span className={`inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ${variation >= 0 ? 'bg-success/10 text-success-300 ring-success/20' : 'bg-warning/10 text-warning-300 ring-warning/20'}`}>
                                     {variation >= 0 ? "+" : ""}{variation}% vs mês passado
                                 </span>
-                                <span className="text-xs text-ink-400"> • {occupancyRate}% Ocupação</span>
+                                {!hideOccupancy && (
+                                    <span className="text-xs text-ink-400"> • {occupancyRate}% Ocupação</span>
+                                )}
                             </div>
                         </div>
                         <div className="rounded-full bg-white/5 p-3 backdrop-blur-sm">

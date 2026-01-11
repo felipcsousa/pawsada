@@ -135,6 +135,13 @@ const TodayDashboard = () => {
     }));
   }, [wings, reservations, reservationRangeStartIso, availabilityEndIso, hotelRecord?.capacity_alert_threshold]);
 
+  // Check if ALL wings are in simplified mode (no capacity control)
+  // When true, hide occupancy-related metrics as they don't apply
+  const isAllSimplifiedMode = useMemo(
+    () => wings.length > 0 && wings.every((wing) => !wing.capacity_control),
+    [wings],
+  );
+
   const weeklyOccupancy = useMemo(
     () =>
       buildWeeklyOccupancyChartData({
@@ -395,6 +402,7 @@ const TodayDashboard = () => {
           variation={overview.revenueVariation}
           onNewBooking={handleNewBooking}
           onQuickCheckin={handleQuickCheckin}
+          hideOccupancy={isAllSimplifiedMode}
         />
 
         {/* KPI Grid takes 1 column on desktop */}
@@ -416,15 +424,22 @@ const TodayDashboard = () => {
       {/* Bottom Section: Charts & Feed */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
         <div className="lg:col-span-2">
-          <OccupancyChart
-            data={weeklyOccupancy}
-            loading={loadingWings || loadingReservations}
-            emptyMessage={
-              wingsWithAvailability.length
-                ? "Sem ocupação registrada no período analisado."
-                : "Cadastre e ative alas para começar a acompanhar a ocupação."
-            }
-          />
+          {isAllSimplifiedMode ? (
+            <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-ink-100 bg-surface p-6 shadow-sm text-center">
+              <p className="text-sm font-medium text-ink-600">Modo Simplificado</p>
+              <p className="mt-2 text-xs text-ink-400">Controle de capacidade desativado. Use as configurações de alas para ativar limites de ocupação.</p>
+            </div>
+          ) : (
+            <OccupancyChart
+              data={weeklyOccupancy}
+              loading={loadingWings || loadingReservations}
+              emptyMessage={
+                wingsWithAvailability.length
+                  ? "Sem ocupação registrada no período analisado."
+                  : "Cadastre e ative alas para começar a acompanhar a ocupação."
+              }
+            />
+          )}
         </div>
         <div className="lg:col-span-1">
           {loadingActivity ? (
