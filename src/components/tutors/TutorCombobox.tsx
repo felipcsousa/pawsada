@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
     Command,
-    CommandEmpty,
     CommandGroup,
     CommandInput,
     CommandItem,
@@ -138,8 +137,8 @@ export function TutorCombobox({
                         )}
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-full p-0" align="start">
-                    <Command>
+                <PopoverContent className="w-full p-0" align="start" portalled={false}>
+                    <Command shouldFilter={false}>
                         <CommandInput
                             placeholder="Buscar por nome, WhatsApp ou e-mail..."
                             value={query}
@@ -155,7 +154,12 @@ export function TutorCombobox({
                                     {results.map((tutor) => (
                                         <CommandItem
                                             key={tutor.id}
-                                            value={tutor.id}
+                                            value={tutor.full_name}
+                                            keywords={[
+                                                tutor.whatsapp,
+                                                tutor.email ?? "",
+                                                String(tutor.pet_count),
+                                            ]}
                                             onSelect={() => handleSelectTutor(tutor)}
                                             className="cursor-pointer"
                                         >
@@ -187,24 +191,29 @@ export function TutorCombobox({
                                     ))}
                                 </CommandGroup>
                             ) : query.length >= 2 ? (
-                                <CommandEmpty>
-                                    Nenhum tutor encontrado
+                                <>
+                                    <div className="py-6 text-center text-sm text-ink-500">
+                                        Nenhum tutor encontrado
+                                    </div>
                                     {showCreateNewOption && (
-                                        <CommandItem
-                                            onSelect={handleCreateNew}
-                                            className="mt-2 cursor-pointer border-t border-ink-100 bg-brand-50/50"
-                                        >
-                                            <Plus className="mr-2 h-4 w-4 text-brand-600" />
-                                            <span className="text-brand-700">
-                                                Criar novo tutor "{query}"
-                                            </span>
-                                        </CommandItem>
+                                        <CommandGroup>
+                                            <CommandItem
+                                                value={query}
+                                                onSelect={handleCreateNew}
+                                                className="mt-2 cursor-pointer border-t border-ink-100 bg-brand-50/50"
+                                            >
+                                                <Plus className="mr-2 h-4 w-4 text-brand-600" />
+                                                <span className="text-brand-700">
+                                                    Criar novo tutor "{query}"
+                                                </span>
+                                            </CommandItem>
+                                        </CommandGroup>
                                     )}
-                                </CommandEmpty>
+                                </>
                             ) : (
-                                <CommandEmpty>
+                                <div className="py-6 text-center text-sm text-ink-500">
                                     Digite pelo menos 2 caracteres para buscar
-                                </CommandEmpty>
+                                </div>
                             )}
                         </CommandList>
                     </Command>

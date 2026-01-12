@@ -69,9 +69,10 @@ export function ReservationWingDialog({
     selectedInvalid ||
     selectedWingId === reservation.wing_id;
 
-  if (!reservation) return null;
-
+  // MUST be called before any early returns (Rules of Hooks)
   const isMobile = useIsMobile();
+
+  if (!reservation) return null;
 
   // Shared form content
   const formContent = (

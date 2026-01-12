@@ -12,6 +12,7 @@ import {
 import { validateCheckoutExtension as coreValidateCheckoutExtension } from "@/lib/reservations/checkoutValidation";
 import type { ReservationPetDetail } from "@/lib/supabase/reservations";
 import { ensurePetsForTutor, getPetRecordByDescriptor } from "@/lib/supabase/pets";
+import { requireAuth } from "@/lib/actions/commonActionUtils";
 
 
 
@@ -211,15 +212,10 @@ async function replaceReservationPets(params: {
 }
 
 export async function updateReservationWing(params: UpdateReservationWingParams) {
-  const supabaseServer = await createSupabaseServerClient();
-  const { data: authData, error: authError } = await supabaseServer.auth.getUser();
-  if (authError) throw authError;
-  if (!authData?.user) {
-    throw new Error("É preciso estar autenticado para alterar reservas.");
-  }
+  const { user } = await requireAuth("É preciso estar autenticado para alterar reservas.");
 
   const reservation = await fetchReservation(params.reservationId);
-  await assertHotelOwner(reservation.hotel_id, authData.user.id);
+  await assertHotelOwner(reservation.hotel_id, user.id);
   assertReservationEditable(reservation);
 
   const wing = await fetchWing(params.newWingId, reservation.hotel_id);
@@ -308,28 +304,23 @@ export async function updateReservationWing(params: UpdateReservationWingParams)
     status: updated.status,
     eventType: "wing_changed",
     note: note || null,
-    actorId: authData.user.id,
-    actorName: authData.user.user_metadata?.full_name ?? null,
-    actorEmail: authData.user.email ?? null,
+    actorId: user.id,
+    actorName: user.user_metadata?.full_name ?? null,
+    actorEmail: user.email ?? null,
   });
 
   return updated as Tables<"hotel_reservations">;
 }
 
 export async function updateReservationDates(params: UpdateReservationDatesParams) {
-  const supabaseServer = await createSupabaseServerClient();
-  const { data: authData, error: authError } = await supabaseServer.auth.getUser();
-  if (authError) throw authError;
-  if (!authData?.user) {
-    throw new Error("É preciso estar autenticado para alterar reservas.");
-  }
+  const { user } = await requireAuth("É preciso estar autenticado para alterar reservas.");
 
   if (params.newCheckOutDate <= params.newCheckInDate) {
     throw new Error("A data de saída precisa ser posterior à data de entrada.");
   }
 
   const reservation = await fetchReservation(params.reservationId);
-  await assertHotelOwner(reservation.hotel_id, authData.user.id);
+  await assertHotelOwner(reservation.hotel_id, user.id);
   assertReservationEditable(reservation);
 
   if (!reservation.wing_id) {
@@ -415,21 +406,16 @@ export async function updateReservationDates(params: UpdateReservationDatesParam
     status: updated.status,
     eventType: "dates_changed",
     note: noteSegments.join(" "),
-    actorId: authData.user.id,
-    actorName: authData.user.user_metadata?.full_name ?? null,
-    actorEmail: authData.user.email ?? null,
+    actorId: user.id,
+    actorName: user.user_metadata?.full_name ?? null,
+    actorEmail: user.email ?? null,
   });
 
   return updated as Tables<"hotel_reservations">;
 }
 
 export async function updateReservationPets(params: UpdateReservationPetsParams) {
-  const supabaseServer = await createSupabaseServerClient();
-  const { data: authData, error: authError } = await supabaseServer.auth.getUser();
-  if (authError) throw authError;
-  if (!authData?.user) {
-    throw new Error("É preciso estar autenticado para alterar reservas.");
-  }
+  const { user } = await requireAuth("É preciso estar autenticado para alterar reservas.");
 
   if (params.petCount <= 0) {
     throw new Error("Informe ao menos um pet.");
@@ -445,7 +431,7 @@ export async function updateReservationPets(params: UpdateReservationPetsParams)
   }
 
   const reservation = await fetchReservation(params.reservationId);
-  await assertHotelOwner(reservation.hotel_id, authData.user.id);
+  await assertHotelOwner(reservation.hotel_id, user.id);
   assertReservationEditable(reservation);
 
   if (!reservation.wing_id) {
@@ -537,9 +523,9 @@ export async function updateReservationPets(params: UpdateReservationPetsParams)
     status: updated.status,
     eventType: "pets_updated",
     note: noteSegments.join(" "),
-    actorId: authData.user.id,
-    actorName: authData.user.user_metadata?.full_name ?? null,
-    actorEmail: authData.user.email ?? null,
+    actorId: user.id,
+    actorName: user.user_metadata?.full_name ?? null,
+    actorEmail: user.email ?? null,
   });
 
   return updated as Tables<"hotel_reservations">;

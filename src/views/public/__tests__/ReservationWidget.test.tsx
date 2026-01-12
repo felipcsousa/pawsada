@@ -24,6 +24,7 @@ jest.mock("@/hooks/useReservationSelection", () => ({
     },
     quote: { totalAmount: 300, totalNights: 2, allocationCount: 1 },
     validationMessage: null,
+    wingsForSpecies: [{ id: "wing-1", name: "Ala Jardim" }],
   }),
 }));
 
@@ -71,7 +72,8 @@ describe("ReservationWidget", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Solicitar Reserva/i }));
+    const submitButtons = screen.getAllByRole("button", { name: /Solicitar Reserva/i });
+    fireEvent.click(submitButtons[0]);
 
     fireEvent.change(screen.getByPlaceholderText("Ex: Luna"), { target: { value: "Rex" } });
     const continueButtons = screen.getAllByRole("button", { name: /Continuar/i });

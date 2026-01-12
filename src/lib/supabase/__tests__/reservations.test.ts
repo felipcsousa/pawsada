@@ -1,5 +1,9 @@
 import { createReservation, fetchReservations, updateReservationStatus, updateReservationStay, ReservationInput, ReservationStatus } from "../reservations";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+
+
 
 jest.mock("@/integrations/supabase/client", () => ({
     supabase: {
@@ -17,7 +21,7 @@ describe("reservations supabase wrapper", () => {
 
     describe("createReservation", () => {
         it("inserts a new reservation and returns the data", async () => {
-            const mockInput = {
+            const mockInput: ReservationInput = {
                 hotelId: mockHotelId,
                 checkInDate: "2023-12-01",
                 checkOutDate: "2023-12-05",
@@ -41,10 +45,12 @@ describe("reservations supabase wrapper", () => {
             const result = await createReservation(mockInput);
 
             expect(supabase.from).toHaveBeenCalledWith("hotel_reservations");
-            expect(mockInsert).toHaveBeenCalledWith(expect.objectContaining({
-                hotel_id: mockHotelId,
-                tutor_name: "John Doe",
-            }));
+            expect(mockInsert).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    hotel_id: mockHotelId,
+                    tutor_name: "John Doe",
+                })
+            );
             expect(result).toEqual(mockData);
         });
 
@@ -56,8 +62,16 @@ describe("reservations supabase wrapper", () => {
                 maybeSingle: jest.fn().mockResolvedValue({ data: null, error: mockError }),
             });
 
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            await expect(createReservation({} as any)).rejects.toThrow("Supabase error");
+            const invalidInput: ReservationInput = {
+                hotelId: "",
+                checkInDate: "",
+                checkOutDate: "",
+                petCount: 0,
+                tutorName: "",
+                tutorWhatsapp: "",
+            };
+
+            await expect(createReservation(invalidInput)).rejects.toThrow("Supabase error");
         });
     });
 
@@ -136,14 +150,18 @@ describe("reservations supabase wrapper", () => {
 
             const result = await updateReservationStatus(mockParams);
 
-            expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({
-                status: "confirmed",
-                last_status_actor: "Admin",
-            }));
-            expect(mockInsertEvent).toHaveBeenCalledWith(expect.objectContaining({
-                reservation_id: mockReservationId,
-                status: "confirmed",
-            }));
+            expect(mockUpdate).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    status: "confirmed",
+                    last_status_actor: "Admin",
+                })
+            );
+            expect(mockInsertEvent).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    reservation_id: mockReservationId,
+                    status: "confirmed",
+                })
+            );
             expect(result).toEqual(mockReservation);
         });
     });
@@ -225,7 +243,7 @@ describe("reservations supabase wrapper", () => {
         });
 
         it("throws error if reservation not found", async () => {
-             const mockParams = {
+            const mockParams = {
                 id: mockReservationId,
                 stayStatus: "checked_in" as const,
             };
@@ -241,7 +259,7 @@ describe("reservations supabase wrapper", () => {
                 maybeSingle: mockMaybeSingle,
             });
 
-             await expect(updateReservationStay(mockParams)).rejects.toThrow("Reserva não encontrada.");
+            await expect(updateReservationStay(mockParams)).rejects.toThrow("Reserva não encontrada.");
         });
     });
 });

@@ -6,8 +6,7 @@
     ],
     "ignoreDependencies": [],
     "entry": [
-        "app/**/*.{ts,tsx}",
-        "middleware.ts"
+        "app/**/*.{ts,tsx}"
     ],
     "project": [
         "src/**/*.{ts,tsx}"

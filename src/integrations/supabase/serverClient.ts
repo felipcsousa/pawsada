@@ -38,12 +38,7 @@ export async function createSupabaseServerClient() {
   });
 }
 
-/**
- * @deprecated Use `createSupabaseServerClient()` para ter contexto de sessão.
- * Este cliente não tem acesso aos cookies e `auth.getUser()` retornará null.
- * Mantido apenas para compatibilidade com código legado.
- */
-export { createSupabaseServerClient as createServerClient };
+
 
 /**
  * Cliente estático para uso em Server Components com unstable_cache.

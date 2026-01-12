@@ -88,6 +88,18 @@ export function useReservationSelection({
         const wing = wings.find((w) => w.id === selectedWingId);
         if (!wing) return null;
 
+        // Validate: check for blocked periods and managed capacity limits
+        if (wing.capacity_control) {
+            const reservationLimit = wing.max_pets_per_reservation ?? wing.max_pets;
+            if (petCount > reservationLimit) {
+                return {
+                    status: "unavailable" as const,
+                    reason: "EXCEEDS_CAPACITY" as const,
+                    capacity: reservationLimit,
+                };
+            }
+        }
+
         // Validate: check for blocked periods
         const nights = buildNightRange(checkIn, checkOut);
         for (const date of nights) {
@@ -186,4 +198,3 @@ export function useReservationSelection({
         wingsForSpecies,
     };
 }
-

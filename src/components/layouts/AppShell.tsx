@@ -9,8 +9,8 @@ import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/s
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 import { AppSidebar } from "./AppSidebar";
-import { useAuth } from "@/hooks/useAuth";
-import { useLogout } from "@/hooks/useLogout";
+import { UserMenuItems } from "./UserMenuItems";
+import { useUserMeta } from "@/hooks/useUserMeta";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { APP_NAV_ITEMS, splitMobileNavItems } from "@/components/layouts/app-nav";
 
@@ -20,8 +20,7 @@ type AppShellProps = {
 
 export const AppShell = ({ children }: AppShellProps) => {
   const pathname = usePathname();
-  const { user } = useAuth();
-  const { handleLogout, isLoggingOut } = useLogout();
+  const { userInitial, userName, userEmail } = useUserMeta();
   const {
     loading: onboardingLoading,
     isRefreshing: onboardingRefreshing,
@@ -29,12 +28,7 @@ export const AppShell = ({ children }: AppShellProps) => {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const { pinned: mobilePinnedNavItems, overflow: overflowMobileNavItems } = splitMobileNavItems(APP_NAV_ITEMS);
 
-  const userInitial = useMemo(
-    () => user?.user_metadata?.full_name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U",
-    [user],
-  );
-  const userName = user?.user_metadata?.full_name || "Usuário";
-  const userEmail = user?.email || "";
+
 
   // Show loading while checking onboarding status
   if (onboardingLoading) {
@@ -146,34 +140,7 @@ export const AppShell = ({ children }: AppShellProps) => {
                   </div>
                 </div>
                 <div className="flex flex-col overflow-hidden rounded-xl border border-ink-200">
-                  <Link
-                    href="/settings/account"
-                    className="flex items-center gap-3 px-3 py-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
-                    onClick={() => setIsMoreOpen(false)}
-                  >
-                    <UserRound className="h-4 w-4" />
-                    Conta
-                  </Link>
-                  <Link
-                    href="/settings"
-                    className="flex items-center gap-3 px-3 py-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
-                    onClick={() => setIsMoreOpen(false)}
-                  >
-                    <Settings className="h-4 w-4" />
-                    Configurações
-                  </Link>
-                  <button
-                    type="button"
-                    className="flex items-center gap-3 px-3 py-3 text-left text-sm font-medium text-destructive hover:bg-ink-50"
-                    onClick={async () => {
-                      setIsMoreOpen(false);
-                      await handleLogout();
-                    }}
-                    disabled={isLoggingOut}
-                  >
-                    <LogOut className="h-4 w-4" />
-                    {isLoggingOut ? "Saindo..." : "Sair"}
-                  </button>
+                  <UserMenuItems onItemClick={() => setIsMoreOpen(false)} variant="drawer" />
                 </div>
               </div>
             </DrawerContent>

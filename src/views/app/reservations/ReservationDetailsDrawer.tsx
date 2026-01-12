@@ -58,6 +58,9 @@ export function ReservationDetailsDrawer({
     enabled: Boolean(reservationId),
   });
 
+  // MUST be called before any early returns (Rules of Hooks)
+  const isMobile = useIsMobile();
+
   if (!reservation) return null;
 
   const statusInfo = STATUS_META[reservation.status];
@@ -79,8 +82,6 @@ export function ReservationDetailsDrawer({
     effectiveStayStatus === "not_arrived" &&
     reservation.check_in_date <= todayIso;
   const canReopenNoShow = reservation.status === "confirmed" && effectiveStayStatus === "no_show";
-
-  const isMobile = useIsMobile();
 
   // Shared header content
   const headerContent = (

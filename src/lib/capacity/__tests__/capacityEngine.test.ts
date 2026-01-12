@@ -1,4 +1,4 @@
-import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
+import { buildWingCalendar, wingSupportsRequest } from "@/lib/capacity/capacityEngine";
 import type { ReservationRecord } from "@/lib/supabase/reservations";
 import type { WingRecord } from "@/lib/supabase/wings";
 
@@ -18,6 +18,7 @@ const baseWing: WingRecord = {
   allow_mixed_tutors: true,
   notes: null,
   is_active: true,
+  capacity_control: true,
   created_at: "2024-01-01T00:00:00.000Z",
   updated_at: "2024-01-01T00:00:00.000Z",
 };
@@ -47,6 +48,7 @@ const baseReservation: ReservationRecord = {
   total_amount: null,
   final_total_amount: null,
   price_adjustment_reason: null,
+  currency: "BRL",
   tutor_name: "Tutor",
   tutor_whatsapp: "5500000",
   tutor_email: null,
@@ -61,11 +63,7 @@ const baseReservation: ReservationRecord = {
   last_status_note: null,
   last_status_actor: null,
   alert_triggered: false,
-  cancellation_reason: null,
-  cancellation_notes: null,
-  deleted_at: null,
   tutor_id: "tutor-a",
-  hotel_profile_snapshot: null,
 };
 
 describe("buildWingCalendar - sharing policies", () => {
@@ -102,5 +100,68 @@ describe("buildWingCalendar - sharing policies", () => {
     expect(day?.status).toBe("available");
     expect(day?.occupancyPercent ?? 0).toBeGreaterThan(0);
     expect(day?.occupancyPercent ?? 0).toBeLessThan(80);
+  });
+});
+
+describe("wingSupportsRequest - simplified mode (capacity_control=false)", () => {
+  it("skips capacity validation when capacity_control is false", () => {
+    const simplifiedWing = { ...baseWing, capacity_control: false, max_pets: 3 };
+
+    // Request for 10 pets would fail in managed mode, but passes in simplified
+    const result = wingSupportsRequest({
+      wing: simplifiedWing,
+      species: ["dog"],
+      petCount: 10,
+    });
+
+    expect(result).toBe(true);
+  });
+
+  it("still validates species in simplified mode", () => {
+    const simplifiedWing = { ...baseWing, capacity_control: false, allowed_species: ["dog" as const] };
+
+    const result = wingSupportsRequest({
+      wing: simplifiedWing,
+      species: ["cat"],
+      petCount: 1,
+    });
+
+    expect(result).toBe(false);
+  });
+
+  it("respects max_pets in managed mode (capacity_control=true)", () => {
+    const managedWing = { ...baseWing, capacity_control: true, max_pets: 3 };
+
+    const result = wingSupportsRequest({
+      wing: managedWing,
+      species: ["dog"],
+      petCount: 5,
+    });
+
+    expect(result).toBe(false);
+  });
+
+  it("respects max_pets_per_reservation in managed mode", () => {
+    const managedWing = { ...baseWing, capacity_control: true, max_pets: 10, max_pets_per_reservation: 2 };
+
+    const result = wingSupportsRequest({
+      wing: managedWing,
+      species: ["dog"],
+      petCount: 3,
+    });
+
+    expect(result).toBe(false);
+  });
+
+  it("ignores max_pets_per_reservation in simplified mode", () => {
+    const simplifiedWing = { ...baseWing, capacity_control: false, max_pets: 10, max_pets_per_reservation: 2 };
+
+    const result = wingSupportsRequest({
+      wing: simplifiedWing,
+      species: ["dog"],
+      petCount: 5,
+    });
+
+    expect(result).toBe(true);
   });
 });

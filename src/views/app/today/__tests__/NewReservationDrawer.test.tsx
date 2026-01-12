@@ -25,6 +25,7 @@ jest.mock("@/hooks/useReservationSelection", () => ({
     },
     quote: { totalAmount: 100, totalNights: 1, allocationCount: 1 },
     validationMessage: null,
+    wingsForSpecies: [{ id: "wing-1", name: "Ala Teste" }],
   }),
 }));
 
@@ -43,6 +44,12 @@ jest.mock("@/components/ui/drawer", () => ({
   DrawerTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DrawerDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DrawerFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+
+jest.mock("@/components/tutors/TutorCombobox", () => ({
+  TutorCombobox: ({ onCreateNew }: any) => (
+    <button onClick={() => onCreateNew("Maria")}>Criar Maria</button>
+  ),
 }));
 
 describe("NewReservationDrawer", () => {
@@ -67,9 +74,18 @@ describe("NewReservationDrawer", () => {
       />,
     );
 
-    fireEvent.change(screen.getByPlaceholderText("Nome do pet 1"), { target: { value: "Rex" } });
-    fireEvent.change(screen.getByLabelText("Nome do tutor"), { target: { value: "Maria" } });
-    fireEvent.change(screen.getByLabelText("WhatsApp"), { target: { value: "11999990000" } });
+    // Switch to create mode by clicking our mock button
+    fireEvent.click(screen.getByText("Criar Maria"));
+
+    // Now fields should optionally be pre-filled or we fill them. 
+    // The handleCreateNewTutor sets name to "Maria".
+    // We still need to fill whatsapp.
+
+    // fireEvent.change(screen.getByPlaceholderText("Nome do pet 1"), { target: { value: "Rex" } });
+    const petInputs = screen.getAllByPlaceholderText(/Nome do pet/i);
+    fireEvent.change(petInputs[0], { target: { value: "Rex" } });
+
+    fireEvent.change(screen.getByPlaceholderText("WhatsApp (00) 00000-0000"), { target: { value: "11999990000" } });
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /Criar reserva/i }));
