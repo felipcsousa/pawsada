@@ -74,7 +74,7 @@ describe("QuickCheckinDialog", () => {
   });
 
   it("permite buscar e selecionar uma reserva", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const onSelectReservation = jest.fn();
     const reservation = baseReservation({ id: "res-2", check_in_date: "2025-01-11" });
 
@@ -96,5 +96,54 @@ describe("QuickCheckinDialog", () => {
       expect.objectContaining({ id: "res-2" }),
       undefined,
     );
+  });
+
+  it("encontra reserva pelo nome do pet ignorando acentos e case", async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const reservation = baseReservation({
+      id: "res-3",
+      pet_details: [{ name: "Pelé" }],
+      check_in_date: "2025-01-12",
+    });
+
+    render(
+      <QuickCheckinDialog
+        open
+        onOpenChange={jest.fn()}
+        reservations={[reservation]}
+        wings={[]}
+        isLoading={false}
+        onSelectReservation={jest.fn()}
+      />,
+    );
+
+    // Search for "pele" should find "Pelé"
+    await user.type(screen.getByPlaceholderText(/Nome do tutor/i), "pele");
+
+    expect(await screen.findByText("Bruno")).toBeInTheDocument();
+  });
+
+  it("não quebra com detalhes de pet inválidos", async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    const reservation = baseReservation({
+      id: "res-4",
+      // @ts-ignore testing runtime safety
+      pet_details: [null, { name: null }, { name: 123 }, { name: "Rex" }],
+      check_in_date: "2025-01-12",
+    });
+
+    render(
+      <QuickCheckinDialog
+        open
+        onOpenChange={jest.fn()}
+        reservations={[reservation]}
+        wings={[]}
+        isLoading={false}
+        onSelectReservation={jest.fn()}
+      />,
+    );
+
+    await user.type(screen.getByPlaceholderText(/Nome do tutor/i), "rex");
+    expect(await screen.findByText("Bruno")).toBeInTheDocument();
   });
 });

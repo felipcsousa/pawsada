@@ -20,20 +20,20 @@ export function formatPetSummary(details: unknown) {
   const parsed = Array.isArray(details) ? (details as PetDetail[]) : [];
   if (!parsed.length) return "Pets não informados";
 
-  const hasNames = parsed.some((item) => Boolean(item.name));
+  const hasNames = parsed.some((item) => Boolean(item?.name));
   if (hasNames) {
     return parsed
       .map((item) => {
-        const label = item.species === "cat" ? "gato" : item.species === "dog" ? "cão" : "pet";
-        return `${item.name ?? "Pet"} (${label})`;
+        const label = item?.species === "cat" ? "gato" : item?.species === "dog" ? "cão" : "pet";
+        return `${item?.name ?? "Pet"} (${label})`;
       })
       .join(" · ");
   }
 
   return parsed
     .map((item) => {
-      const label = item.species === "cat" ? "gato(s)" : item.species === "dog" ? "cão(ães)" : "pet(s)";
-      return `${item.count ?? 1} ${label}`;
+      const label = item?.species === "cat" ? "gato(s)" : item?.species === "dog" ? "cão(ães)" : "pet(s)";
+      return `${item?.count ?? 1} ${label}`;
     })
     .join(" · ");
 }
