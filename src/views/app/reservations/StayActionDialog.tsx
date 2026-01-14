@@ -121,7 +121,7 @@ export function StayActionDialog({
     const expectedDate = new Date(reservation.check_in_date + "T12:00:00");
     const actualDate = new Date(timestampIso);
     const diffHours = Math.abs(actualDate.getTime() - expectedDate.getTime()) / (1000 * 60 * 60);
-    return diffHours > 48; // Allow up to 48h deviation
+    return diffHours > 24; // Allow up to 24h deviation
   }, [action, reservation, timestampIso]);
 
   const requiresNote = useMemo(() => {
