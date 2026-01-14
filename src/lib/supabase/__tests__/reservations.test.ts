@@ -1,4 +1,4 @@
-import { createReservation, fetchReservations, updateReservationStatus } from "../reservations";
+import { createReservation, fetchReservations, updateReservationStatus, updateReservationStay, ReservationInput, ReservationStatus } from "../reservations";
 import { supabase } from "@/integrations/supabase/client";
 
 jest.mock("@/integrations/supabase/client", () => ({
@@ -56,6 +56,7 @@ describe("reservations supabase wrapper", () => {
                 maybeSingle: jest.fn().mockResolvedValue({ data: null, error: mockError }),
             });
 
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             await expect(createReservation({} as any)).rejects.toThrow("Supabase error");
         });
     });
@@ -65,7 +66,7 @@ describe("reservations supabase wrapper", () => {
             const mockFilter = {
                 hotelId: mockHotelId,
                 startDate: "2023-12-01",
-                statuses: ["confirmed" as any],
+                statuses: ["confirmed" as ReservationStatus],
             };
 
             const mockData = [{ id: mockReservationId, hotel_id: mockHotelId }];
@@ -101,7 +102,7 @@ describe("reservations supabase wrapper", () => {
         it("updates status and creates an event", async () => {
             const mockParams = {
                 id: mockReservationId,
-                status: "confirmed" as any,
+                status: "confirmed" as ReservationStatus,
                 actorName: "Admin",
             };
 
@@ -144,6 +145,103 @@ describe("reservations supabase wrapper", () => {
                 status: "confirmed",
             }));
             expect(result).toEqual(mockReservation);
+        });
+    });
+
+    describe("updateReservationStay", () => {
+        it("validates transition and updates stay status", async () => {
+            const mockParams = {
+                id: mockReservationId,
+                stayStatus: "checked_in" as const,
+            };
+
+            const mockCurrentReservation = {
+                id: mockReservationId,
+                stay_status: "not_arrived",
+                hotel_id: mockHotelId,
+                check_in_date: "2023-12-01",
+            };
+
+            const mockUpdatedReservation = {
+                ...mockCurrentReservation,
+                stay_status: "checked_in",
+            };
+
+            const mockSelect = jest.fn().mockReturnThis();
+            const mockEq = jest.fn().mockReturnThis();
+            const mockUpdate = jest.fn().mockReturnThis();
+
+            // First call for fetch, second for update result
+            const mockMaybeSingle = jest.fn()
+                .mockResolvedValueOnce({ data: mockCurrentReservation, error: null })
+                .mockResolvedValueOnce({ data: mockUpdatedReservation, error: null });
+
+            (supabase.from as jest.Mock).mockReturnValue({
+                select: mockSelect,
+                eq: mockEq,
+                maybeSingle: mockMaybeSingle,
+                update: mockUpdate,
+            });
+
+            const result = await updateReservationStay(mockParams);
+
+            // Verify fetch
+            expect(mockSelect).toHaveBeenCalledWith("id, stay_status, hotel_id, check_in_date");
+            expect(mockEq).toHaveBeenCalledWith("id", mockReservationId);
+
+            // Verify update
+            expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({
+                stay_status: "checked_in",
+            }));
+            expect(result).toEqual(mockUpdatedReservation);
+        });
+
+        it("throws error on invalid transition", async () => {
+            const mockParams = {
+                id: mockReservationId,
+                stayStatus: "checked_in" as const,
+            };
+
+            // Current is already checked_out, so cannot check in again
+            const mockCurrentReservation = {
+                id: mockReservationId,
+                stay_status: "checked_out",
+                hotel_id: mockHotelId,
+                check_in_date: "2023-12-01",
+            };
+
+            const mockSelect = jest.fn().mockReturnThis();
+            const mockEq = jest.fn().mockReturnThis();
+            const mockMaybeSingle = jest.fn()
+                .mockResolvedValueOnce({ data: mockCurrentReservation, error: null });
+
+            (supabase.from as jest.Mock).mockReturnValue({
+                select: mockSelect,
+                eq: mockEq,
+                maybeSingle: mockMaybeSingle,
+            });
+
+            await expect(updateReservationStay(mockParams)).rejects.toThrow(/Transição inválida/);
+        });
+
+        it("throws error if reservation not found", async () => {
+             const mockParams = {
+                id: mockReservationId,
+                stayStatus: "checked_in" as const,
+            };
+
+            const mockSelect = jest.fn().mockReturnThis();
+            const mockEq = jest.fn().mockReturnThis();
+            const mockMaybeSingle = jest.fn()
+                .mockResolvedValueOnce({ data: null, error: null });
+
+            (supabase.from as jest.Mock).mockReturnValue({
+                select: mockSelect,
+                eq: mockEq,
+                maybeSingle: mockMaybeSingle,
+            });
+
+             await expect(updateReservationStay(mockParams)).rejects.toThrow("Reserva não encontrada.");
         });
     });
 });

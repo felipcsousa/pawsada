@@ -262,7 +262,7 @@ export async function updateReservationStay(
 ) {
   const db = getClient(client);
 
-  // BUG-01: Fetch current reservation to validate state transition
+  // Fetch current reservation to validate state transition
   const { data: current, error: fetchError } = await db
     .from("hotel_reservations")
     .select("id, stay_status, hotel_id, check_in_date")
