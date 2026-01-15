@@ -24,7 +24,11 @@ type QuickCheckinDialogProps = {
 };
 
 function normalizeText(value: string) {
-  return value.toLowerCase().trim();
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
 }
 
 function normalizeDigits(value: string) {
@@ -88,7 +92,6 @@ export function QuickCheckinDialog({
       const petDetails = Array.isArray(reservation.pet_details)
         ? (reservation.pet_details as { name?: string | null }[])
         : [];
-      // BUG-04: Improved pet matching - normalize and handle undefined/null names properly
       const matchesPet = petDetails.some((detail) => {
         const petName = detail?.name;
         if (!petName || typeof petName !== "string") return false;
