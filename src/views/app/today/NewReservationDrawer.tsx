@@ -234,6 +234,7 @@ export function NewReservationDrawer({
                     value={selectedTutor}
                     onChange={setSelectedTutor}
                     onCreateNew={handleCreateNewTutor}
+                    hotelId={hotel?.id || ""}
                   />
                   <p className="text-xs text-ink-400">Digite nome, WhatsApp ou e-mail para buscar</p>
                 </div>

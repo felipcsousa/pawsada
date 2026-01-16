@@ -25,12 +25,14 @@ type TutorComboboxProps = {
     value: TutorRecord | null;
     onChange: (tutor: TutorRecord | null) => void;
     onCreateNew: (name: string) => void;
+    hotelId: string;
 };
 
 export function TutorCombobox({
     value,
     onChange,
     onCreateNew,
+    hotelId,
 }: TutorComboboxProps) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
@@ -44,7 +46,7 @@ export function TutorCombobox({
             clearTimeout(debounceTimerRef.current);
         }
 
-        if (query.length < 2) {
+        if (query.length < 2 || !hotelId) {
             setResults([]);
             setIsSearching(false);
             return;
@@ -54,7 +56,7 @@ export function TutorCombobox({
 
         debounceTimerRef.current = setTimeout(async () => {
             try {
-                const searchResults = await searchTutorsAction(query);
+                const searchResults = await searchTutorsAction(hotelId, query);
                 setResults(searchResults);
             } catch (error) {
                 console.error("Error searching tutors:", error);
@@ -69,7 +71,7 @@ export function TutorCombobox({
                 clearTimeout(debounceTimerRef.current);
             }
         };
-    }, [query]);
+    }, [query, hotelId]);
 
     const handleSelectTutor = (tutor: TutorSearchResult) => {
         onChange(tutor);

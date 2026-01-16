@@ -5,21 +5,33 @@ import type { Tables } from "@/integrations/supabase/types";
 import { internalReservationSchema } from "@/lib/reservations/reservationSchemas";
 import { processReservationCreation } from "@/lib/reservations/createReservationFlow";
 import { searchTutors } from "@/lib/supabase/tutors";
-import { requireAuth, requireUserHotel } from "@/lib/actions/commonActionUtils";
+import { requireHotelOwner } from "@/lib/actions/commonActionUtils";
 
 export async function createInternalReservation(rawInput: unknown) {
   const input = internalReservationSchema.parse(rawInput);
 
-  const { user, serverClient, hotel } = await requireUserHotel("id, owner_id, reservation_hold_hours");
+  const { user, serverClient, hotel } = await requireHotelOwner(input.hotelId);
 
-  // Verify this is the correct hotel
-  if (hotel.id !== input.hotelId) {
-    throw new Error("Você não tem permissão para criar reservas neste hotel.");
+  // Fetch additional hotel fields needed for reservation creation
+  const { data: hotelDetails, error: hotelDetailsError } = await supabaseServiceRole
+    .from("hotels")
+    .select("reservation_hold_hours")
+    .eq("id", input.hotelId)
+    .maybeSingle();
+
+  if (hotelDetailsError) {
+    throw hotelDetailsError;
+  }
+  if (!hotelDetails) {
+    throw new Error("Hotel não encontrado.");
   }
 
   return processReservationCreation({
     payload: {
-      hotel: hotel as Pick<Tables<"hotels">, "id" | "owner_id" | "reservation_hold_hours">,
+      hotel: {
+        ...hotel,
+        reservation_hold_hours: hotelDetails.reservation_hold_hours,
+      } as Pick<Tables<"hotels">, "id" | "owner_id" | "reservation_hold_hours">,
       checkInDate: input.checkInDate,
       checkOutDate: input.checkOutDate,
       petCount: input.petCount,
@@ -36,8 +48,8 @@ export async function createInternalReservation(rawInput: unknown) {
   });
 }
 
-export async function searchTutorsAction(query: string) {
-  const { hotel } = await requireUserHotel("id");
+export async function searchTutorsAction(hotelId: string, query: string) {
+  const { hotel } = await requireHotelOwner(hotelId);
 
   return searchTutors({
     hotelId: hotel.id,
