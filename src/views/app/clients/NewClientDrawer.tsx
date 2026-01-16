@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, Trash2, Dog, Cat, Loader2 } from "lucide-react";
 import { createClientAction, CreateClientInput } from "../../../../app/(app)/(protected)/clients/actions";
 import { toast } from "sonner";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface NewClientDrawerProps {
     open: boolean;
@@ -25,6 +27,42 @@ type PetDraft = {
 };
 
 export function NewClientDrawer({ open, onOpenChange, hotelId }: NewClientDrawerProps) {
+    const isMobile = useIsMobile();
+
+    if (isMobile) {
+        return (
+            <Drawer open={open} onOpenChange={onOpenChange}>
+                <DrawerContent className="max-h-[90vh]">
+                    <div className="overflow-y-auto px-4 pb-8">
+                        <DrawerHeader className="px-0 mb-4">
+                            <DrawerTitle>Novo Cliente</DrawerTitle>
+                            <DrawerDescription>
+                                Cadastre um novo tutor e seus pets.
+                            </DrawerDescription>
+                        </DrawerHeader>
+                        <NewClientForm onOpenChange={onOpenChange} />
+                    </div>
+                </DrawerContent>
+            </Drawer>
+        );
+    }
+
+    return (
+        <Sheet open={open} onOpenChange={onOpenChange}>
+            <SheetContent className="w-full sm:max-w-md overflow-y-auto">
+                <SheetHeader className="mb-6">
+                    <SheetTitle>Novo Cliente</SheetTitle>
+                    <SheetDescription>
+                        Cadastre um novo tutor e seus pets.
+                    </SheetDescription>
+                </SheetHeader>
+                <NewClientForm onOpenChange={onOpenChange} />
+            </SheetContent>
+        </Sheet>
+    );
+}
+
+function NewClientForm({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
     const queryClient = useQueryClient();
 
     const [fullName, setFullName] = useState("");
@@ -89,185 +127,174 @@ export function NewClientDrawer({ open, onOpenChange, hotelId }: NewClientDrawer
     const isSubmitting = createMutation.isPending;
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="w-full sm:max-w-md overflow-y-auto">
-                <SheetHeader className="mb-6">
-                    <SheetTitle>Novo Cliente</SheetTitle>
-                    <SheetDescription>
-                        Cadastre um novo tutor e seus pets.
-                    </SheetDescription>
-                </SheetHeader>
+        <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Client Info */}
+            <section className="space-y-4">
+                <h3 className="text-sm font-semibold text-ink-700">Dados do Tutor</h3>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    {/* Client Info */}
-                    <section className="space-y-4">
-                        <h3 className="text-sm font-semibold text-ink-700">Dados do Tutor</h3>
+                <div className="space-y-2">
+                    <Label htmlFor="fullName">Nome completo *</Label>
+                    <Input
+                        id="fullName"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Ex: Maria Silva"
+                        required
+                        minLength={2}
+                    />
+                </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="fullName">Nome completo *</Label>
-                            <Input
-                                id="fullName"
-                                value={fullName}
-                                onChange={(e) => setFullName(e.target.value)}
-                                placeholder="Ex: Maria Silva"
-                                required
-                                minLength={2}
-                            />
-                        </div>
+                <div className="space-y-2">
+                    <Label htmlFor="whatsapp">WhatsApp *</Label>
+                    <Input
+                        id="whatsapp"
+                        type="tel"
+                        value={whatsapp}
+                        onChange={(e) => setWhatsapp(e.target.value)}
+                        placeholder="(11) 99999-9999"
+                        required
+                        minLength={10}
+                    />
+                </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="whatsapp">WhatsApp *</Label>
-                            <Input
-                                id="whatsapp"
-                                type="tel"
-                                value={whatsapp}
-                                onChange={(e) => setWhatsapp(e.target.value)}
-                                placeholder="(11) 99999-9999"
-                                required
-                                minLength={10}
-                            />
-                        </div>
+                <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                        id="email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="email@exemplo.com"
+                    />
+                </div>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="email@exemplo.com"
-                            />
-                        </div>
+                <div className="space-y-2">
+                    <Label htmlFor="notes">Observações</Label>
+                    <Textarea
+                        id="notes"
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        placeholder="Informações adicionais sobre o cliente..."
+                        rows={3}
+                    />
+                </div>
+            </section>
 
-                        <div className="space-y-2">
-                            <Label htmlFor="notes">Observações</Label>
-                            <Textarea
-                                id="notes"
-                                value={notes}
-                                onChange={(e) => setNotes(e.target.value)}
-                                placeholder="Informações adicionais sobre o cliente..."
-                                rows={3}
-                            />
-                        </div>
-                    </section>
+            {/* Pets Section */}
+            <section className="space-y-4">
+                <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-ink-700">Pets</h3>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleAddPet}
+                    >
+                        <Plus className="h-4 w-4 mr-1" />
+                        Adicionar Pet
+                    </Button>
+                </div>
 
-                    {/* Pets Section */}
-                    <section className="space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-sm font-semibold text-ink-700">Pets</h3>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={handleAddPet}
-                            >
-                                <Plus className="h-4 w-4 mr-1" />
-                                Adicionar Pet
-                            </Button>
-                        </div>
+                {pets.length === 0 && (
+                    <p className="text-sm text-ink-400 text-center py-4 border border-dashed border-ink-200 rounded-lg">
+                        Nenhum pet adicionado ainda.
+                        Você pode adicionar pets agora ou depois.
+                    </p>
+                )}
 
-                        {pets.length === 0 && (
-                            <p className="text-sm text-ink-400 text-center py-4 border border-dashed border-ink-200 rounded-lg">
-                                Nenhum pet adicionado ainda.
-                                Você pode adicionar pets agora ou depois.
-                            </p>
-                        )}
-
-                        <div className="space-y-4">
-                            {pets.map((pet, index) => (
-                                <div
-                                    key={index}
-                                    className="p-4 border border-ink-100 rounded-xl bg-ink-50/50 space-y-3"
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                            {pet.species === "dog" ? (
-                                                <Dog className="h-4 w-4 text-amber-500" />
-                                            ) : (
-                                                <Cat className="h-4 w-4 text-purple-500" />
-                                            )}
-                                            <span className="text-sm font-medium text-ink-700">
-                                                Pet {index + 1}
-                                            </span>
-                                        </div>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-7 w-7 text-ink-400 hover:text-red-500"
-                                            onClick={() => handleRemovePet(index)}
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <div className="space-y-1.5">
-                                            <Label>Nome *</Label>
-                                            <Input
-                                                value={pet.name}
-                                                onChange={(e) => handlePetChange(index, "name", e.target.value)}
-                                                placeholder="Nome do pet"
-                                            />
-                                        </div>
-                                        <div className="space-y-1.5">
-                                            <Label>Espécie</Label>
-                                            <Select
-                                                value={pet.species}
-                                                onValueChange={(v) => handlePetChange(index, "species", v)}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="dog">Cachorro</SelectItem>
-                                                    <SelectItem value="cat">Gato</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <Label>Observações</Label>
-                                        <Input
-                                            value={pet.notes}
-                                            onChange={(e) => handlePetChange(index, "notes", e.target.value)}
-                                            placeholder="Raça, cor, comportamento..."
-                                        />
-                                    </div>
+                <div className="space-y-4">
+                    {pets.map((pet, index) => (
+                        <div
+                            key={index}
+                            className="p-4 border border-ink-100 rounded-xl bg-ink-50/50 space-y-3"
+                        >
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                    {pet.species === "dog" ? (
+                                        <Dog className="h-4 w-4 text-amber-500" />
+                                    ) : (
+                                        <Cat className="h-4 w-4 text-purple-500" />
+                                    )}
+                                    <span className="text-sm font-medium text-ink-700">
+                                        Pet {index + 1}
+                                    </span>
                                 </div>
-                            ))}
-                        </div>
-                    </section>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-ink-400 hover:text-red-500"
+                                    onClick={() => handleRemovePet(index)}
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </div>
 
-                    {/* Submit */}
-                    <div className="flex gap-3 pt-4 border-t border-ink-100">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="flex-1"
-                            onClick={() => onOpenChange(false)}
-                            disabled={isSubmitting}
-                        >
-                            Cancelar
-                        </Button>
-                        <Button
-                            type="submit"
-                            className="flex-1"
-                            disabled={isSubmitting || !fullName.trim() || !whatsapp.trim()}
-                        >
-                            {isSubmitting ? (
-                                <>
-                                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                    Salvando...
-                                </>
-                            ) : (
-                                "Cadastrar Cliente"
-                            )}
-                        </Button>
-                    </div>
-                </form>
-            </SheetContent>
-        </Sheet>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1.5">
+                                    <Label>Nome *</Label>
+                                    <Input
+                                        value={pet.name}
+                                        onChange={(e) => handlePetChange(index, "name", e.target.value)}
+                                        placeholder="Nome do pet"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label>Espécie</Label>
+                                    <Select
+                                        value={pet.species}
+                                        onValueChange={(v) => handlePetChange(index, "species", v)}
+                                    >
+                                        <SelectTrigger>
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="dog">Cachorro</SelectItem>
+                                            <SelectItem value="cat">Gato</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label>Observações</Label>
+                                <Input
+                                    value={pet.notes}
+                                    onChange={(e) => handlePetChange(index, "notes", e.target.value)}
+                                    placeholder="Raça, cor, comportamento..."
+                                />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </section>
+
+            {/* Submit */}
+            <div className="flex gap-3 pt-4 border-t border-ink-100">
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => onOpenChange(false)}
+                    disabled={isSubmitting}
+                >
+                    Cancelar
+                </Button>
+                <Button
+                    type="submit"
+                    className="flex-1"
+                    disabled={isSubmitting || !fullName.trim() || !whatsapp.trim()}
+                >
+                    {isSubmitting ? (
+                        <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Salvando...
+                        </>
+                    ) : (
+                        "Cadastrar Cliente"
+                    )}
+                </Button>
+            </div>
+        </form>
     );
 }

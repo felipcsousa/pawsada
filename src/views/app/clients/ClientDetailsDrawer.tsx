@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -11,6 +12,7 @@ import { ClientWithPets, Pet } from "./types";
 import { fetchReservations, ReservationRecord } from "@/lib/supabase/reservations";
 import { EditClientDialog } from "./EditClientDialog";
 import { PetFormDialog } from "./PetFormDialog";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface ClientDetailsDrawerProps {
     client: ClientWithPets | null;
@@ -19,24 +21,96 @@ interface ClientDetailsDrawerProps {
 }
 
 export function ClientDetailsDrawer({ client, hotelId, onClose }: ClientDetailsDrawerProps) {
-    const queryClient = useQueryClient();
+    const isMobile = useIsMobile();
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [isPetDialogOpen, setIsPetDialogOpen] = useState(false);
     const [selectedPet, setSelectedPet] = useState<Pet | null>(null);
 
-    const { data: reservations = [] } = useQuery({
-        queryKey: ["client:reservations", hotelId, client?.id],
-        queryFn: () =>
-            fetchReservations({
-                hotelId: hotelId!,
-                tutorId: client!.id,
-            }),
-        enabled: Boolean(hotelId && client?.id),
-    });
+    const handleEditPet = (pet: Pet) => {
+        setSelectedPet(pet);
+        setIsPetDialogOpen(true);
+    };
+
+    const handleAddPet = () => {
+        setSelectedPet(null);
+        setIsPetDialogOpen(true);
+    };
 
     if (!client) {
         return null;
     }
+
+    const content = (
+        <ClientDetailsContent
+            client={client}
+            hotelId={hotelId}
+            onClose={onClose}
+            onEditClient={() => setIsEditDialogOpen(true)}
+            onAddPet={handleAddPet}
+            onEditPet={handleEditPet}
+        />
+    );
+
+    return (
+        <>
+            {isMobile ? (
+                <Drawer open={Boolean(client)} onOpenChange={(open) => !open && onClose()}>
+                    <DrawerContent className="max-h-[90vh]">
+                        <div className="overflow-y-auto pb-8">
+                            {content}
+                        </div>
+                    </DrawerContent>
+                </Drawer>
+            ) : (
+                <Sheet open={Boolean(client)} onOpenChange={(open) => !open && onClose()}>
+                    <SheetContent className="w-full sm:max-w-md overflow-y-auto p-0">
+                        {content}
+                    </SheetContent>
+                </Sheet>
+            )}
+
+            <EditClientDialog
+                client={client}
+                open={isEditDialogOpen}
+                onOpenChange={setIsEditDialogOpen}
+            />
+
+            <PetFormDialog
+                tutorId={client.id}
+                pet={selectedPet}
+                open={isPetDialogOpen}
+                onOpenChange={setIsPetDialogOpen}
+            />
+        </>
+    );
+}
+
+interface ClientDetailsContentProps {
+    client: ClientWithPets;
+    hotelId?: string;
+    onClose: () => void;
+    onEditClient: () => void;
+    onAddPet: () => void;
+    onEditPet: (pet: Pet) => void;
+}
+
+function ClientDetailsContent({
+    client,
+    hotelId,
+    onClose,
+    onEditClient,
+    onAddPet,
+    onEditPet,
+}: ClientDetailsContentProps) {
+    const { data: reservations = [] } = useQuery({
+        queryKey: ["client:reservations", hotelId, client.id],
+        queryFn: () =>
+            fetchReservations({
+                hotelId: hotelId!,
+                tutorId: client.id,
+            }),
+        enabled: Boolean(hotelId && client.id),
+    });
 
     const initials = client.full_name
         .split(" ")
@@ -60,177 +134,150 @@ export function ClientDetailsDrawer({ client, hotelId, onClose }: ClientDetailsD
         }
     };
 
-    const handleEditPet = (pet: Pet) => {
-        setSelectedPet(pet);
-        setIsPetDialogOpen(true);
-    };
-
-    const handleAddPet = () => {
-        setSelectedPet(null);
-        setIsPetDialogOpen(true);
-    };
-
     return (
-        <>
-            <Sheet open={Boolean(client)} onOpenChange={(open) => !open && onClose()}>
-                <SheetContent className="w-full sm:max-w-md overflow-y-auto p-0">
-                    {/* Header */}
-                    <div className="sticky top-0 z-10 bg-white border-b border-ink-100">
-                        <SheetHeader className="p-4">
-                            <div className="flex items-start gap-4">
-                                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-brand-200 text-brand-700 font-bold text-lg shrink-0">
-                                    {initials}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <SheetTitle className="text-xl font-bold text-ink-900 truncate">
-                                        {client.full_name}
-                                    </SheetTitle>
-                                    <p className="text-sm text-ink-500">
-                                        {client.pets.length} pet{client.pets.length !== 1 ? "s" : ""} • {reservations.length} reserva{reservations.length !== 1 ? "s" : ""}
-                                    </p>
-                                </div>
-                                <Button variant="ghost" size="icon" className="shrink-0" onClick={onClose}>
-                                    <X className="h-5 w-5" />
-                                </Button>
-                            </div>
-                        </SheetHeader>
-
-                        {/* Action Buttons */}
-                        <div className="flex gap-2 px-4 pb-4">
-                            <Button variant="outline" size="sm" className="flex-1" onClick={handleWhatsApp}>
-                                <MessageCircle className="h-4 w-4 mr-2 text-green-600" />
-                                WhatsApp
-                            </Button>
-                            <Button variant="outline" size="sm" className="flex-1" onClick={handleCall}>
-                                <Phone className="h-4 w-4 mr-2" />
-                                Ligar
-                            </Button>
-                            {client.email && (
-                                <Button variant="outline" size="sm" className="flex-1" onClick={handleEmail}>
-                                    <Mail className="h-4 w-4 mr-2" />
-                                    Email
-                                </Button>
-                            )}
+        <div className="flex flex-col">
+            {/* Header */}
+            <div className="sticky top-0 z-10 bg-white border-b border-ink-100 pb-2">
+                <div className="p-4">
+                    <div className="flex items-start gap-4">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-brand-200 text-brand-700 font-bold text-lg shrink-0">
+                            {initials}
                         </div>
+                        <div className="flex-1 min-w-0">
+                            <h2 className="text-xl font-bold text-ink-900 truncate">
+                                {client.full_name}
+                            </h2>
+                            <p className="text-sm text-ink-500">
+                                {client.pets.length} pet{client.pets.length !== 1 ? "s" : ""} • {reservations.length} reserva{reservations.length !== 1 ? "s" : ""}
+                            </p>
+                        </div>
+                        <Button variant="ghost" size="icon" className="shrink-0" onClick={onClose}>
+                            <X className="h-5 w-5" />
+                        </Button>
                     </div>
+                </div>
 
-                    {/* Content */}
-                    <div className="p-4 space-y-6">
-                        {/* Contact Info */}
-                        <section>
-                            <div className="flex items-center justify-between mb-3">
-                                <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider">
-                                    Informações de Contato
-                                </h3>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 text-xs"
-                                    onClick={() => setIsEditDialogOpen(true)}
-                                >
-                                    <Pencil className="h-3 w-3 mr-1" />
-                                    Editar
-                                </Button>
+                {/* Action Buttons */}
+                <div className="flex gap-2 px-4 pb-2">
+                    <Button variant="outline" size="sm" className="flex-1" onClick={handleWhatsApp}>
+                        <MessageCircle className="h-4 w-4 mr-2 text-green-600" />
+                        WhatsApp
+                    </Button>
+                    <Button variant="outline" size="sm" className="flex-1" onClick={handleCall}>
+                        <Phone className="h-4 w-4 mr-2" />
+                        Ligar
+                    </Button>
+                    {client.email && (
+                        <Button variant="outline" size="sm" className="flex-1" onClick={handleEmail}>
+                            <Mail className="h-4 w-4 mr-2" />
+                            Email
+                        </Button>
+                    )}
+                </div>
+            </div>
+
+            {/* Content */}
+            <div className="p-4 space-y-6">
+                {/* Contact Info */}
+                <section>
+                    <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider">
+                            Informações de Contato
+                        </h3>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={onEditClient}
+                        >
+                            <Pencil className="h-3 w-3 mr-1" />
+                            Editar
+                        </Button>
+                    </div>
+                    <div className="space-y-2 text-sm">
+                        <div className="flex items-center gap-3">
+                            <Phone className="h-4 w-4 text-ink-400" />
+                            <span className="text-ink-800">{client.whatsapp}</span>
+                        </div>
+                        {client.email && (
+                            <div className="flex items-center gap-3">
+                                <Mail className="h-4 w-4 text-ink-400" />
+                                <span className="text-ink-800">{client.email}</span>
                             </div>
-                            <div className="space-y-2 text-sm">
-                                <div className="flex items-center gap-3">
-                                    <Phone className="h-4 w-4 text-ink-400" />
-                                    <span className="text-ink-800">{client.whatsapp}</span>
-                                </div>
-                                {client.email && (
-                                    <div className="flex items-center gap-3">
-                                        <Mail className="h-4 w-4 text-ink-400" />
-                                        <span className="text-ink-800">{client.email}</span>
-                                    </div>
-                                )}
-                            </div>
-                        </section>
-
-                        <Separator />
-
-                        {/* Pets */}
-                        <section>
-                            <div className="flex items-center justify-between mb-3">
-                                <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider">
-                                    Pets ({client.pets.length})
-                                </h3>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 text-xs"
-                                    onClick={handleAddPet}
-                                >
-                                    <Plus className="h-3 w-3 mr-1" />
-                                    Adicionar
-                                </Button>
-                            </div>
-                            {client.pets.length > 0 ? (
-                                <div className="space-y-3">
-                                    {client.pets.map((pet) => (
-                                        <PetCard
-                                            key={pet.id}
-                                            pet={pet}
-                                            onEdit={() => handleEditPet(pet)}
-                                        />
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-sm text-ink-400 italic">Nenhum pet cadastrado.</p>
-                            )}
-                        </section>
-
-                        <Separator />
-
-                        {/* Reservation History */}
-                        <section>
-                            <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider mb-3">
-                                Histórico de Reservas ({reservations.length})
-                            </h3>
-                            {reservations.length > 0 ? (
-                                <div className="space-y-3">
-                                    {reservations.slice(0, 5).map((res) => (
-                                        <ReservationMiniCard key={res.id} reservation={res} />
-                                    ))}
-                                    {reservations.length > 5 && (
-                                        <p className="text-xs text-ink-400 text-center">
-                                            + {reservations.length - 5} reservas anteriores
-                                        </p>
-                                    )}
-                                </div>
-                            ) : (
-                                <p className="text-sm text-ink-400 italic">Nenhuma reserva registrada.</p>
-                            )}
-                        </section>
-
-                        {/* Notes */}
-                        {client.notes && (
-                            <>
-                                <Separator />
-                                <section>
-                                    <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider mb-3">
-                                        Observações
-                                    </h3>
-                                    <p className="text-sm text-ink-700 whitespace-pre-wrap">{client.notes}</p>
-                                </section>
-                            </>
                         )}
                     </div>
-                </SheetContent>
-            </Sheet>
+                </section>
 
-            <EditClientDialog
-                client={client}
-                open={isEditDialogOpen}
-                onOpenChange={setIsEditDialogOpen}
-            />
+                <Separator />
 
-            <PetFormDialog
-                tutorId={client.id}
-                pet={selectedPet}
-                open={isPetDialogOpen}
-                onOpenChange={setIsPetDialogOpen}
-            />
-        </>
+                {/* Pets */}
+                <section>
+                    <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider">
+                            Pets ({client.pets.length})
+                        </h3>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs"
+                            onClick={onAddPet}
+                        >
+                            <Plus className="h-3 w-3 mr-1" />
+                            Adicionar
+                        </Button>
+                    </div>
+                    {client.pets.length > 0 ? (
+                        <div className="space-y-3">
+                            {client.pets.map((pet) => (
+                                <PetCard
+                                    key={pet.id}
+                                    pet={pet}
+                                    onEdit={() => onEditPet(pet)}
+                                />
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-ink-400 italic">Nenhum pet cadastrado.</p>
+                    )}
+                </section>
+
+                <Separator />
+
+                {/* Reservation History */}
+                <section>
+                    <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider mb-3">
+                        Histórico de Reservas ({reservations.length})
+                    </h3>
+                    {reservations.length > 0 ? (
+                        <div className="space-y-3">
+                            {reservations.slice(0, 5).map((res) => (
+                                <ReservationMiniCard key={res.id} reservation={res} />
+                            ))}
+                            {reservations.length > 5 && (
+                                <p className="text-xs text-ink-400 text-center">
+                                    + {reservations.length - 5} reservas anteriores
+                                </p>
+                            )}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-ink-400 italic">Nenhuma reserva registrada.</p>
+                    )}
+                </section>
+
+                {/* Notes */}
+                {client.notes && (
+                    <>
+                        <Separator />
+                        <section>
+                            <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider mb-3">
+                                Observações
+                            </h3>
+                            <p className="text-sm text-ink-700 whitespace-pre-wrap">{client.notes}</p>
+                        </section>
+                    </>
+                )}
+            </div>
+        </div>
     );
 }
 
