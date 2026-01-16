@@ -1,13 +1,16 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Phone, Mail, MessageCircle, Dog, Cat, Calendar, X } from "lucide-react";
+import { Phone, Mail, MessageCircle, Dog, Cat, Calendar, X, Pencil, Plus } from "lucide-react";
 import { ClientWithPets, Pet } from "./types";
 import { fetchReservations, ReservationRecord } from "@/lib/supabase/reservations";
+import { EditClientDialog } from "./EditClientDialog";
+import { PetFormDialog } from "./PetFormDialog";
 
 interface ClientDetailsDrawerProps {
     client: ClientWithPets | null;
@@ -16,6 +19,11 @@ interface ClientDetailsDrawerProps {
 }
 
 export function ClientDetailsDrawer({ client, hotelId, onClose }: ClientDetailsDrawerProps) {
+    const queryClient = useQueryClient();
+    const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+    const [isPetDialogOpen, setIsPetDialogOpen] = useState(false);
+    const [selectedPet, setSelectedPet] = useState<Pet | null>(null);
+
     const { data: reservations = [] } = useQuery({
         queryKey: ["client:reservations", hotelId, client?.id],
         queryFn: () =>
@@ -52,135 +60,186 @@ export function ClientDetailsDrawer({ client, hotelId, onClose }: ClientDetailsD
         }
     };
 
+    const handleEditPet = (pet: Pet) => {
+        setSelectedPet(pet);
+        setIsPetDialogOpen(true);
+    };
+
+    const handleAddPet = () => {
+        setSelectedPet(null);
+        setIsPetDialogOpen(true);
+    };
+
     return (
-        <Sheet open={Boolean(client)} onOpenChange={(open) => !open && onClose()}>
-            <SheetContent className="w-full sm:max-w-md overflow-y-auto p-0">
-                {/* Header */}
-                <div className="sticky top-0 z-10 bg-white border-b border-ink-100">
-                    <SheetHeader className="p-4">
-                        <div className="flex items-start gap-4">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-brand-200 text-brand-700 font-bold text-lg shrink-0">
-                                {initials}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <SheetTitle className="text-xl font-bold text-ink-900 truncate">
-                                    {client.full_name}
-                                </SheetTitle>
-                                <p className="text-sm text-ink-500">
-                                    {client.pets.length} pet{client.pets.length !== 1 ? "s" : ""} • {reservations.length} reserva{reservations.length !== 1 ? "s" : ""}
-                                </p>
-                            </div>
-                            <Button variant="ghost" size="icon" className="shrink-0" onClick={onClose}>
-                                <X className="h-5 w-5" />
-                            </Button>
-                        </div>
-                    </SheetHeader>
-
-                    {/* Action Buttons */}
-                    <div className="flex gap-2 px-4 pb-4">
-                        <Button variant="outline" size="sm" className="flex-1" onClick={handleWhatsApp}>
-                            <MessageCircle className="h-4 w-4 mr-2 text-green-600" />
-                            WhatsApp
-                        </Button>
-                        <Button variant="outline" size="sm" className="flex-1" onClick={handleCall}>
-                            <Phone className="h-4 w-4 mr-2" />
-                            Ligar
-                        </Button>
-                        {client.email && (
-                            <Button variant="outline" size="sm" className="flex-1" onClick={handleEmail}>
-                                <Mail className="h-4 w-4 mr-2" />
-                                Email
-                            </Button>
-                        )}
-                    </div>
-                </div>
-
-                {/* Content */}
-                <div className="p-4 space-y-6">
-                    {/* Contact Info */}
-                    <section>
-                        <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider mb-3">
-                            Informações de Contato
-                        </h3>
-                        <div className="space-y-2 text-sm">
-                            <div className="flex items-center gap-3">
-                                <Phone className="h-4 w-4 text-ink-400" />
-                                <span className="text-ink-800">{client.whatsapp}</span>
-                            </div>
-                            {client.email && (
-                                <div className="flex items-center gap-3">
-                                    <Mail className="h-4 w-4 text-ink-400" />
-                                    <span className="text-ink-800">{client.email}</span>
+        <>
+            <Sheet open={Boolean(client)} onOpenChange={(open) => !open && onClose()}>
+                <SheetContent className="w-full sm:max-w-md overflow-y-auto p-0">
+                    {/* Header */}
+                    <div className="sticky top-0 z-10 bg-white border-b border-ink-100">
+                        <SheetHeader className="p-4">
+                            <div className="flex items-start gap-4">
+                                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-brand-200 text-brand-700 font-bold text-lg shrink-0">
+                                    {initials}
                                 </div>
+                                <div className="flex-1 min-w-0">
+                                    <SheetTitle className="text-xl font-bold text-ink-900 truncate">
+                                        {client.full_name}
+                                    </SheetTitle>
+                                    <p className="text-sm text-ink-500">
+                                        {client.pets.length} pet{client.pets.length !== 1 ? "s" : ""} • {reservations.length} reserva{reservations.length !== 1 ? "s" : ""}
+                                    </p>
+                                </div>
+                                <Button variant="ghost" size="icon" className="shrink-0" onClick={onClose}>
+                                    <X className="h-5 w-5" />
+                                </Button>
+                            </div>
+                        </SheetHeader>
+
+                        {/* Action Buttons */}
+                        <div className="flex gap-2 px-4 pb-4">
+                            <Button variant="outline" size="sm" className="flex-1" onClick={handleWhatsApp}>
+                                <MessageCircle className="h-4 w-4 mr-2 text-green-600" />
+                                WhatsApp
+                            </Button>
+                            <Button variant="outline" size="sm" className="flex-1" onClick={handleCall}>
+                                <Phone className="h-4 w-4 mr-2" />
+                                Ligar
+                            </Button>
+                            {client.email && (
+                                <Button variant="outline" size="sm" className="flex-1" onClick={handleEmail}>
+                                    <Mail className="h-4 w-4 mr-2" />
+                                    Email
+                                </Button>
                             )}
                         </div>
-                    </section>
+                    </div>
 
-                    <Separator />
-
-                    {/* Pets */}
-                    <section>
-                        <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider mb-3">
-                            Pets ({client.pets.length})
-                        </h3>
-                        {client.pets.length > 0 ? (
-                            <div className="space-y-3">
-                                {client.pets.map((pet) => (
-                                    <PetCard key={pet.id} pet={pet} />
-                                ))}
+                    {/* Content */}
+                    <div className="p-4 space-y-6">
+                        {/* Contact Info */}
+                        <section>
+                            <div className="flex items-center justify-between mb-3">
+                                <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider">
+                                    Informações de Contato
+                                </h3>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-7 text-xs"
+                                    onClick={() => setIsEditDialogOpen(true)}
+                                >
+                                    <Pencil className="h-3 w-3 mr-1" />
+                                    Editar
+                                </Button>
                             </div>
-                        ) : (
-                            <p className="text-sm text-ink-400 italic">Nenhum pet cadastrado.</p>
-                        )}
-                    </section>
-
-                    <Separator />
-
-                    {/* Reservation History */}
-                    <section>
-                        <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider mb-3">
-                            Histórico de Reservas ({reservations.length})
-                        </h3>
-                        {reservations.length > 0 ? (
-                            <div className="space-y-3">
-                                {reservations.slice(0, 5).map((res) => (
-                                    <ReservationMiniCard key={res.id} reservation={res} />
-                                ))}
-                                {reservations.length > 5 && (
-                                    <p className="text-xs text-ink-400 text-center">
-                                        + {reservations.length - 5} reservas anteriores
-                                    </p>
+                            <div className="space-y-2 text-sm">
+                                <div className="flex items-center gap-3">
+                                    <Phone className="h-4 w-4 text-ink-400" />
+                                    <span className="text-ink-800">{client.whatsapp}</span>
+                                </div>
+                                {client.email && (
+                                    <div className="flex items-center gap-3">
+                                        <Mail className="h-4 w-4 text-ink-400" />
+                                        <span className="text-ink-800">{client.email}</span>
+                                    </div>
                                 )}
                             </div>
-                        ) : (
-                            <p className="text-sm text-ink-400 italic">Nenhuma reserva registrada.</p>
-                        )}
-                    </section>
+                        </section>
 
-                    {/* Notes */}
-                    {client.notes && (
-                        <>
-                            <Separator />
-                            <section>
-                                <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider mb-3">
-                                    Observações
+                        <Separator />
+
+                        {/* Pets */}
+                        <section>
+                            <div className="flex items-center justify-between mb-3">
+                                <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider">
+                                    Pets ({client.pets.length})
                                 </h3>
-                                <p className="text-sm text-ink-700 whitespace-pre-wrap">{client.notes}</p>
-                            </section>
-                        </>
-                    )}
-                </div>
-            </SheetContent>
-        </Sheet>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-7 text-xs"
+                                    onClick={handleAddPet}
+                                >
+                                    <Plus className="h-3 w-3 mr-1" />
+                                    Adicionar
+                                </Button>
+                            </div>
+                            {client.pets.length > 0 ? (
+                                <div className="space-y-3">
+                                    {client.pets.map((pet) => (
+                                        <PetCard
+                                            key={pet.id}
+                                            pet={pet}
+                                            onEdit={() => handleEditPet(pet)}
+                                        />
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-ink-400 italic">Nenhum pet cadastrado.</p>
+                            )}
+                        </section>
+
+                        <Separator />
+
+                        {/* Reservation History */}
+                        <section>
+                            <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider mb-3">
+                                Histórico de Reservas ({reservations.length})
+                            </h3>
+                            {reservations.length > 0 ? (
+                                <div className="space-y-3">
+                                    {reservations.slice(0, 5).map((res) => (
+                                        <ReservationMiniCard key={res.id} reservation={res} />
+                                    ))}
+                                    {reservations.length > 5 && (
+                                        <p className="text-xs text-ink-400 text-center">
+                                            + {reservations.length - 5} reservas anteriores
+                                        </p>
+                                    )}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-ink-400 italic">Nenhuma reserva registrada.</p>
+                            )}
+                        </section>
+
+                        {/* Notes */}
+                        {client.notes && (
+                            <>
+                                <Separator />
+                                <section>
+                                    <h3 className="text-xs font-semibold text-ink-500 uppercase tracking-wider mb-3">
+                                        Observações
+                                    </h3>
+                                    <p className="text-sm text-ink-700 whitespace-pre-wrap">{client.notes}</p>
+                                </section>
+                            </>
+                        )}
+                    </div>
+                </SheetContent>
+            </Sheet>
+
+            <EditClientDialog
+                client={client}
+                open={isEditDialogOpen}
+                onOpenChange={setIsEditDialogOpen}
+            />
+
+            <PetFormDialog
+                tutorId={client.id}
+                pet={selectedPet}
+                open={isPetDialogOpen}
+                onOpenChange={setIsPetDialogOpen}
+            />
+        </>
     );
 }
 
-function PetCard({ pet }: { pet: Pet }) {
+function PetCard({ pet, onEdit }: { pet: Pet; onEdit: () => void }) {
     const Icon = pet.species === "dog" ? Dog : Cat;
     const iconColor = pet.species === "dog" ? "text-amber-500" : "text-purple-500";
 
     return (
-        <div className="flex items-center gap-3 p-3 rounded-xl border border-ink-100 bg-ink-50/50">
+        <div className="flex items-center gap-3 p-3 rounded-xl border border-ink-100 bg-ink-50/50 group">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white border border-ink-100">
                 <Icon className={`h-5 w-5 ${iconColor}`} />
             </div>
@@ -191,6 +250,14 @@ function PetCard({ pet }: { pet: Pet }) {
                     {pet.color && ` • ${pet.color}`}
                 </p>
             </div>
+            <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={onEdit}
+            >
+                <Pencil className="h-3.5 w-3.5 text-ink-400" />
+            </Button>
         </div>
     );
 }
