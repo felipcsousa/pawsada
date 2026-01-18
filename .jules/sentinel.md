@@ -4,3 +4,8 @@
 **Vulnerability:** Found a hardcoded `SUPABASE_SERVICE_ROLE_KEY` in `.env.example`. This key bypasses Row Level Security (RLS) and grants full administrative access to the database.
 **Learning:** Developers often treat `.env.example` as a safe place for "default" values, but putting real secrets there (even if intended for dev) leaks them to anyone with repo access.
 **Prevention:** Never put real secrets in `.env.example`. Use placeholders like `your-secret-here`. Add pre-commit hooks or CI checks to scan for high-entropy strings or known key formats in non-ignored files.
+
+## 2025-02-24 - Unvalidated API Input in Autosave
+**Vulnerability:** The `onboarding-autosave` API route relied on `JSON.parse` and type assertions without runtime validation. While not exploitable for SQLi (due to Supabase/Postgres typing), it allowed malformed payloads to crash the server (500) and leaked stack traces.
+**Learning:** Frontend-driven validation (strict) conflicts with "save as draft" requirements (permissive). A single shared schema often fails one use case.
+**Prevention:** Create separate Zod schemas: one for frontend form validation (strict rules) and one for backend API validation (structural integrity but permissive on values, e.g., allowing empty strings) to ensure "drafts" can be saved safely without crashing.

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { buildHotelUpsertPayload, type HotelDraftInput } from "@/lib/supabase/hotels";
 import type { Database } from "@/integrations/supabase/types";
+import { hotelDraftSchema } from "@/lib/schemas/api";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -16,12 +17,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Payload ausente" }, { status: 400 });
   }
 
-  let payload: HotelDraftInput;
+  let json: unknown;
   try {
-    payload = JSON.parse(text);
+    json = JSON.parse(text);
   } catch {
     return NextResponse.json({ error: "Payload inválido" }, { status: 400 });
   }
+
+  const validation = hotelDraftSchema.safeParse(json);
+
+  if (!validation.success) {
+    return NextResponse.json(
+      { error: "Dados inválidos", details: validation.error.format() },
+      { status: 400 }
+    );
+  }
+
+  const payload = validation.data as HotelDraftInput;
 
   if (!payload.ownerId) {
     return NextResponse.json({ error: "ownerId é obrigatório" }, { status: 400 });
@@ -65,8 +77,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, data });
   } catch (error) {
+    console.error("Autosave error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Erro ao salvar draft" },
+      { error: "Erro interno ao salvar draft" },
       { status: 500 },
     );
   }
