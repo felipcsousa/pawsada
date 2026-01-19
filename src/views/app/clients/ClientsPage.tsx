@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Users, Search } from "lucide-react";
+import { Users, Search, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchClients } from "./api";
@@ -11,12 +12,14 @@ import { ClientWithPets, ClientFilterKey, CLIENT_FILTERS } from "./types";
 import { ClientListSection } from "./ClientListSection";
 import { ClientDetailsDrawer } from "./ClientDetailsDrawer";
 import { ClientFilterSection } from "./ClientFilterSection";
+import { NewClientDrawer } from "./NewClientDrawer";
 
 export default function ClientsPage() {
     const { user } = useAuth();
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<ClientFilterKey>("all");
     const [selectedClient, setSelectedClient] = useState<ClientWithPets | null>(null);
+    const [isNewDrawerOpen, setIsNewDrawerOpen] = useState(false);
 
     const { data: hotel, isLoading: loadingHotel } = useQuery({
         queryKey: ["hotel:owner", user?.id],
@@ -79,8 +82,8 @@ export default function ClientsPage() {
                         <p className="text-sm text-ink-500 mt-0.5">Tutores cadastrados e seus pets.</p>
                     </div>
                     {/* Search - Desktop */}
-                    <div className="hidden md:flex items-center gap-2 w-72">
-                        <div className="relative flex-1">
+                    <div className="hidden md:flex items-center gap-2">
+                        <div className="relative w-64">
                             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
                             <Input
                                 type="text"
@@ -90,12 +93,16 @@ export default function ClientsPage() {
                                 className="pl-9 h-9 text-sm"
                             />
                         </div>
+                        <Button onClick={() => setIsNewDrawerOpen(true)}>
+                            <Plus className="h-4 w-4 mr-1.5" />
+                            Novo Cliente
+                        </Button>
                     </div>
                 </div>
             </header>
 
             {/* Search - Mobile */}
-            <div className="md:hidden">
+            <div className="md:hidden space-y-3">
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
                     <Input
@@ -106,6 +113,10 @@ export default function ClientsPage() {
                         className="pl-9 h-10 text-sm"
                     />
                 </div>
+                <Button className="w-full" onClick={() => setIsNewDrawerOpen(true)}>
+                    <Plus className="h-4 w-4 mr-1.5" />
+                    Novo Cliente
+                </Button>
             </div>
 
             <ClientFilterSection
@@ -125,6 +136,11 @@ export default function ClientsPage() {
                 client={selectedClient}
                 hotelId={hotel?.id}
                 onClose={() => setSelectedClient(null)}
+            />
+
+            <NewClientDrawer
+                open={isNewDrawerOpen}
+                onOpenChange={setIsNewDrawerOpen}
             />
         </main>
     );

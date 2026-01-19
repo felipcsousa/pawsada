@@ -3,8 +3,6 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
 
-
-
 jest.mock("@/integrations/supabase/client", () => ({
     supabase: {
         from: jest.fn(),
