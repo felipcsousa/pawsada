@@ -35,7 +35,7 @@ export const PasswordStrength = ({ password }: PasswordStrengthProps) => {
 
   return (
     <div className="space-y-2">
-      <div className="flex gap-1">
+      <div className="flex gap-1" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((bar) => (
           <div
             key={bar}
@@ -46,7 +46,11 @@ export const PasswordStrength = ({ password }: PasswordStrengthProps) => {
         ))}
       </div>
       {strength.label && (
-        <p className="text-xs text-ink-300">
+        <p
+          className="text-xs text-ink-300"
+          aria-live="polite"
+          aria-atomic="true"
+        >
           Força da senha: <span className="font-medium">{strength.label}</span>
         </p>
       )}

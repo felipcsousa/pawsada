@@ -17,3 +17,8 @@
 ## 2025-05-23 - Skip to Content Link
 **Learning:** Single-page-like landing pages with fixed navbars trap keyboard users in the navigation, making it hard to reach the main content.
 **Action:** Add a "Skip to Content" link (`sr-only focus:not-sr-only`) as the first element in the fixed navbar, pointing to a `<main id="main-content">` wrapper.
+
+## 2025-05-24 - Dynamic Status Updates
+**Learning:** Visual indicators that update dynamically (like password strength meters) must use `aria-live` to announce changes to screen readers.
+**Action:** Add `aria-live="polite"` and `aria-atomic="true"` to status text containers, and hide purely visual representations (like progress bars) with `aria-hidden="true"`.
+
