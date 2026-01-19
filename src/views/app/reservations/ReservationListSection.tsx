@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import { ReservationRecord, ReservationListItem } from "./types";
 import { CompactReservationCard } from "./CompactReservationCard";
 import { ReservationTable } from "./ReservationTable";
@@ -11,12 +12,22 @@ interface ReservationListSectionProps {
     filterLabel: string;
 }
 
-export function ReservationListSection({
+export const ReservationListSection = memo(function ReservationListSection({
     items,
     isLoading,
     onOpenDetails,
     filterLabel,
 }: ReservationListSectionProps) {
+    const tableRows = useMemo(() => items.flatMap((item) => {
+        if (item.type === "group") {
+            return item.reservations.map((reservation, index) => ({
+                reservation,
+                groupLabel: index === 0 ? `${item.reservations.length} alas` : undefined,
+            }));
+        }
+        return [{ reservation: item.reservation }];
+    }), [items]);
+
     if (isLoading) {
         return (
             <div className="space-y-4 py-4">
@@ -40,16 +51,6 @@ export function ReservationListSection({
             </div>
         );
     }
-
-    const tableRows = items.flatMap((item) => {
-        if (item.type === "group") {
-            return item.reservations.map((reservation, index) => ({
-                reservation,
-                groupLabel: index === 0 ? `${item.reservations.length} alas` : undefined,
-            }));
-        }
-        return [{ reservation: item.reservation }];
-    });
 
     return (
         <section>
@@ -90,4 +91,4 @@ export function ReservationListSection({
             </div>
         </section>
     );
-}
+});

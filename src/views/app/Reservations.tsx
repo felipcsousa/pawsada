@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Plus } from "lucide-react";
@@ -518,11 +518,11 @@ export default function ReservationsPage() {
     },
   });
 
-  const handleActionSelection = (reservation: ReservationRecord, action: ReservationAction) => {
+  const handleActionSelection = useCallback((reservation: ReservationRecord, action: ReservationAction) => {
     setPendingAction({ reservation, action });
-  };
+  }, []);
 
-  const handleStayActionSelection = (reservation: ReservationRecord, action: PendingStayAction["action"]) => {
+  const handleStayActionSelection = useCallback((reservation: ReservationRecord, action: PendingStayAction["action"]) => {
     const groupReservations = action === "check_in" && reservation.allocation_group_id
       ? reservations.filter(
         (item) =>
@@ -536,11 +536,11 @@ export default function ReservationsPage() {
       action,
       groupReservations: groupReservations.length > 1 ? groupReservations : undefined,
     });
-  };
+  }, [reservations]);
 
-  const handleOpenReservationDetails = (reservation: ReservationRecord) => {
+  const handleOpenReservationDetails = useCallback((reservation: ReservationRecord) => {
     setSelectedReservation(reservation);
-  };
+  }, []);
 
   const handleConfirmStatusChange = (note?: string | null) => {
     if (!pendingAction) return;

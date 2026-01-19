@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { ReservationRecord } from "@/lib/supabase/reservations";
 import { STATUS_META, STAY_STATUS_META } from "./constants";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,7 @@ interface CompactReservationCardProps {
     onOpenDetails: () => void;
 }
 
-export function CompactReservationCard({ reservation, onOpenDetails }: CompactReservationCardProps) {
+export const CompactReservationCard = memo(function CompactReservationCard({ reservation, onOpenDetails }: CompactReservationCardProps) {
     const statusInfo = STATUS_META[reservation.status];
     const stayStatusInfo = STAY_STATUS_META[reservation.stay_status ?? "not_arrived"];
     const checkInDate = parseISO(reservation.check_in_date);
@@ -53,4 +54,4 @@ export function CompactReservationCard({ reservation, onOpenDetails }: CompactRe
             <ChevronRight className="h-4 w-4 text-ink-300" />
         </div>
     );
-}
+});

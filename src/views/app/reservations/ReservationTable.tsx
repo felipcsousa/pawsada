@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { ReservationRecord } from "@/lib/supabase/reservations";
 import { STATUS_META, SOURCE_LABEL, STAY_STATUS_META } from "./constants";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ interface ReservationTableProps {
     onOpenDetails: (reservation: ReservationRecord) => void;
 }
 
-export function ReservationTable({ rows, onOpenDetails }: ReservationTableProps) {
+export const ReservationTable = memo(function ReservationTable({ rows, onOpenDetails }: ReservationTableProps) {
     return (
         <div className="overflow-hidden rounded-3xl border border-ink-100 bg-white">
             <table className="w-full text-left text-sm">
@@ -106,4 +107,4 @@ export function ReservationTable({ rows, onOpenDetails }: ReservationTableProps)
             </table>
         </div>
     );
-}
+});
