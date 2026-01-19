@@ -151,7 +151,7 @@ function ClientDetailsContent({
                                 {client.pets.length} pet{client.pets.length !== 1 ? "s" : ""} • {reservations.length} reserva{reservations.length !== 1 ? "s" : ""}
                             </p>
                         </div>
-                        <Button variant="ghost" size="icon" className="shrink-0" onClick={onClose}>
+                        <Button variant="ghost" size="icon" className="shrink-0" onClick={onClose} aria-label="Fechar detalhes do cliente">
                             <X className="h-5 w-5" />
                         </Button>
                     </div>
