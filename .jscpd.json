@@ -1,0 +1,23 @@
+{
+    "threshold": 5,
+    "reporters": [
+        "console"
+    ],
+    "ignore": [
+        "**/node_modules/**",
+        "**/.next/**",
+        "**/coverage/**",
+        "**/dist/**",
+        "**/.git/**",
+        "**/*.config.*",
+        "**/*.config.ts",
+        "**/*.config.js",
+        "**/*.config.mjs"
+    ],
+    "format": [
+        "typescript",
+        "tsx"
+    ],
+    "minLines": 5,
+    "minTokens": 50
+}

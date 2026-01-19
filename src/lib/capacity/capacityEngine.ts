@@ -16,7 +16,7 @@ export type WingAvailabilityDay = {
   reservedPets: number;
   hardReservedPets: number;
   softReservedPets: number;
-  remainingPets: number;
+  remainingPets: number | null; // null = unlimited (simplified mode)
   occupancyPercent: number;
   status: CapacityStatus;
   blockedReason?: string | null;
@@ -54,6 +54,23 @@ export function buildWingCalendar({
   const intervalDates = eachDayInclusive(startDate, endDate);
   const now = new Date();
   const exclusiveUse = wing.sharing_policy !== "mixed";
+
+  // Simplified mode: skip occupancy calculations, only check blocked periods
+  if (!wing.capacity_control) {
+    return intervalDates.map((date) => {
+      const blocked = blockedPeriods.find((period) => isDateWithinPeriod(date, period.start_date, period.end_date));
+      return {
+        date,
+        reservedPets: 0,
+        hardReservedPets: 0,
+        softReservedPets: 0,
+        remainingPets: blocked ? 0 : null, // null = unlimited (JSON-serializable)
+        occupancyPercent: 0,
+        status: blocked ? "blocked" : "available",
+        blockedReason: blocked?.reason ?? null,
+      } as WingAvailabilityDay;
+    });
+  }
 
   // PERF-02: Pre-filter reservations by wing to avoid O(wings × all_reservations) complexity
   const wingReservations = reservations.filter((r) => r.wing_id === wing.id);
@@ -129,7 +146,13 @@ export function calculateStayQuote(params: {
   pricingTiers?: PricingTierRecord[];
   specialRates?: SpecialRateRecord[];
 }): StayQuote | null {
-  if (params.petCount <= 0 || params.petCount > params.wing.max_pets) {
+  // Simplified mode: skip max_pets validation, only validate positive pet count
+  if (params.petCount <= 0) {
+    return null;
+  }
+
+  // Only validate max_pets in managed mode
+  if (params.wing.capacity_control && params.petCount > params.wing.max_pets) {
     return null;
   }
 
@@ -170,11 +193,19 @@ export function wingSupportsRequest(params: {
   species: Database["public"]["Enums"]["pet_species"][];
   petCount: number;
 }) {
+  // Species validation always applies
   const acceptsSpecies = params.species.every((species) =>
     params.wing.allowed_species.includes(species),
   );
 
   if (!acceptsSpecies) return false;
+
+  // Simplified mode: skip capacity checks
+  if (!params.wing.capacity_control) {
+    return true;
+  }
+
+  // Managed mode: validate capacity limits
   if (params.petCount > params.wing.max_pets) return false;
   if (
     params.wing.max_pets_per_reservation &&

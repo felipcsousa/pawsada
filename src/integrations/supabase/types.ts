@@ -592,6 +592,7 @@ export type Database = {
           allow_mixed_tutors: boolean
           allowed_species: Database["public"]["Enums"]["pet_species"][]
           base_daily_rate: number
+          capacity_control: boolean
           created_at: string
           description: string | null
           hotel_id: string
@@ -611,6 +612,7 @@ export type Database = {
           allow_mixed_tutors?: boolean
           allowed_species?: Database["public"]["Enums"]["pet_species"][]
           base_daily_rate?: number
+          capacity_control?: boolean
           created_at?: string
           description?: string | null
           hotel_id: string
@@ -630,6 +632,7 @@ export type Database = {
           allow_mixed_tutors?: boolean
           allowed_species?: Database["public"]["Enums"]["pet_species"][]
           base_daily_rate?: number
+          capacity_control?: boolean
           created_at?: string
           description?: string | null
           hotel_id?: string
@@ -661,6 +664,7 @@ export type Database = {
           accepts_dogs: boolean
           address: Json
           capacity_alert_threshold: number
+          capacity_mode: Database["public"]["Enums"]["capacity_mode"]
           check_in_time: string
           check_out_time: string
           cover_image_url: string | null
@@ -690,6 +694,7 @@ export type Database = {
           accepts_dogs?: boolean
           address: Json
           capacity_alert_threshold?: number
+          capacity_mode?: Database["public"]["Enums"]["capacity_mode"]
           check_in_time: string
           check_out_time: string
           cover_image_url?: string | null
@@ -719,6 +724,7 @@ export type Database = {
           accepts_dogs?: boolean
           address?: Json
           capacity_alert_threshold?: number
+          capacity_mode?: Database["public"]["Enums"]["capacity_mode"]
           check_in_time?: string
           check_out_time?: string
           cover_image_url?: string | null
@@ -767,6 +773,7 @@ export type Database = {
       is_hotel_owner: { Args: { hotel_id: string }; Returns: boolean }
     }
     Enums: {
+      capacity_mode: "managed" | "simplified"
       dog_size: "small" | "medium" | "large"
       pet_species: "dog" | "cat"
       reservation_source: "public_form" | "internal" | "imported"
@@ -910,6 +917,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      capacity_mode: ["managed", "simplified"],
       dog_size: ["small", "medium", "large"],
       pet_species: ["dog", "cat"],
       reservation_source: ["public_form", "internal", "imported"],

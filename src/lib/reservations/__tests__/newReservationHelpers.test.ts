@@ -2,30 +2,48 @@ import {
     determineAllocation,
     getAllocationValidationMessage,
     buildNightRange,
-    deriveSpeciesOptions
+    deriveSpeciesOptions,
 } from "../newReservationHelpers";
-import { addDays } from "date-fns";
+import type { Database } from "@/integrations/supabase/types";
+
+type PetSpecies = Database["public"]["Enums"]["pet_species"];
+type SharingPolicy = Database["public"]["Enums"]["sharing_policy"];
+
+type MockWing = {
+    id: string;
+    name: string;
+    max_pets: number;
+    capacity_control: boolean;
+    sharing_policy: SharingPolicy;
+    allowed_species: PetSpecies[];
+    availability: Array<{
+        date: string;
+        status: string;
+        remainingPets: number | null;
+    }>;
+};
 
 describe("newReservationHelpers", () => {
-    const mockWing = (overrides = {}) => ({
+    const mockWing = (overrides: Partial<MockWing> = {}): MockWing => ({
         id: "wing-1",
         name: "Ala Norte",
         max_pets: 5,
-        sharing_policy: "mixed" as any,
-        allowed_species: ["dog" as any],
+        capacity_control: true,
+        sharing_policy: "mixed",
+        allowed_species: ["dog"],
         availability: [
             { date: "2023-12-01", status: "open", remainingPets: 5 },
             { date: "2023-12-02", status: "open", remainingPets: 5 },
         ],
         ...overrides,
-    } as any);
+    });
 
     describe("determineAllocation", () => {
         it("allocates to a single wing if capacity allows", () => {
             const wings = [mockWing()];
             const result = determineAllocation({
                 wings,
-                species: "dog" as any,
+                species: "dog",
                 petCount: 2,
                 checkIn: "2023-12-01",
                 checkOut: "2023-12-03",
@@ -43,7 +61,7 @@ describe("newReservationHelpers", () => {
             const wings = [mockWing({ allowed_species: ["cat"] })];
             const result = determineAllocation({
                 wings,
-                species: "dog" as any,
+                species: "dog",
                 petCount: 1,
                 checkIn: "2023-12-01",
                 checkOut: "2023-12-03",
@@ -56,15 +74,16 @@ describe("newReservationHelpers", () => {
         });
 
         it("returns EXCEEDS_CAPACITY if requested pets exceed total capacity", () => {
-            const wings = [mockWing({
-                max_pets: 2, availability: [
-                    { date: "2023-12-01", status: "open", remainingPets: 2 },
-                ]
-            })];
+            const wings = [
+                mockWing({
+                    max_pets: 2,
+                    availability: [{ date: "2023-12-01", status: "open", remainingPets: 2 }],
+                }),
+            ];
 
             const result = determineAllocation({
                 wings,
-                species: "dog" as any,
+                species: "dog",
                 petCount: 5,
                 checkIn: "2023-12-01",
                 checkOut: "2023-12-02",
@@ -85,7 +104,7 @@ describe("newReservationHelpers", () => {
 
             const result = determineAllocation({
                 wings,
-                species: "dog" as any,
+                species: "dog",
                 petCount: 2,
                 checkIn: "2023-12-01",
                 checkOut: "2023-12-03",
@@ -128,11 +147,93 @@ describe("newReservationHelpers", () => {
 
     describe("getAllocationValidationMessage", () => {
         it("returns correct messages for each error reason", () => {
-            expect(getAllocationValidationMessage({ status: "unavailable", reason: "NO_WINGS_FOR_SPECIES" }))
-                .toBe("Este hotel ainda não aceita esta espécie.");
+            expect(getAllocationValidationMessage({ status: "unavailable", reason: "NO_WINGS_FOR_SPECIES" })).toBe(
+                "Este hotel ainda não aceita esta espécie."
+            );
 
-            expect(getAllocationValidationMessage({ status: "unavailable", reason: "EXCEEDS_CAPACITY", capacity: 2 }))
-                .toContain("Capacidade total para esta espécie é de 2 pet(s)");
+            expect(
+                getAllocationValidationMessage({ status: "unavailable", reason: "EXCEEDS_CAPACITY", capacity: 2 })
+            ).toContain("Capacidade total para esta espécie é de 2 pet(s)");
+        });
+    });
+
+    describe("determineAllocation - simplified mode (capacity_control=false)", () => {
+        const mockSimplifiedWing = (overrides: Partial<MockWing> = {}): MockWing => ({
+            id: "wing-simplified",
+            name: "Ala Simplificada",
+            max_pets: 3,
+            capacity_control: false,
+            sharing_policy: "mixed",
+            allowed_species: ["dog"],
+            availability: [
+                { date: "2023-12-01", status: "open", remainingPets: null },
+                { date: "2023-12-02", status: "open", remainingPets: null },
+            ],
+            ...overrides,
+        });
+
+        it("allocates to simplified wing with unlimited capacity", () => {
+            const wings = [mockSimplifiedWing()];
+            const result = determineAllocation({
+                wings,
+                species: "dog",
+                petCount: 100, // Large number that would fail in managed mode
+                checkIn: "2023-12-01",
+                checkOut: "2023-12-03",
+            });
+
+            // Simplified wings have unlimited capacity, so allocation succeeds
+            expect(result.status).toBe("success");
+            if (result.status === "success") {
+                expect(result.assignments[0].wing.id).toBe("wing-simplified");
+                expect(result.assignments[0].petCount).toBe(100);
+            }
+        });
+
+        it("respects blocked periods even in simplified mode", () => {
+            const wings = [
+                mockSimplifiedWing({
+                    availability: [
+                        { date: "2023-12-01", status: "blocked", remainingPets: null },
+                        { date: "2023-12-02", status: "blocked", remainingPets: null },
+                    ],
+                }),
+            ];
+
+            const result = determineAllocation({
+                wings,
+                species: "dog",
+                petCount: 1,
+                checkIn: "2023-12-01",
+                checkOut: "2023-12-03",
+            });
+
+            // Blocked periods still prevent allocation
+            expect(result.status).toBe("unavailable");
+            if (result.status === "unavailable") {
+                expect(result.reason).toBe("DATES_UNAVAILABLE");
+            }
+        });
+
+        it("uses managed wing for automatic allocation when mixed with simplified", () => {
+            const wings = [
+                mockSimplifiedWing({ id: "simplified" }),
+                mockWing({ id: "managed", capacity_control: true }),
+            ];
+
+            const result = determineAllocation({
+                wings,
+                species: "dog",
+                petCount: 2,
+                checkIn: "2023-12-01",
+                checkOut: "2023-12-03",
+            });
+
+            expect(result.status).toBe("success");
+            if (result.status === "success") {
+                // Should allocate to managed wing, not simplified
+                expect(result.assignments[0].wing.id).toBe("managed");
+            }
         });
     });
 });

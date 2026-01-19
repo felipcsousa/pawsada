@@ -69,9 +69,10 @@ export function ReservationWingDialog({
     selectedInvalid ||
     selectedWingId === reservation.wing_id;
 
-  if (!reservation) return null;
-
+  // MUST be called before any early returns (Rules of Hooks)
   const isMobile = useIsMobile();
+
+  if (!reservation) return null;
 
   // Shared form content
   const formContent = (
@@ -96,7 +97,10 @@ export function ReservationWingDialog({
                 <div>
                   <p className="font-semibold text-ink-900">{wing.name}</p>
                   <p className="text-xs text-ink-500">
-                    {wing.allowed_species.join(" / ")} · {wing.max_pets} pets
+                    {wing.allowed_species.join(" / ")}
+                    {wing.capacity_control
+                      ? ` · ${wing.max_pets} pets`
+                      : " · Simplificado"}
                   </p>
                 </div>
                 {selectedWingId === wing.id ? (

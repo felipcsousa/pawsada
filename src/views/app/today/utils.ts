@@ -33,6 +33,8 @@ export function buildWeeklyOccupancyChartData(params: {
     const iso = format(date, "yyyy-MM-dd");
     const { ocupacao, total } = wings.reduce(
       (acc, wing) => {
+        // Skip simplified wings (no capacity tracking)
+        if (wing.capacity_control === false) return acc;
         if (!wing.availability?.length) return acc;
         const day = wing.availability.find((item) => item.date === iso);
         if (!day) return acc;

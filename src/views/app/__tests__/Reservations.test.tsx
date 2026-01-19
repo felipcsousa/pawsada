@@ -114,7 +114,9 @@ describe("ReservationsPage", () => {
     it("renders page header and loading state", async () => {
         render(<ReservationsPage />, { wrapper });
 
-        expect(screen.getByText(/Pipeline de pedidos/i)).toBeInTheDocument();
+        expect(screen.getByText((content, element) => {
+            return element?.textContent?.trim() === "Gestão de Reservas";
+        })).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: /Reservas/i })).toBeInTheDocument();
     });
 

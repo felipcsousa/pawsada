@@ -20,7 +20,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, PawPrint, Trash2 } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Loader2, PawPrint, Trash2, CheckCircle2, Info } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 
 const speciesValues = ["dog", "cat"] as const;
@@ -40,6 +41,7 @@ const wingSchema = z
     name: z.string().min(2, "Informe um nome"),
     description: z.string().optional().or(z.literal("")),
     allowedSpecies: z.array(z.enum(speciesValues)).min(1, "Selecione pelo menos uma espécie"),
+    capacityControl: z.boolean().default(true),
     maxPets: z.coerce.number().int().positive(),
     sharingPolicy: z.enum(sharingPolicies),
     pricingStrategy: z.enum(pricingStrategies),
@@ -75,7 +77,8 @@ const wingSchema = z
       }
     }
 
-    if (values.maxPetsPerReservation && values.maxPetsPerReservation > values.maxPets) {
+    // Only validate capacity limits when capacity control is enabled
+    if (values.capacityControl && values.maxPetsPerReservation && values.maxPetsPerReservation > values.maxPets) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "O limite por reserva não pode exceder a capacidade total.",
@@ -90,6 +93,7 @@ const defaultWingValues: WingFormValues = {
   name: "",
   description: "",
   allowedSpecies: ["dog"],
+  capacityControl: true,
   maxPets: 1,
   sharingPolicy: "exclusive",
   pricingStrategy: "per_pet",
@@ -149,6 +153,7 @@ export default function CapacitySettings() {
         name: selectedWing.name,
         description: selectedWing.description ?? "",
         allowedSpecies: selectedWing.allowed_species,
+        capacityControl: selectedWing.capacity_control,
         maxPets: selectedWing.max_pets,
         sharingPolicy: selectedWing.sharing_policy,
         pricingStrategy: selectedWing.pricing_strategy,
@@ -173,12 +178,15 @@ export default function CapacitySettings() {
         name: values.name,
         description: values.description || null,
         allowedSpecies: values.allowedSpecies,
+        capacityControl: values.capacityControl,
+        // Keep max_pets as-is; logic ignores it when capacity_control=false
         maxPets: values.maxPets,
         sharingPolicy: values.sharingPolicy,
         pricingStrategy: values.pricingStrategy,
         baseDailyRate: values.baseDailyRate ?? 0,
         pricePerPet: values.pricePerPet ?? 0,
         additionalPetRate: values.additionalPetRate ?? null,
+        // Keep maxPetsPerReservation as-is; logic ignores it when capacity_control=false
         maxPetsPerReservation: values.maxPetsPerReservation ?? null,
         allowMixedTutors: values.sharingPolicy === "mixed",
         notes: values.notes || null,
@@ -274,7 +282,11 @@ export default function CapacitySettings() {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-sm text-ink-900">{wing.name}</p>
-                      <p className="text-xs text-ink-500">Capacidade: {wing.max_pets} pets</p>
+                      <p className="text-xs text-ink-500">
+                        {wing.capacity_control
+                          ? `Capacidade: ${wing.max_pets} pets`
+                          : "Sem limite de capacidade"}
+                      </p>
                     </div>
                     <Button
                       size="icon"
@@ -290,6 +302,11 @@ export default function CapacitySettings() {
                     </Button>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
+                    {!wing.capacity_control && (
+                      <Badge variant="secondary" className="bg-amber-50 text-amber-700 border-amber-200">
+                        Simplificado
+                      </Badge>
+                    )}
                     <Badge variant="secondary" className="bg-ink-50 text-ink-600">
                       {wing.sharing_policy === "exclusive"
                         ? "Exclusiva"
@@ -312,132 +329,251 @@ export default function CapacitySettings() {
           )}
         </Card>
 
-        <Card className="p-6 space-y-6 border-ink-100">
+        <Card className="p-6 space-y-8 border-ink-100">
           <div>
             <h2 className="text-base font-semibold text-ink-900">
               {selectedWing ? `Editando ${selectedWing.name}` : "Nova ala"}
             </h2>
-            <p className="text-sm text-ink-500">Defina limites, regras de compartilhamento e valores.</p>
+            <p className="text-sm text-ink-500">Defina os detalhes, limites e valores desta área de hospedagem.</p>
           </div>
 
-          <form className="space-y-4" onSubmit={onSubmitWing}>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-ink-500">Nome</label>
-                <Input placeholder="Suíte Azul" {...form.register("name")} />
-                <FormError message={form.formState.errors.name?.message} />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-ink-500">Capacidade máxima</label>
-                <Input type="number" min={1} {...form.register("maxPets", { valueAsNumber: true })} />
-                <FormError message={form.formState.errors.maxPets?.message} />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-xs font-medium text-ink-500">Espécies aceitas</label>
-              <div className="flex gap-3">
-                {speciesValues.map((species) => {
-                  const checked = form.watch("allowedSpecies").includes(species);
-                  return (
-                    <button
-                      type="button"
-                      key={species}
-                      className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm ${checked ? "border-brand-500 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-600"
-                        }`}
-                      onClick={() => toggleSpecies(form, species)}
-                      aria-pressed={checked}
-                    >
-                      <PawPrint className="h-4 w-4" /> {species === "dog" ? "Cães" : "Gatos"}
-                    </button>
-                  );
-                })}
-              </div>
-              <FormError message={form.formState.errors.allowedSpecies?.message} />
-            </div>
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <FieldSelect
-                label="Compartilhamento"
-                options={sharingPolicies.map((policy) => ({
-                  label:
-                    policy === "exclusive"
-                      ? "Exclusivo"
-                      : policy === "same_owner"
-                        ? "Mesmo tutor"
-                        : "Compartilhado",
-                  value: policy,
-                }))}
-                value={form.watch("sharingPolicy")}
-                onChange={(value) => form.setValue("sharingPolicy", value as WingFormValues["sharingPolicy"])}
-              />
-              <FieldSelect
-                label="Modelo de preço"
-                options={pricingStrategies.map((strategy) => ({
-                  label:
-                    strategy === "per_pet"
-                      ? "Por pet"
-                      : strategy === "base_plus_pet"
-                        ? "Base + pet extra"
-                        : "Descontos",
-                  value: strategy,
-                }))}
-                value={pricingStrategy}
-                onChange={(value) => form.setValue("pricingStrategy", value as WingFormValues["pricingStrategy"])}
-              />
-            </div>
-
-            {pricingStrategy === "per_pet" && (
-              <div className="grid gap-4 md:grid-cols-3">
-                <NumberField
-                  labelText="Valor por pet"
-                  name="pricePerPet"
-                  control={form}
-                />
-              </div>
-            )}
-
-            {pricingStrategy === "base_plus_pet" && (
+          <form className="space-y-8" onSubmit={onSubmitWing}>
+            {/* 1. IDENTIDADE DA ALA */}
+            <div className="space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Identidade</h3>
               <div className="grid gap-4 md:grid-cols-2">
-                <NumberField
-                  labelText="Diária base (1º pet)"
-                  name="baseDailyRate"
-                  control={form}
-                />
-                <NumberField
-                  labelText="Adicional por pet extra"
-                  name="additionalPetRate"
-                  control={form}
-                  placeholder="Opcional"
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-ink-500">Nome da ala</label>
+                  <Input placeholder="Ex: Suíte Presidencial, Canil 1..." {...form.register("name")} />
+                  <FormError message={form.formState.errors.name?.message} />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-ink-500">Notas internas</label>
+                  <Input placeholder="Detalhes para a equipe (ex: ar condicionado)" {...form.register("notes")} />
+                </div>
+              </div>
+            </div>
+
+            <div className="h-px bg-ink-100" />
+
+            {/* 2. CAPACIDADE E VAGAS */}
+            <Collapsible
+              open={form.watch("capacityControl")}
+              onOpenChange={(value) => form.setValue("capacityControl", value)}
+              className="space-y-4"
+            >
+              <div className="space-y-3">
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Capacidade</h3>
+                  <p className="text-xs text-ink-500 mt-1">
+                    {form.watch("capacityControl")
+                      ? "Configure limites de vagas para controle automático de disponibilidade."
+                      : "Desative o controle de capacidade para gerenciamento manual."}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-ink-100 bg-white px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <Info className="h-4 w-4 text-ink-400" />
+                    <span className="text-xs font-medium text-ink-700">Modo de Gestão</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <label className="text-xs font-medium text-ink-600 cursor-pointer" htmlFor="cap-control">
+                      {form.watch("capacityControl") ? "Gerenciado" : "Simplificado"}
+                    </label>
+                    <Switch
+                      id="cap-control"
+                      checked={form.watch("capacityControl")}
+                      onCheckedChange={(value) => form.setValue("capacityControl", value)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <CollapsibleContent className="overflow-hidden transition-all duration-300 ease-in-out">
+                {form.watch("capacityControl") ? (
+                  <div className="rounded-xl border border-brand-100 bg-brand-50/30 p-5 space-y-4">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 rounded-full bg-brand-100 p-1.5 text-brand-600 h-fit">
+                        <CheckCircle2 className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-brand-900">Controle Automático de Vagas</p>
+                        <p className="text-xs text-brand-700 mt-1 leading-relaxed">
+                          O sistema bloqueará automaticamente novas reservas quando o limite for atingido.
+                          Configure os valores abaixo para definir a capacidade desta ala.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="h-px bg-brand-200/50" />
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <NumberField
+                        labelText="Capacidade total (vagas)"
+                        name="maxPets"
+                        control={form}
+                        placeholder="Ex: 5"
+                      />
+                      <NumberField
+                        labelText="Limite por reserva"
+                        name="maxPetsPerReservation"
+                        control={form}
+                        placeholder="Opcional (ilimitado)"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 space-y-4">
+                    <div className="flex items-start gap-3">
+                      <div className="mt-0.5 rounded-full bg-amber-100 p-1.5 text-amber-600 h-fit">
+                        <PawPrint className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-amber-900">Modo Simplificado Ativo</p>
+                        <p className="text-xs text-amber-700 mt-1 leading-relaxed">
+                          Esta ala não possui limite de vagas no sistema. <br />
+                          Ao criar reservas, você selecionará esta ala manualmente. Ideal para:
+                        </p>
+                      </div>
+                    </div>
+                    <ul className="space-y-1.5 pl-10 text-xs text-amber-700">
+                      <li className="flex items-start gap-2">
+                        <span className="text-amber-600 mt-0.5">•</span>
+                        <span>Hotéis com controle manual de agendamentos</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="text-amber-600 mt-0.5">•</span>
+                        <span>Áreas temporárias ou espaços flexíveis</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <span className="text-amber-600 mt-0.5">•</span>
+                        <span>Alas usadas ocasionalmente</span>
+                      </li>
+                    </ul>
+                  </div>
+                )}
+              </CollapsibleContent>
+            </Collapsible>
+
+            <div className="h-px bg-ink-100" />
+
+            {/* 3. REGRAS DE HOSPEDAGEM */}
+            <div className="space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Regras</h3>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="space-y-2">
+                  <label className="text-xs font-medium text-ink-500">Espécies aceitas</label>
+                  <div className="flex gap-3">
+                    {speciesValues.map((species) => {
+                      const checked = form.watch("allowedSpecies").includes(species);
+                      return (
+                        <button
+                          type="button"
+                          key={species}
+                          className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition-all ${checked
+                            ? "border-brand-500 bg-brand-50 text-brand-700 font-medium shadow-sm"
+                            : "border-ink-200 text-ink-500 hover:border-ink-300 bg-white"
+                            }`}
+                          onClick={() => toggleSpecies(form, species)}
+                          aria-pressed={checked}
+                        >
+                          <PawPrint className="h-3.5 w-3.5" />
+                          {species === "dog" ? "Cães" : "Gatos"}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <FormError message={form.formState.errors.allowedSpecies?.message} />
+                </div>
+
+                <FieldSelect
+                  label="Política de Compartilhamento"
+                  options={sharingPolicies.map((policy) => ({
+                    label:
+                      policy === "exclusive"
+                        ? "Exclusivo (1 família)"
+                        : policy === "same_owner"
+                          ? "Apenas mesmo tutor"
+                          : "Compartilhado (vários tutores)",
+                    value: policy,
+                  }))}
+                  value={form.watch("sharingPolicy")}
+                  onChange={(value) => form.setValue("sharingPolicy", value as WingFormValues["sharingPolicy"])}
                 />
               </div>
-            )}
-
-            <div className="grid gap-4 md:grid-cols-2">
-              <NumberField
-                labelText="Máx. por reserva"
-                name="maxPetsPerReservation"
-                control={form}
-                placeholder="Opcional"
-              />
             </div>
 
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-ink-500">Notas internas</label>
-              <Textarea rows={3} placeholder="Equipamentos, observações especiais..." {...form.register("notes")} />
+            <div className="h-px bg-ink-100" />
+
+            {/* 4. PRECIFICAÇÃO */}
+            <div className="space-y-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Precificação</h3>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <FieldSelect
+                  label="Estratégia de preço"
+                  options={pricingStrategies.map((strategy) => ({
+                    label:
+                      strategy === "per_pet"
+                        ? "Valor fixo por pet"
+                        : strategy === "base_plus_pet"
+                          ? "Valor base + extras"
+                          : "Tabela progressiva",
+                    value: strategy,
+                  }))}
+                  value={pricingStrategy}
+                  onChange={(value) => form.setValue("pricingStrategy", value as WingFormValues["pricingStrategy"])}
+                />
+              </div>
+
+              <div className="rounded-xl bg-ink-50/50 p-4 border border-ink-100">
+                {pricingStrategy === "per_pet" && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <NumberField
+                      labelText="Valor por pet (diária)"
+                      name="pricePerPet"
+                      control={form}
+                    />
+                  </div>
+                )}
+
+                {pricingStrategy === "base_plus_pet" && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <NumberField
+                      labelText="Diária base (inclui 1º pet)"
+                      name="baseDailyRate"
+                      control={form}
+                    />
+                    <NumberField
+                      labelText="Adicional por pet extra"
+                      name="additionalPetRate"
+                      control={form}
+                      placeholder="Opcional"
+                    />
+                  </div>
+                )}
+                {pricingStrategy === "tiered" && (
+                  <p className="text-sm text-ink-500 italic">
+                    A configuração de tabelas progressivas será habilitada em breve.
+                  </p>
+                )}
+              </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-2xl border border-ink-100 px-4 py-3">
+            <div className="h-px bg-ink-100" />
+
+            {/* 5. ESTADO */}
+            <div className="flex items-center justify-between rounded-2xl border border-ink-100 px-4 py-3 bg-white">
               <div>
-                <p className="text-sm font-medium text-ink-900">Ala ativa</p>
-                <p className="text-xs text-ink-500">Quando desligada, não aparece no site público.</p>
+                <p className="text-sm font-medium text-ink-900">Ala Ativa</p>
+                <p className="text-xs text-ink-500">Se desativada, não aparecerá para novas reservas.</p>
               </div>
               <Switch checked={form.watch("isActive")} onCheckedChange={(value) => form.setValue("isActive", value)} />
             </div>
 
-            <div className="flex justify-end">
-              <Button type="submit" disabled={wingMutation.isPending} className="rounded-full">
-                {wingMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar ala"}
+            <div className="flex justify-end pt-4">
+              <Button type="submit" disabled={wingMutation.isPending} className="h-10 px-8 rounded-full font-medium">
+                {wingMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {selectedWing ? "Salvar Alterações" : "Criar Ala"}
               </Button>
             </div>
           </form>

@@ -13,7 +13,7 @@ type PetDescriptor = {
 
 const getClient = (client?: SupabaseClient<Database>) => client ?? supabase;
 
-export const buildPetKey = (pet: { name: string; species: Database["public"]["Enums"]["pet_species"] }) => {
+const buildPetKey = (pet: { name: string; species: Database["public"]["Enums"]["pet_species"] }) => {
   return `${normalizeTextKey(pet.name)}::${pet.species}`;
 };
 

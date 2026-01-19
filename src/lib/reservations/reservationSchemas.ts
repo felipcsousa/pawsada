@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-export const speciesValues = ["dog", "cat"] as const;
-export const speciesEnum = z.enum(speciesValues);
+const speciesValues = ["dog", "cat"] as const;
+const speciesEnum = z.enum(speciesValues);
 
 /**
  * ISO date string in YYYY-MM-DD format.
@@ -18,13 +18,13 @@ const isoDateSchema = z
         { message: "Data inválida" }
     );
 
-export const petDetailSchema = z.object({
+const petDetailSchema = z.object({
     name: z.string().min(1),
     species: speciesEnum,
     notes: z.string().max(500).optional().or(z.literal("")),
 });
 
-export const assignmentSchema = z.object({
+const assignmentSchema = z.object({
     wingId: z.string().uuid(),
     petCount: z.number().int().positive(),
     petDetails: z.array(petDetailSchema).min(1),
@@ -55,7 +55,7 @@ const dateRangeRefine = <T extends { checkInDate: string; checkOutDate: string }
         path: ["checkOutDate"],
     });
 
-export const reservationBaseSchema = dateRangeRefine(reservationBaseObject);
+const reservationBaseSchema = dateRangeRefine(reservationBaseObject);
 
 export const publicReservationSchema = dateRangeRefine(
     reservationBaseObject.extend({

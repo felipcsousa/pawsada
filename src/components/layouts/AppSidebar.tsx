@@ -12,20 +12,19 @@ import {
 } from "@/components/ui/sidebar";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { LayoutDashboard, Settings, UserRound, LogOut } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { LayoutDashboard } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/hooks/useAuth";
+import { useUserMeta } from "@/hooks/useUserMeta";
+import { UserMenuItems } from "./UserMenuItems";
 import { fetchHotelByOwner, type HotelRecord } from "@/lib/supabase/hotels";
-import { useLogout } from "@/hooks/useLogout";
 import { APP_NAV_ITEMS } from "@/components/layouts/app-nav";
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, userInitial, userName, userEmail } = useUserMeta();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const { handleLogout, isLoggingOut } = useLogout();
 
   const { data: hotel } = useQuery<HotelRecord | null>({
     queryKey: ["hotel:owner", user?.id],
@@ -36,12 +35,7 @@ export function AppSidebar() {
   const hotelName = hotel?.name || "Seu hotel";
   const planLabel = "Gratuito";
 
-  const userInitial = useMemo(
-    () => user?.user_metadata?.full_name?.[0]?.toUpperCase() || user?.email?.[0]?.toUpperCase() || "U",
-    [user],
-  );
-  const userName = user?.user_metadata?.full_name || "Usuário";
-  const userEmail = user?.email || "";
+
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -54,10 +48,7 @@ export function AppSidebar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const onLogout = async () => {
-    setIsUserMenuOpen(false);
-    await handleLogout();
-  };
+
 
   return (
     <Sidebar collapsible="icon" variant="floating">
@@ -115,31 +106,7 @@ export function AppSidebar() {
               {isUserMenuOpen && (
                 <div className="absolute bottom-16 left-2 right-2 z-20 overflow-hidden rounded-lg border border-sidebar-border bg-sidebar shadow-lg">
                   <nav className="flex flex-col text-sm">
-                    <Link
-                      href="/settings/account"
-                      className="flex items-center gap-2 px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      onClick={() => setIsUserMenuOpen(false)}
-                    >
-                      <UserRound className="size-4" />
-                      <span>Conta</span>
-                    </Link>
-                    <Link
-                      href="/settings"
-                      className="flex items-center gap-2 px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      onClick={() => setIsUserMenuOpen(false)}
-                    >
-                      <Settings className="size-4" />
-                      <span>Configurações</span>
-                    </Link>
-                    <button
-                      type="button"
-                      className="flex items-center gap-2 px-3 py-2 text-left text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                      onClick={onLogout}
-                      disabled={isLoggingOut}
-                    >
-                      <LogOut className="size-4" />
-                      <span>{isLoggingOut ? "Saindo..." : "Sair"}</span>
-                    </button>
+                    <UserMenuItems onItemClick={() => setIsUserMenuOpen(false)} variant="sidebar" />
                   </nav>
                 </div>
               )}

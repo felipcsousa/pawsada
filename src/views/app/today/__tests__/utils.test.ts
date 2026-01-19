@@ -138,6 +138,99 @@ describe("buildWeeklyOccupancyChartData", () => {
       },
     ]);
   });
+
+  it("excludes simplified wings (capacity_control=false) from occupancy totals", () => {
+    const wings: WingAvailabilityPayload[] = [
+      baseWing({
+        id: "managed-wing",
+        max_pets: 5,
+        capacity_control: true,
+        availability: [
+          {
+            date: "2025-01-01",
+            reservedPets: 2,
+            hardReservedPets: 2,
+            softReservedPets: 0,
+            remainingPets: 3,
+            occupancyPercent: 40,
+            status: "available",
+            blockedReason: null,
+          },
+        ],
+      }),
+      baseWing({
+        id: "simplified-wing",
+        max_pets: 10,
+        capacity_control: false, // Simplified mode
+        availability: [
+          {
+            date: "2025-01-01",
+            reservedPets: 5,
+            hardReservedPets: 5,
+            softReservedPets: 0,
+            remainingPets: null,
+            occupancyPercent: 0,
+            status: "available",
+            blockedReason: null,
+          },
+        ],
+      }),
+    ];
+
+    const result = buildWeeklyOccupancyChartData({
+      wings,
+      startIso: "2025-01-01",
+      endIso: "2025-01-01",
+    });
+
+    // Should only count managed wing: 2 reserved pets / 5 total capacity
+    expect(result).toEqual([
+      {
+        date: "2025-01-01",
+        name: "Qua",
+        ocupacao: 2,
+        total: 5,
+      },
+    ]);
+  });
+
+  it("returns zeros when all wings are simplified", () => {
+    const wings: WingAvailabilityPayload[] = [
+      baseWing({
+        id: "simplified-1",
+        max_pets: 10,
+        capacity_control: false,
+        availability: [
+          {
+            date: "2025-01-01",
+            reservedPets: 5,
+            hardReservedPets: 5,
+            softReservedPets: 0,
+            remainingPets: null,
+            occupancyPercent: 0,
+            status: "available",
+            blockedReason: null,
+          },
+        ],
+      }),
+    ];
+
+    const result = buildWeeklyOccupancyChartData({
+      wings,
+      startIso: "2025-01-01",
+      endIso: "2025-01-01",
+    });
+
+    // All simplified = no capacity to track
+    expect(result).toEqual([
+      {
+        date: "2025-01-01",
+        name: "Qua",
+        ocupacao: 0,
+        total: 0,
+      },
+    ]);
+  });
 });
 
 describe("buildActivityFeedItems", () => {

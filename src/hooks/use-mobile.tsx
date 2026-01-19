@@ -18,7 +18,7 @@ export function useIsMobile() {
   return !!isMobile;
 }
 
-export function useMediaQuery(query: string) {
+function useMediaQuery(query: string) {
   const [matches, setMatches] = React.useState<boolean>(false);
 
   React.useEffect(() => {

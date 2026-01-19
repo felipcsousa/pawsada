@@ -24,6 +24,7 @@ export type WingInput = {
   name: string;
   description?: string | null;
   allowedSpecies: Database["public"]["Enums"]["pet_species"][];
+  capacityControl?: boolean;
   maxPets: number;
   sharingPolicy: Database["public"]["Enums"]["wing_sharing_policy"];
   pricingStrategy: Database["public"]["Enums"]["wing_pricing_strategy"];
@@ -66,6 +67,7 @@ function mapWingInput(input: WingInput): TablesInsert<"hotel_wings"> & TablesUpd
     name: input.name,
     description: input.description ?? null,
     allowed_species: input.allowedSpecies,
+    capacity_control: input.capacityControl ?? true,
     max_pets: input.maxPets,
     sharing_policy: input.sharingPolicy,
     pricing_strategy: input.pricingStrategy,

@@ -4,7 +4,7 @@ import type { ReservationStayStatus } from "@/lib/supabase/reservations";
  * Valid stay status transitions.
  * Each key is the current status, and the array contains allowed target statuses.
  */
-export const VALID_STAY_TRANSITIONS: Record<ReservationStayStatus, ReservationStayStatus[]> = {
+const VALID_STAY_TRANSITIONS: Record<ReservationStayStatus, ReservationStayStatus[]> = {
     not_arrived: ["checked_in", "no_show"],
     checked_in: ["checked_out"],
     checked_out: [], // Terminal state - no transitions allowed
@@ -14,7 +14,7 @@ export const VALID_STAY_TRANSITIONS: Record<ReservationStayStatus, ReservationSt
 /**
  * Check if a stay status transition is valid.
  */
-export function isValidStayTransition(
+function isValidStayTransition(
     from: ReservationStayStatus,
     to: ReservationStayStatus
 ): boolean {
@@ -25,7 +25,7 @@ export function isValidStayTransition(
 /**
  * Error thrown when an invalid stay status transition is attempted.
  */
-export class InvalidStayTransitionError extends Error {
+class InvalidStayTransitionError extends Error {
     readonly from: ReservationStayStatus;
     readonly to: ReservationStayStatus;
 

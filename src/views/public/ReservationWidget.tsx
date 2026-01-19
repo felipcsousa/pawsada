@@ -34,6 +34,22 @@ const whatsappMask = (value: string) => value.replace(/\D/g, "");
 
 export default function ReservationWidget({ slug, wings, availabilityStart, availabilityEnd, accentColor }: ReservationWidgetProps) {
   const { toast } = useToast();
+
+  // Determine if explicit wing selection is needed:
+  // - When there are simplified mode wings (no capacity control)
+  // - When there are multiple wings with different pricing configurations
+  const hasSimplifiedWings = wings.some((w) => !w.capacity_control);
+  const hasMultiplePricingConfigs = useMemo(() => {
+    if (wings.length <= 1) return false;
+    // Create a pricing signature for each wing
+    const signatures = wings.map((w) => {
+      // Include all factors that affect pricing
+      return `${w.pricing_strategy}|${w.base_daily_rate}|${w.price_per_pet}|${w.additional_pet_rate ?? 0}`;
+    });
+    return new Set(signatures).size > 1;
+  }, [wings]);
+  const requireExplicitSelection = hasSimplifiedWings || hasMultiplePricingConfigs;
+
   const {
     species,
     setSpecies,
@@ -47,11 +63,20 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
     allocation,
     quote,
     validationMessage,
+    selectedWingId,
+    setSelectedWingId,
+    wingsForSpecies,
   } = useReservationSelection({
     wings,
     availabilityStart,
     availabilityEnd,
+    requireExplicitSelection,
   });
+
+  // Get selected wing for display
+  const selectedWing = selectedWingId
+    ? wings.find((w) => w.id === selectedWingId)
+    : null;
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -149,6 +174,42 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
             </button>
           </div>
         </div>
+
+        {/* Wing/Area Selector - shown when explicit selection is required */}
+        {requireExplicitSelection && wingsForSpecies.length > 0 && (
+          <div className={`px-4 py-3 ${!isMobile ? "border-t border-ink-200" : "bg-white mt-px"}`}>
+            <label className="text-[10px] font-bold uppercase tracking-wider text-ink-500 mb-2 block">
+              Área de hospedagem
+            </label>
+            <div className="space-y-2">
+              {wingsForSpecies.map((wing) => (
+                <button
+                  key={wing.id}
+                  type="button"
+                  onClick={() => setSelectedWingId(wing.id)}
+                  className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${selectedWingId === wing.id
+                    ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
+                    : "border-ink-200 hover:border-ink-300"
+                    }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-ink-900">{wing.name}</span>
+                    <span className="text-sm font-semibold text-ink-700">
+                      {wing.pricing_strategy === "per_pet"
+                        ? `${formatCurrency(wing.price_per_pet)}/pet`
+                        : wing.pricing_strategy === "base_plus_pet"
+                          ? `a partir de ${formatCurrency(wing.base_daily_rate)}`
+                          : "ver preço"}
+                    </span>
+                  </div>
+                  {wing.description && (
+                    <p className="text-xs text-ink-500 mt-0.5">{wing.description}</p>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {!isMobile && (

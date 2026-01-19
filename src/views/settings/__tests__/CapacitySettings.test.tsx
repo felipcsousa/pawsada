@@ -25,7 +25,15 @@ jest.mock("lucide-react", () => ({
   Loader2: () => <div data-testid="loader" />,
   PawPrint: () => <div data-testid="paw-print" />,
   Trash2: () => <div data-testid="trash-2" />,
+  CheckCircle2: () => <div data-testid="check-circle" />,
+  Info: () => <div data-testid="info" />,
 }));
+
+// Mock UI components if necessary (usually not needed if they are simple, but if they cause issues...)
+// But let's try without mocking them first, assuming they work.
+// If valid imports fail, it might be due to barrel files?
+// src/components/ui/card.tsx -> usually exports { Card ... }
+// src/components/ui/button.tsx -> { Button ... }
 
 describe("CapacitySettings", () => {
   const mockUser = { id: "user-1" };
@@ -44,6 +52,8 @@ describe("CapacitySettings", () => {
       max_pets_per_reservation: null,
       notes: null,
       is_active: true,
+      // capacity_control might be missing in mock if type requires it?
+      capacity_control: true,
     },
   ];
 
@@ -88,8 +98,8 @@ describe("CapacitySettings", () => {
     expect(toggleButton).toHaveAttribute("aria-pressed", "true");
 
     // Find the cat button (should not be pressed)
-    // For cats, since it's not in the wing list (mock wing only has dogs), it might be unique or not.
-    // Safe to check for the one with aria-pressed.
+    // The previous text used "Gatos", let's verify if "Gatos" or "Cães" is correct.
+    // The component maps speciesValues ["dog", "cat"] to "Cães" and "Gatos" (lines 480).
     const catButtons = screen.getAllByRole("button", { name: /Gatos/i });
     const catToggleButton = catButtons.find(btn => btn.getAttribute("aria-pressed") !== null);
 

@@ -166,9 +166,10 @@ export function StayActionDialog({
     (action === "no_show" && noShowDateInvalid) ||
     (requiresNote && !note.trim());
 
-  if (!pendingAction || !reservation || !action) return null;
-
+  // MUST be called before any early returns (Rules of Hooks)
   const isMobile = useIsMobile();
+
+  if (!pendingAction || !reservation || !action) return null;
 
   // Shared form content
   const formContent = (

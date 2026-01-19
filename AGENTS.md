@@ -39,3 +39,9 @@ Use Node 18+ e configure `.env` a partir de `.env.example` (`NEXT_PUBLIC_SUPABAS
 - Não versione `.env`; use `.env.example` como referência.  
 - Supabase: mantenha `NEXT_PUBLIC_SUPABASE_*` corretos e atualize redirect URLs ao trocar domínios.  
 - Domínios: alinhe middleware/vercel.json com o domínio do app/marketing e verifique DNS/SSL na Vercel.
+
+## Documentation & AI Guidelines
+- Documentações centrais estão na pasta `/docs`. Consulte-as **antes** de criar novas interfaces ou fluxos.
+- `docs/CONTENT_GUIDELINES.md`: Vocabulário controlado, tom de voz e padrões de microcopy.
+- `docs/BORDER_RADIUS_GUIDELINES.md`: Padrões de UI para bordas e containers.
+- Mantenha `AGENTS.md` atualizado com novas regras descobertas durante o desenvolvimento.

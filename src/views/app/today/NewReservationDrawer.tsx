@@ -50,6 +50,19 @@ export function NewReservationDrawer({
   onCreated,
 }: DrawerProps) {
   const { toast } = useToast();
+
+  // Determine if explicit wing selection is needed (simplified mode or different pricing)
+  const hasSimplifiedWings = wings.some((w) => !w.capacity_control);
+  const hasMultiplePricingConfigs = useMemo(() => {
+    if (wings.length <= 1) return false;
+    // Create a pricing signature for each wing
+    const signatures = wings.map((w) =>
+      `${w.pricing_strategy}|${w.base_daily_rate}|${w.price_per_pet}|${w.additional_pet_rate ?? 0}`
+    );
+    return new Set(signatures).size > 1;
+  }, [wings]);
+  const requireExplicitSelection = hasSimplifiedWings || hasMultiplePricingConfigs;
+
   const {
     species,
     setSpecies,
@@ -63,10 +76,14 @@ export function NewReservationDrawer({
     allocation,
     quote,
     validationMessage,
+    selectedWingId,
+    setSelectedWingId,
+    wingsForSpecies,
   } = useReservationSelection({
     wings,
     availabilityStart,
     availabilityEnd,
+    requireExplicitSelection,
   });
 
   const [selectedTutor, setSelectedTutor] = useState<TutorRecord | null>(null);
@@ -217,6 +234,7 @@ export function NewReservationDrawer({
                     value={selectedTutor}
                     onChange={setSelectedTutor}
                     onCreateNew={handleCreateNewTutor}
+                    hotelId={hotel?.id || ""}
                   />
                   <p className="text-xs text-ink-400">Digite nome, WhatsApp ou e-mail para buscar</p>
                 </div>
@@ -379,6 +397,49 @@ export function NewReservationDrawer({
       </section>
 
       <section className="space-y-4">
+        {/* Wing/Area Selector - shown when explicit selection is required */}
+        {requireExplicitSelection && wingsForSpecies.length > 0 && (
+          <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink-700">
+              <PawPrint className="h-4 w-4" />
+              Área de hospedagem
+            </div>
+            <p className="mt-2 text-xs text-ink-500">Selecione onde o pet será hospedado.</p>
+            <div className="mt-4 space-y-2">
+              {wingsForSpecies.map((wing) => (
+                <button
+                  key={wing.id}
+                  type="button"
+                  onClick={() => setSelectedWingId(wing.id)}
+                  className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${selectedWingId === wing.id
+                    ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
+                    : "border-ink-200 hover:border-ink-300"
+                    }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-ink-900">{wing.name}</span>
+                    <span className="text-sm font-semibold text-ink-700">
+                      {wing.pricing_strategy === "per_pet"
+                        ? `${formatCurrency(wing.price_per_pet)}/pet`
+                        : wing.pricing_strategy === "base_plus_pet"
+                          ? `a partir de ${formatCurrency(wing.base_daily_rate)}`
+                          : "ver preço"}
+                    </span>
+                  </div>
+                  {wing.description && (
+                    <p className="text-xs text-ink-500 mt-0.5">{wing.description}</p>
+                  )}
+                  {!wing.capacity_control && (
+                    <Badge variant="secondary" className="mt-1 bg-amber-50 text-amber-700 text-[10px]">
+                      Simplificado
+                    </Badge>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* 5. ESTIMATIVA */}
         <div className="rounded-2xl border border-ink-200 p-4 shadow-sm">
           <div className="flex items-center justify-between">
