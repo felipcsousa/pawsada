@@ -27,8 +27,12 @@ export async function POST(request: NextRequest) {
   const validation = hotelDraftSchema.safeParse(json);
 
   if (!validation.success) {
+    // Log detalhes apenas em desenvolvimento para debugging
+    if (process.env.NODE_ENV === "development") {
+      console.warn("Validation error:", validation.error.format());
+    }
     return NextResponse.json(
-      { error: "Dados inválidos", details: validation.error.format() },
+      { error: "Dados inválidos" },
       { status: 400 }
     );
   }

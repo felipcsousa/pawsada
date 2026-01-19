@@ -54,8 +54,10 @@ import { NextRequest } from "next/server";
 describe("POST /api/onboarding-autosave", () => {
   let POST: typeof import("../route").POST;
 
+  const validUserId = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
+
   const validPayload = {
-    ownerId: "user-123",
+    ownerId: validUserId,
     step1: {
       hotelName: "Test Hotel",
       address: {
@@ -104,9 +106,9 @@ describe("POST /api/onboarding-autosave", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUpsert.mockReturnValue({
-        select: jest.fn(() => ({
-            maybeSingle: jest.fn(() => Promise.resolve({ data: { id: "123" }, error: null })),
-        })),
+      select: jest.fn(() => ({
+        maybeSingle: jest.fn(() => Promise.resolve({ data: { id: "123" }, error: null })),
+      })),
     });
   });
 
@@ -133,7 +135,7 @@ describe("POST /api/onboarding-autosave", () => {
   });
 
   it("should return 400 if validation fails (missing step1)", async () => {
-    const payload = { ownerId: "user-123" }; // Missing step1
+    const payload = { ownerId: validUserId }; // Missing step1
     const req = new NextRequest("http://localhost/api/onboarding-autosave", {
       method: "POST",
       body: JSON.stringify(payload),
@@ -156,7 +158,8 @@ describe("POST /api/onboarding-autosave", () => {
   });
 
   it("should return 403 if user ID does not match ownerId", async () => {
-    mockAuthGetUser.mockResolvedValue({ data: { user: { id: "other-user" } } });
+    const otherUserId = "b2c3d4e5-f6a7-8901-bcde-f12345678901";
+    mockAuthGetUser.mockResolvedValue({ data: { user: { id: otherUserId } } });
 
     const req = new NextRequest("http://localhost/api/onboarding-autosave", {
       method: "POST",
@@ -167,7 +170,7 @@ describe("POST /api/onboarding-autosave", () => {
   });
 
   it("should save draft successfully if payload is valid and user authorized", async () => {
-    mockAuthGetUser.mockResolvedValue({ data: { user: { id: "user-123" } } });
+    mockAuthGetUser.mockResolvedValue({ data: { user: { id: validUserId } } });
 
     const req = new NextRequest("http://localhost/api/onboarding-autosave", {
       method: "POST",

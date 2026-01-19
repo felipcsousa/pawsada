@@ -38,14 +38,17 @@ const step3DraftSchema = z.object({
   coverImageUrl: z.string().nullable().optional(),
 });
 
+// Regex para validar slugs: apenas letras minúsculas, números e hífens
+const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 export const hotelDraftSchema = z.object({
-  id: z.string().nullable().optional(),
-  ownerId: z.string(),
+  id: z.string().uuid("ID inválido").nullable().optional(),
+  ownerId: z.string().uuid("ownerId deve ser um UUID válido"),
   step1: step1DraftSchema,
   step2: step2DraftSchema.nullable().optional(),
   step3: step3DraftSchema.nullable().optional(),
-  slug: z.string().nullable().optional(),
-  originalSlug: z.string().nullable().optional(),
+  slug: z.string().regex(slugRegex, "Slug inválido").nullable().optional(),
+  originalSlug: z.string().regex(slugRegex, "Original slug inválido").nullable().optional(),
   isPublished: z.boolean().optional(),
   accentColor: z.string().nullable().optional(),
 });
