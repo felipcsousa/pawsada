@@ -44,25 +44,38 @@ export function QuickCheckinDialog({
   onSelectReservation,
 }: QuickCheckinDialogProps) {
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const wingMap = useMemo(() => new Map(wings.map((wing) => [wing.id, wing])), [wings]);
   const lastTrackedTerm = useRef("");
 
+  // Debounce search term update
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 300);
+
+    return () => {
+      clearTimeout(handler);
+    };
+  }, [searchTerm]);
+
   useEffect(() => {
     if (!open) {
       setSearchTerm("");
+      setDebouncedSearchTerm("");
       lastTrackedTerm.current = "";
     }
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
-    const normalized = searchTerm.trim();
+    const normalized = debouncedSearchTerm.trim();
     if (!normalized) return;
     if (normalized === lastTrackedTerm.current) return;
     lastTrackedTerm.current = normalized;
     trackEvent("quick_checkin_searched", { termLength: normalized.length });
-  }, [open, searchTerm]);
+  }, [open, debouncedSearchTerm]);
 
   const eligibleReservations = useMemo(
     () =>
@@ -80,10 +93,10 @@ export function QuickCheckinDialog({
   );
 
   const searchResults = useMemo(() => {
-    const term = normalizeText(searchTerm);
+    const term = normalizeText(debouncedSearchTerm);
     if (!term) return [];
 
-    const digits = normalizeDigits(searchTerm);
+    const digits = normalizeDigits(debouncedSearchTerm);
     return eligibleReservations.filter((reservation) => {
       const matchesTutor = normalizeText(reservation.tutor_name).includes(term);
       const matchesEmail = reservation.tutor_email ? normalizeText(reservation.tutor_email).includes(term) : false;
@@ -99,7 +112,7 @@ export function QuickCheckinDialog({
       });
       return matchesTutor || matchesEmail || matchesPhone || matchesPet;
     });
-  }, [eligibleReservations, searchTerm]);
+  }, [eligibleReservations, debouncedSearchTerm]);
 
   const isMobile = useIsMobile();
 
@@ -120,7 +133,7 @@ export function QuickCheckinDialog({
             onChange={(event) => setSearchTerm(event.target.value)}
           />
         </div>
-        {searchTerm ? (
+        {debouncedSearchTerm ? (
           <div className="space-y-3">
             {isLoading ? (
               <div className="space-y-2">

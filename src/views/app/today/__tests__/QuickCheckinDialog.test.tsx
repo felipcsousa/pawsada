@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QuickCheckinDialog } from "../QuickCheckinDialog";
 import type { ReservationRecord } from "@/lib/supabase/reservations";
@@ -90,6 +90,12 @@ describe("QuickCheckinDialog", () => {
     );
 
     await user.type(screen.getByPlaceholderText(/Nome do tutor/i), "Fido");
+
+    // Fast-forward debounce timer
+    act(() => {
+      jest.advanceTimersByTime(300);
+    });
+
     await user.click(screen.getByRole("button", { name: /Fazer check-in/i }));
 
     expect(onSelectReservation).toHaveBeenCalledWith(
