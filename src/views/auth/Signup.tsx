@@ -10,13 +10,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { PasswordStrength } from "@/components/ui/password-strength";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { signUpWithEmail } from "@/lib/supabase/auth";
 import { getSafeRedirectPath, navigateToApp } from "@/lib/appDomain";
 import { AuthField } from "./components/AuthField";
 import { AuthLoading } from "./components/AuthLoading";
+import { PasswordStrengthIndicator } from "./components/PasswordStrengthIndicator";
 
 const signupSchema = z.object({
   name: z.string().min(3, "Nome deve ter ao menos 3 caracteres").max(100),
@@ -47,14 +47,12 @@ export default function Signup() {
     [searchParams]
   );
 
-  const { register, handleSubmit, formState: { errors }, watch, control } = useForm<SignupFormData>({
+  const { register, handleSubmit, formState: { errors }, control } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
       acceptTerms: false
     }
   });
-
-  const password = watch("password");
 
   // Redirect if already logged in
   useEffect(() => {
@@ -139,7 +137,7 @@ export default function Signup() {
           error={errors.password?.message}
           register={register("password")}
         >
-          <PasswordStrength password={password || ""} />
+          <PasswordStrengthIndicator control={control} />
         </AuthField>
 
         <AuthField
