@@ -46,6 +46,7 @@ const Index = () => {
     <div className="min-h-screen bg-surface font-sans selection:bg-brand-100">
       <Navbar />
 
+      <main id="main-content">
       {/* 1. Hero Section */}
       <section className="relative overflow-hidden pt-32 pb-20 lg:pt-40 lg:pb-32 bg-brand-600">
         {/* Background Patterns */}
@@ -467,6 +468,8 @@ const Index = () => {
           </div>
         </div>
       </section>
+
+      </main>
 
       {/* Footer (Simplified) */}
       <footer className="py-12 bg-surface text-center text-ink-400 text-sm">

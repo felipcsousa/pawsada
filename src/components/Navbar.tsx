@@ -32,6 +32,13 @@ const Navbar = () => {
                     : "bg-transparent py-6"
                 }`}
         >
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 z-[100] px-4 py-2 bg-white text-brand-600 font-medium rounded-lg shadow-lg ring-2 ring-brand-600"
+            >
+                Pular para o conteúdo
+            </a>
+
             <div className="container mx-auto px-4 flex items-center justify-between">
                 {/* Logo */}
                 <a href="/" className="flex items-center gap-2 group">

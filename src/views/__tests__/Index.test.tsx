@@ -19,5 +19,10 @@ describe("Index Page", () => {
   it("renders without crashing", () => {
     render(<Index />);
     expect(screen.getByText(/A nova recepção do seu/i)).toBeInTheDocument();
+
+    // Check for main landmark
+    const main = screen.getByRole("main");
+    expect(main).toBeInTheDocument();
+    expect(main).toHaveAttribute("id", "main-content");
   });
 });

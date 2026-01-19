@@ -13,3 +13,7 @@
 ## 2025-05-23 - Icon-Only Button Labels
 **Learning:** Icon-only buttons (like "Delete") are invisible to screen readers without text labels.
 **Action:** Always add `aria-label` to icon-only buttons, preferably including context (e.g., "Delete Wing A" instead of just "Delete").
+
+## 2025-05-23 - Skip to Content Link
+**Learning:** Single-page-like landing pages with fixed navbars trap keyboard users in the navigation, making it hard to reach the main content.
+**Action:** Add a "Skip to Content" link (`sr-only focus:not-sr-only`) as the first element in the fixed navbar, pointing to a `<main id="main-content">` wrapper.
