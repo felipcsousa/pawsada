@@ -9,3 +9,8 @@
 **Vulnerability:** The `onboarding-autosave` API route relied on `JSON.parse` and type assertions without runtime validation. While not exploitable for SQLi (due to Supabase/Postgres typing), it allowed malformed payloads to crash the server (500) and leaked stack traces.
 **Learning:** Frontend-driven validation (strict) conflicts with "save as draft" requirements (permissive). A single shared schema often fails one use case.
 **Prevention:** Create separate Zod schemas: one for frontend form validation (strict rules) and one for backend API validation (structural integrity but permissive on values, e.g., allowing empty strings) to ensure "drafts" can be saved safely without crashing.
+
+## 2026-01-19 - Missing Security Headers in Middleware
+**Vulnerability:** The application lacked standard security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`), leaving it vulnerable to Clickjacking and MIME sniffing.
+**Learning:** In Next.js App Router, `middleware.ts` is the most effective enforcement point for global security headers, as it intercepts all requests including API routes and static assets, unlike per-page layouts.
+**Prevention:** Implement a helper function in `middleware.ts` to wrap all `NextResponse` returns (redirects, rewrites, and next()) with security headers.

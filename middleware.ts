@@ -12,6 +12,13 @@ import { createMiddlewareClient } from "@/integrations/supabase/middlewareClient
 const appHost = envAppHost;
 const marketingHost = envMarketingHost;
 
+function addSecurityHeaders(response: NextResponse): NextResponse {
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get("host");
@@ -23,7 +30,7 @@ export async function middleware(request: NextRequest) {
     if (host && host !== appHost && isAppPath) {
       const url = new URL(request.url);
       url.host = appHost;
-      return NextResponse.redirect(url);
+      return addSecurityHeaders(NextResponse.redirect(url));
     }
 
     // If accessing non-app paths from app host, redirect to marketing host
@@ -32,7 +39,7 @@ export async function middleware(request: NextRequest) {
       if (targetHost && targetHost !== appHost) {
         const url = new URL(request.url);
         url.host = targetHost;
-        return NextResponse.redirect(url);
+        return addSecurityHeaders(NextResponse.redirect(url));
       }
       // Se não houver host de marketing configurado, não redireciona para evitar loop
     }
@@ -49,14 +56,14 @@ export async function middleware(request: NextRequest) {
       const loginUrl = new URL("/auth/login", request.url);
       const pathWithQuery = `${pathname}${request.nextUrl.search}`;
       loginUrl.searchParams.set("next", pathWithQuery);
-      return NextResponse.redirect(loginUrl);
+      return addSecurityHeaders(NextResponse.redirect(loginUrl));
     }
 
     // User is authenticated, proceed with cookies synced
-    return response;
+    return addSecurityHeaders(response);
   }
 
-  return NextResponse.next();
+  return addSecurityHeaders(NextResponse.next());
 }
 
 export const config = {

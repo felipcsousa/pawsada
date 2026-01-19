@@ -1,0 +1,54 @@
+
+// Define mocks BEFORE imports
+jest.mock("next/server", () => {
+  class MockNextResponse {
+    headers = new Map();
+    cookies = { set: jest.fn() };
+    static next() { return new MockNextResponse(); }
+    static redirect() { return new MockNextResponse(); }
+  }
+  class MockNextRequest {
+    constructor(url) {
+      this.url = url;
+      this.nextUrl = new URL(url);
+      this.headers = new Map();
+      this.cookies = { getAll: () => [] };
+    }
+  }
+  return {
+    NextResponse: MockNextResponse,
+    NextRequest: MockNextRequest,
+  };
+});
+
+jest.mock("@/integrations/supabase/middlewareClient", () => ({
+  createMiddlewareClient: jest.fn(() => ({
+    supabase: { auth: { getUser: jest.fn(() => Promise.resolve({ data: { user: null } })) } },
+    response: { headers: new Map(), cookies: { set: jest.fn() } },
+  })),
+}));
+
+jest.mock("@/lib/appDomain", () => ({
+    envAppHost: "app.local",
+    envMarketingHost: "marketing.local",
+    fallbackMarketingHostFromApp: jest.fn(),
+    isAppAreaPath: jest.fn(() => false),
+    isProtectedPath: jest.fn(() => false),
+}));
+
+// Now import the middleware
+import { middleware } from "../../middleware";
+import { NextRequest } from "next/server";
+
+describe("Middleware Security Headers", () => {
+  it("should add security headers to the response", async () => {
+    const req = new NextRequest("http://localhost/");
+    const res = await middleware(req);
+
+    if (!res) throw new Error("res is undefined");
+
+    expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(res.headers.get("X-Frame-Options")).toBe("DENY");
+    expect(res.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
+  });
+});
