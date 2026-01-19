@@ -55,7 +55,7 @@ export function PetFormDialog({ tutorId, pet, open, onOpenChange }: PetFormDialo
                                     : "Adicione um novo pet para este tutor."}
                             </DrawerDescription>
                         </DrawerHeader>
-                        <PetForm tutorId={tutorId} pet={pet} onOpenChange={onOpenChange} />
+                        <PetForm tutorId={tutorId} pet={pet} open={open} onOpenChange={onOpenChange} />
                     </div>
                 </DrawerContent>
             </Drawer>
@@ -73,13 +73,13 @@ export function PetFormDialog({ tutorId, pet, open, onOpenChange }: PetFormDialo
                             : "Adicione um novo pet para este tutor."}
                     </SheetDescription>
                 </SheetHeader>
-                <PetForm tutorId={tutorId} pet={pet} onOpenChange={onOpenChange} />
+                <PetForm tutorId={tutorId} pet={pet} open={open} onOpenChange={onOpenChange} />
             </SheetContent>
         </Sheet>
     );
 }
 
-function PetForm({ tutorId, pet, onOpenChange }: { tutorId: string; pet?: Pet | null; onOpenChange: (open: boolean) => void }) {
+function PetForm({ tutorId, pet, open, onOpenChange }: { tutorId: string; pet?: Pet | null; open: boolean; onOpenChange: (open: boolean) => void }) {
     const queryClient = useQueryClient();
     const isEditing = Boolean(pet);
 
@@ -88,16 +88,18 @@ function PetForm({ tutorId, pet, onOpenChange }: { tutorId: string; pet?: Pet | 
     const [notes, setNotes] = useState("");
 
     useEffect(() => {
-        if (pet) {
-            setName(pet.name || "");
-            setSpecies((pet.species as "dog" | "cat") || "dog");
-            setNotes(pet.notes || "");
-        } else {
-            setName("");
-            setSpecies("dog");
-            setNotes("");
+        if (open) {
+            if (pet) {
+                setName(pet.name || "");
+                setSpecies((pet.species as "dog" | "cat") || "dog");
+                setNotes(pet.notes || "");
+            } else {
+                setName("");
+                setSpecies("dog");
+                setNotes("");
+            }
         }
-    }, [pet]);
+    }, [open, pet]);
 
     const addMutation = useMutation({
         mutationFn: (input: AddPetInput) => addPetToClientAction(input),

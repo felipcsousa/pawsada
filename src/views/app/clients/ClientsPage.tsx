@@ -141,7 +141,6 @@ export default function ClientsPage() {
             <NewClientDrawer
                 open={isNewDrawerOpen}
                 onOpenChange={setIsNewDrawerOpen}
-                hotelId={hotel?.id}
             />
         </main>
     );

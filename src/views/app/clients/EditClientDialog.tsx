@@ -47,7 +47,7 @@ export function EditClientDialog({ client, open, onOpenChange }: EditClientDialo
                                 Atualize as informações do tutor. O WhatsApp não pode ser alterado.
                             </DrawerDescription>
                         </DrawerHeader>
-                        <EditClientForm client={client} onOpenChange={onOpenChange} />
+                        <EditClientForm client={client} open={open} onOpenChange={onOpenChange} />
                     </div>
                 </DrawerContent>
             </Drawer>
@@ -63,13 +63,13 @@ export function EditClientDialog({ client, open, onOpenChange }: EditClientDialo
                         Atualize as informações do tutor. O WhatsApp não pode ser alterado.
                     </SheetDescription>
                 </SheetHeader>
-                <EditClientForm client={client} onOpenChange={onOpenChange} />
+                <EditClientForm client={client} open={open} onOpenChange={onOpenChange} />
             </SheetContent>
         </Sheet>
     );
 }
 
-function EditClientForm({ client, onOpenChange }: { client: ClientWithPets | null; onOpenChange: (open: boolean) => void }) {
+function EditClientForm({ client, open, onOpenChange }: { client: ClientWithPets | null; open: boolean; onOpenChange: (open: boolean) => void }) {
     const queryClient = useQueryClient();
 
     const [fullName, setFullName] = useState("");
@@ -77,12 +77,12 @@ function EditClientForm({ client, onOpenChange }: { client: ClientWithPets | nul
     const [notes, setNotes] = useState("");
 
     useEffect(() => {
-        if (client) {
+        if (open && client) {
             setFullName(client.full_name || "");
             setEmail(client.email || "");
             setNotes(client.notes || "");
         }
-    }, [client]);
+    }, [open, client]);
 
     const updateMutation = useMutation({
         mutationFn: (input: UpdateClientInput) => updateClientAction(input),

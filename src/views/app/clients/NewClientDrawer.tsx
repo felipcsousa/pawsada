@@ -14,20 +14,46 @@ import { createClientAction, CreateClientInput } from "../../../../app/(app)/(pr
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-interface NewClientDrawerProps {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    hotelId?: string;
-}
-
 type PetDraft = {
     name: string;
     species: "dog" | "cat";
     notes: string;
 };
 
-export function NewClientDrawer({ open, onOpenChange, hotelId }: NewClientDrawerProps) {
+interface NewClientDrawerProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}
+
+export function NewClientDrawer({ open, onOpenChange }: NewClientDrawerProps) {
     const isMobile = useIsMobile();
+    const [fullName, setFullName] = useState("");
+    const [whatsapp, setWhatsapp] = useState("");
+    const [email, setEmail] = useState("");
+    const [notes, setNotes] = useState("");
+    const [pets, setPets] = useState<PetDraft[]>([]);
+
+    const resetForm = () => {
+        setFullName("");
+        setWhatsapp("");
+        setEmail("");
+        setNotes("");
+        setPets([]);
+    };
+
+    const handleAddPet = () => {
+        setPets([...pets, { name: "", species: "dog", notes: "" }]);
+    };
+
+    const handleRemovePet = (index: number) => {
+        setPets(pets.filter((_, i) => i !== index));
+    };
+
+    const handlePetChange = (index: number, field: keyof PetDraft, value: string) => {
+        const updated = [...pets];
+        updated[index] = { ...updated[index], [field]: value };
+        setPets(updated);
+    };
 
     if (isMobile) {
         return (
@@ -40,7 +66,22 @@ export function NewClientDrawer({ open, onOpenChange, hotelId }: NewClientDrawer
                                 Cadastre um novo tutor e seus pets.
                             </DrawerDescription>
                         </DrawerHeader>
-                        <NewClientForm onOpenChange={onOpenChange} />
+                        <NewClientForm
+                            onOpenChange={onOpenChange}
+                            fullName={fullName}
+                            setFullName={setFullName}
+                            whatsapp={whatsapp}
+                            setWhatsapp={setWhatsapp}
+                            email={email}
+                            setEmail={setEmail}
+                            notes={notes}
+                            setNotes={setNotes}
+                            pets={pets}
+                            handleAddPet={handleAddPet}
+                            handleRemovePet={handleRemovePet}
+                            handlePetChange={handlePetChange}
+                            resetForm={resetForm}
+                        />
                     </div>
                 </DrawerContent>
             </Drawer>
@@ -56,28 +97,59 @@ export function NewClientDrawer({ open, onOpenChange, hotelId }: NewClientDrawer
                         Cadastre um novo tutor e seus pets.
                     </SheetDescription>
                 </SheetHeader>
-                <NewClientForm onOpenChange={onOpenChange} />
+                <NewClientForm
+                    onOpenChange={onOpenChange}
+                    fullName={fullName}
+                    setFullName={setFullName}
+                    whatsapp={whatsapp}
+                    setWhatsapp={setWhatsapp}
+                    email={email}
+                    setEmail={setEmail}
+                    notes={notes}
+                    setNotes={setNotes}
+                    pets={pets}
+                    handleAddPet={handleAddPet}
+                    handleRemovePet={handleRemovePet}
+                    handlePetChange={handlePetChange}
+                    resetForm={resetForm}
+                />
             </SheetContent>
         </Sheet>
     );
 }
 
-function NewClientForm({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+function NewClientForm({
+    onOpenChange,
+    fullName,
+    setFullName,
+    whatsapp,
+    setWhatsapp,
+    email,
+    setEmail,
+    notes,
+    setNotes,
+    pets,
+    handleAddPet,
+    handleRemovePet,
+    handlePetChange,
+    resetForm,
+}: {
+    onOpenChange: (open: boolean) => void;
+    fullName: string;
+    setFullName: (value: string) => void;
+    whatsapp: string;
+    setWhatsapp: (value: string) => void;
+    email: string;
+    setEmail: (value: string) => void;
+    notes: string;
+    setNotes: (value: string) => void;
+    pets: PetDraft[];
+    handleAddPet: () => void;
+    handleRemovePet: (index: number) => void;
+    handlePetChange: (index: number, field: keyof PetDraft, value: string) => void;
+    resetForm: () => void;
+}) {
     const queryClient = useQueryClient();
-
-    const [fullName, setFullName] = useState("");
-    const [whatsapp, setWhatsapp] = useState("");
-    const [email, setEmail] = useState("");
-    const [notes, setNotes] = useState("");
-    const [pets, setPets] = useState<PetDraft[]>([]);
-
-    const resetForm = () => {
-        setFullName("");
-        setWhatsapp("");
-        setEmail("");
-        setNotes("");
-        setPets([]);
-    };
 
     const createMutation = useMutation({
         mutationFn: (input: CreateClientInput) => createClientAction(input),
@@ -95,20 +167,6 @@ function NewClientForm({ onOpenChange }: { onOpenChange: (open: boolean) => void
             toast.error(error instanceof Error ? error.message : "Erro ao cadastrar cliente");
         },
     });
-
-    const handleAddPet = () => {
-        setPets([...pets, { name: "", species: "dog", notes: "" }]);
-    };
-
-    const handleRemovePet = (index: number) => {
-        setPets(pets.filter((_, i) => i !== index));
-    };
-
-    const handlePetChange = (index: number, field: keyof PetDraft, value: string) => {
-        const updated = [...pets];
-        updated[index] = { ...updated[index], [field]: value };
-        setPets(updated);
-    };
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
