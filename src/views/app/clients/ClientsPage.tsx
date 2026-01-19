@@ -6,6 +6,7 @@ import { Users, Search, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useDebounce } from "@/hooks/useDebounce";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchClients } from "./api";
 import { ClientWithPets, ClientFilterKey, CLIENT_FILTERS } from "./types";
@@ -17,6 +18,7 @@ import { NewClientDrawer } from "./NewClientDrawer";
 export default function ClientsPage() {
     const { user } = useAuth();
     const [searchQuery, setSearchQuery] = useState("");
+    const debouncedSearchQuery = useDebounce(searchQuery, 300);
     const [statusFilter, setStatusFilter] = useState<ClientFilterKey>("all");
     const [selectedClient, setSelectedClient] = useState<ClientWithPets | null>(null);
     const [isNewDrawerOpen, setIsNewDrawerOpen] = useState(false);
@@ -31,11 +33,11 @@ export default function ClientsPage() {
         data: clients = [],
         isLoading: loadingClients,
     } = useQuery({
-        queryKey: ["hotel:clients", hotel?.id, searchQuery],
+        queryKey: ["hotel:clients", hotel?.id, debouncedSearchQuery],
         queryFn: () =>
             fetchClients({
                 hotelId: hotel!.id,
-                searchQuery,
+                searchQuery: debouncedSearchQuery,
             }),
         enabled: Boolean(hotel?.id),
     });
@@ -44,7 +46,7 @@ export default function ClientsPage() {
         switch (statusFilter) {
             case "with_pets":
                 return clients.filter((c) => c.pets.length > 0);
-            case "recent":
+            case "recent": {
                 // For now, show clients with last_seen_at in the last 30 days
                 const thirtyDaysAgo = new Date();
                 thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
@@ -52,6 +54,7 @@ export default function ClientsPage() {
                     if (!c.last_seen_at) return false;
                     return new Date(c.last_seen_at) >= thirtyDaysAgo;
                 });
+            }
             default:
                 return clients;
         }
