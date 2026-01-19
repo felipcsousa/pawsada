@@ -101,6 +101,34 @@ describe("Signup Component", () => {
     });
   });
 
+  it("shows validation errors for weak password", async () => {
+    renderSignup();
+
+    fireEvent.change(screen.getByLabelText(/nome completo/i), { target: { value: "John Doe" } });
+    fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: "john@example.com" } });
+
+    // Weak password: only lowercase, no uppercase, no numbers (but length > 8)
+    fireEvent.change(screen.getByLabelText(/^senha$/i), { target: { value: "passwordonly" } });
+    fireEvent.change(screen.getByLabelText(/confirmar senha/i), { target: { value: "passwordonly" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+
+    const submitButton = screen.getByRole("button", { name: /criar conta grátis/i });
+    fireEvent.click(submitButton);
+
+    await waitFor(() => {
+      expect(screen.getByText(/deve conter ao menos uma letra maiúscula/i)).toBeInTheDocument();
+    });
+
+    // Try another weak password: Uppercase but no number
+    fireEvent.change(screen.getByLabelText(/^senha$/i), { target: { value: "PasswordOnly" } });
+    fireEvent.change(screen.getByLabelText(/confirmar senha/i), { target: { value: "PasswordOnly" } });
+    fireEvent.click(submitButton);
+
+    await waitFor(() => {
+      expect(screen.getByText(/deve conter ao menos um número/i)).toBeInTheDocument();
+    });
+  });
+
   it("redirects to onboarding on successful signup with session", async () => {
     signUpWithEmailMock.mockResolvedValue({
       session: { user: { id: "123" } },
@@ -111,8 +139,8 @@ describe("Signup Component", () => {
 
     fireEvent.change(screen.getByLabelText(/nome completo/i), { target: { value: "John Doe" } });
     fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: "john@example.com" } });
-    fireEvent.change(screen.getByLabelText(/^senha$/i), { target: { value: "password123" } });
-    fireEvent.change(screen.getByLabelText(/confirmar senha/i), { target: { value: "password123" } });
+    fireEvent.change(screen.getByLabelText(/^senha$/i), { target: { value: "Password123" } });
+    fireEvent.change(screen.getByLabelText(/confirmar senha/i), { target: { value: "Password123" } });
 
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /criar conta grátis/i }));
@@ -121,7 +149,7 @@ describe("Signup Component", () => {
       expect(signUpWithEmailMock).toHaveBeenCalledWith({
         name: "John Doe",
         email: "john@example.com",
-        password: "password123",
+        password: "Password123",
       });
       expect(mockRouter.push).toHaveBeenCalledWith("/onboarding", { replace: true });
     });
@@ -137,8 +165,8 @@ describe("Signup Component", () => {
 
     fireEvent.change(screen.getByLabelText(/nome completo/i), { target: { value: "Jane Doe" } });
     fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: "jane@example.com" } });
-    fireEvent.change(screen.getByLabelText(/^senha$/i), { target: { value: "password123" } });
-    fireEvent.change(screen.getByLabelText(/confirmar senha/i), { target: { value: "password123" } });
+    fireEvent.change(screen.getByLabelText(/^senha$/i), { target: { value: "Password123" } });
+    fireEvent.change(screen.getByLabelText(/confirmar senha/i), { target: { value: "Password123" } });
 
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /criar conta grátis/i }));
