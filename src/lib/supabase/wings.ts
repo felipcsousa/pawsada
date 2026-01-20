@@ -37,7 +37,7 @@ export type WingInput = {
   isActive?: boolean;
 };
 
-export type SpecialRateInput = {
+type SpecialRateInput = {
   id?: string;
   wingId: string;
   startDate: string;
@@ -49,7 +49,7 @@ export type SpecialRateInput = {
   label?: string | null;
 };
 
-export type PricingTierInput = {
+type PricingTierInput = {
   id?: string;
   wingId: string;
   minPets?: number;

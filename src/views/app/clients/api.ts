@@ -72,31 +72,3 @@ export async function fetchClients({
 
     return clients;
 }
-
-export async function fetchClientReservationStats(
-    hotelId: string,
-    tutorId: string
-): Promise<{ count: number; lastDate: string | null }> {
-    const { data, error } = await supabase
-        .from("hotel_reservations")
-        .select("id, check_out_date")
-        .eq("hotel_id", hotelId)
-        .eq("tutor_id", tutorId)
-        .order("check_out_date", { ascending: false })
-        .limit(1);
-
-    if (error) throw error;
-
-    const { count } = await supabase
-        .from("hotel_reservations")
-        .select("*", { count: "exact", head: true })
-        .eq("hotel_id", hotelId)
-        .eq("tutor_id", tutorId);
-
-    const reservations = data as { id: string; check_out_date: string }[] | null;
-
-    return {
-        count: count ?? 0,
-        lastDate: reservations && reservations.length > 0 ? reservations[0].check_out_date : null,
-    };
-}

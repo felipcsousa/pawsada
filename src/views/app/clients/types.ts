@@ -15,7 +15,7 @@ export interface ClientWithPets extends Tutor {
 // Filter types
 export type ClientFilterKey = "all" | "with_pets" | "recent";
 
-export interface ClientFilter {
+interface ClientFilter {
     key: ClientFilterKey;
     label: string;
 }

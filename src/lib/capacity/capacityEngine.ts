@@ -216,17 +216,6 @@ export function wingSupportsRequest(params: {
   return true;
 }
 
-export function findBestWingForRequest(params: {
-  wings: WingWithRelations[];
-  species: Database["public"]["Enums"]["pet_species"][];
-  petCount: number;
-}) {
-  return (
-    params.wings.find((wing) => wingSupportsRequest({ wing, species: params.species, petCount: params.petCount })) ??
-    null
-  );
-}
-
 function resolveNightlyRate(input: {
   wing: WingRecord;
   petCount: number;

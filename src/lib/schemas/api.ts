@@ -52,5 +52,3 @@ export const hotelDraftSchema = z.object({
   isPublished: z.boolean().optional(),
   accentColor: z.string().nullable().optional(),
 });
-
-export type HotelDraftSchema = z.infer<typeof hotelDraftSchema>;

@@ -1,5 +1,5 @@
-import { ReservationRecord, ReservationStatus, ReservationStayStatus } from "@/lib/supabase/reservations";
-export type { ReservationRecord, ReservationStatus, ReservationStayStatus };
+import type { ReservationRecord, ReservationStatus, ReservationStayStatus } from "@/lib/supabase/reservations";
+export type { ReservationRecord };
 
 export type ReservationFilterKey = "pending" | "contacted" | "confirmed" | "closed" | "all";
 

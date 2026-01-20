@@ -36,7 +36,7 @@ export const APP_NAV_ITEMS: AppNavItem[] = [
   },
 ];
 
-export const MOBILE_NAV_LIMIT = 4;
+const MOBILE_NAV_LIMIT = 4;
 
 export const splitMobileNavItems = (items = APP_NAV_ITEMS, limit = MOBILE_NAV_LIMIT) => {
   const safeLimit = Math.max(limit, 0);

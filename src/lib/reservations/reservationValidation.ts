@@ -140,7 +140,7 @@ function buildNightRange(checkInIso: string, checkOutIso: string) {
     return range;
 }
 
-export function isDateWithinReservation(target: Date, startIso: string, endIso: string) {
+function isDateWithinReservation(target: Date, startIso: string, endIso: string) {
     const start = parseISO(startIso);
     const end = parseISO(endIso);
     return target >= start && target < end;

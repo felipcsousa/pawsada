@@ -7,10 +7,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { User } from "@supabase/supabase-js";
 
-export type ActionResult<T> =
-    | { success: true; data: T }
-    | { success: false; error: string };
-
 export type AuthenticatedContext = {
     user: User;
     serverClient: ReturnType<typeof createSupabaseServerClient> extends Promise<infer T> ? T : never;
@@ -94,14 +90,3 @@ export async function requireUserHotel(
 /**
  * Wrap action in try-catch and return ActionResult
  */
-export async function safeAction<T>(
-    fn: () => Promise<T>
-): Promise<ActionResult<T>> {
-    try {
-        const data = await fn();
-        return { success: true, data };
-    } catch (error) {
-        const message = error instanceof Error ? error.message : "Erro desconhecido.";
-        return { success: false, error: message };
-    }
-}

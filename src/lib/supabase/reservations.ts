@@ -116,7 +116,7 @@ export async function createReservation(input: ReservationInput, client?: Supaba
   return (data ?? null) as ReservationRecord | null;
 }
 
-export async function updateReservation(
+async function updateReservation(
   id: string,
   updates: Partial<TablesUpdate<"hotel_reservations">>,
   client?: SupabaseClient<Database>,

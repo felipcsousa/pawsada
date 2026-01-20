@@ -2,7 +2,7 @@ import * as React from "react";
 import InputMask from "react-input-mask";
 import { cn } from "@/lib/utils";
 
-export interface MaskedInputProps extends Omit<React.ComponentProps<"input">, 'mask'> {
+interface MaskedInputProps extends Omit<React.ComponentProps<"input">, 'mask'> {
   mask: 'cep' | 'phone' | 'uf';
 }
 
