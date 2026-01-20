@@ -96,6 +96,13 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
     return <p className="text-sm text-ink-500">O hotel ainda está configurando a disponibilidade.</p>;
   }
 
+  const requestNotice = (
+    <div className="rounded-lg border border-ink-100 bg-ink-50 px-4 py-3 text-xs text-ink-600">
+      <span className="font-semibold text-ink-800">Solicitação de reserva.</span>{" "}
+      A reserva ainda não está confirmada. O hotel entrará em contato para confirmar todos os detalhes.
+    </div>
+  );
+
   const renderFormContent = (isMobile: boolean = false) => (
     <div className="space-y-6">
       {!isMobile && (
@@ -249,6 +256,8 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
         </div>
       ) : null}
 
+      {requestNotice}
+
       {!isMobile && (
         <div className="flex items-center justify-center gap-2 pt-2 opacity-60" title="Suporte Pawsada em caso de problemas com sua reserva">
           <ShieldCheckIcon className="h-3 w-3" />
@@ -295,7 +304,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
             <DrawerContent>
               <div className="mx-auto w-full max-w-sm flex flex-col max-h-[85vh]">
                 <DrawerHeader className="shrink-0">
-                  <DrawerTitle>Configurar Reserva</DrawerTitle>
+                  <DrawerTitle>Configurar solicitação</DrawerTitle>
                 </DrawerHeader>
                 <div className="p-4 pb-0 overflow-y-auto">
                   {renderFormContent(true)}
@@ -383,12 +392,12 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
             });
 
             toast({
-              title: "Pedido enviado!",
-              description: "O hotel recebeu sua solicitação e entrará em contato pelo WhatsApp.",
+              title: "Solicitação enviada",
+              description: "A reserva ainda não está confirmada. O hotel entrará em contato para confirmar todos os detalhes.",
             });
             setIsDialogOpen(false);
           } catch (error) {
-            let title = "Erro ao reservar";
+            let title = "Erro ao enviar solicitação";
             let description = "Tente novamente mais tarde.";
 
             if (error instanceof Error) {
@@ -575,6 +584,10 @@ function ReservationDetailsDialog({
               <span>{summary.petCount} pet(s)</span>
             </div>
           </Header>
+          <div className="mt-3 rounded-lg border border-ink-100 bg-ink-50 px-3 py-2 text-xs text-ink-600">
+            <span className="font-semibold text-ink-800">Solicitação de reserva.</span>{" "}
+            A reserva ainda não está confirmada. O hotel entrará em contato para confirmar todos os detalhes.
+          </div>
         </div>
 
         <div className="px-6 py-2 space-y-6 bg-white overflow-y-auto flex-1">
