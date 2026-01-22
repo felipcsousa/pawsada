@@ -190,6 +190,28 @@ export async function uploadHotelCover(file: File, ownerId: string, slug: string
   return publicUrl;
 }
 
+export async function uploadHotelLogo(file: File, ownerId: string, slug: string) {
+  const webpBlob = await convertToWebP(file);
+  const path = `${ownerId}/${slug}-logo.webp`;
+
+  const { error } = await supabase.storage
+    .from("hotel-covers")
+    .upload(path, webpBlob, {
+      contentType: "image/webp",
+      upsert: true,
+    });
+
+  if (error) {
+    throw error;
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from("hotel-covers").getPublicUrl(path);
+
+  return publicUrl;
+}
+
 export async function fetchHotelByOwner(ownerId: string) {
   const { data, error } = await supabase
     .from("hotels")
@@ -220,6 +242,8 @@ export async function updateHotel(
       | "notes"
       | "cover_image_url"
       | "accent_color"
+      | "logo_url"
+      | "is_published"
     >
   >,
 ) {

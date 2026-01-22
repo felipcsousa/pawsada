@@ -674,6 +674,7 @@ export type Database = {
           email: string | null
           id: string
           is_published: boolean
+          logo_url: string | null
           name: string
           notes: string | null
           original_slug: string
@@ -704,6 +705,7 @@ export type Database = {
           email?: string | null
           id?: string
           is_published?: boolean
+          logo_url?: string | null
           name: string
           notes?: string | null
           original_slug: string
@@ -734,6 +736,7 @@ export type Database = {
           email?: string | null
           id?: string
           is_published?: boolean
+          logo_url?: string | null
           name?: string
           notes?: string | null
           original_slug?: string

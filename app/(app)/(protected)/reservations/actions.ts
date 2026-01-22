@@ -13,6 +13,7 @@ import { validateCheckoutExtension as coreValidateCheckoutExtension } from "@/li
 import type { ReservationPetDetail } from "@/lib/supabase/reservations";
 import { ensurePetsForTutor, getPetRecordByDescriptor } from "@/lib/supabase/pets";
 import { requireAuth } from "@/lib/actions/commonActionUtils";
+import type { MessageTemplateId } from "@/lib/messages/templates";
 
 
 
@@ -174,6 +175,28 @@ async function insertReservationEvent(params: {
   const { error } = await supabaseServiceRole.from("hotel_reservation_events").insert(payload);
 
   if (error) throw error;
+}
+
+export async function logReservationMessageSent(params: {
+  reservationId: string;
+  templateId: MessageTemplateId;
+  message: string;
+}) {
+  const { user } = await requireAuth("É preciso estar autenticado para registrar mensagens.");
+  const reservation = await fetchReservation(params.reservationId);
+  await assertHotelOwner(reservation.hotel_id, user.id);
+
+  await insertReservationEvent({
+    reservationId: reservation.id,
+    hotelId: reservation.hotel_id,
+    status: reservation.status,
+    eventType: "whatsapp_message_sent",
+    note: params.message,
+    changesJson: { templateId: params.templateId },
+    actorId: user.id,
+    actorName: (user.user_metadata?.full_name as string | undefined) ?? null,
+    actorEmail: user.email ?? null,
+  });
 }
 
 async function replaceReservationPets(params: {

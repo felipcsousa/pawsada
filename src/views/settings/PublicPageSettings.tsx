@@ -8,13 +8,14 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { fetchHotelByOwner, updateHotel, uploadHotelCover } from "@/lib/supabase/hotels";
+import { fetchHotelByOwner, updateHotel, uploadHotelCover, uploadHotelLogo } from "@/lib/supabase/hotels";
+import { extractDominantColor } from "@/lib/utils/extractDominantColor";
 import type { HotelRecord } from "@/lib/supabase/hotels";
 import { format } from "date-fns";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, ExternalLink, Loader2, Shield, Sparkles, ImagePlus, Palette } from "lucide-react";
+import { Check, Copy, ExternalLink, Eye, EyeOff, Loader2, Shield, Sparkles, ImagePlus, Palette } from "lucide-react";
 
 type FormState = {
   show_whatsapp_public: boolean;
@@ -28,6 +29,7 @@ type FormState = {
 
   notes: string | null;
   cover_image_url: string | null;
+  logo_url: string | null;
   accent_color: string | null;
 };
 
@@ -57,6 +59,7 @@ const PublicPageSettings = () => {
 
         notes: hotel.notes,
         cover_image_url: hotel.cover_image_url,
+        logo_url: hotel.logo_url,
         accent_color: hotel.accent_color,
       });
     }
@@ -67,7 +70,7 @@ const PublicPageSettings = () => {
     onSuccess: (data: HotelRecord | null) => {
       queryClient.setQueryData(["hotel:owner", user?.id], data);
       setFormState((prev) => prev ? { ...prev, ...data } : prev);
-      toast({ title: "Página atualizada" });
+      triggerDebouncedToast();
     },
     onError: (error) => {
       toast({
@@ -77,6 +80,26 @@ const PublicPageSettings = () => {
       });
     },
   });
+
+  // Debounced toast - shows "Alterações salvas" after 2s of inactivity
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const triggerDebouncedToast = useCallback(() => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    toastTimeoutRef.current = setTimeout(() => {
+      toast({ title: "Alterações salvas", duration: 2000 });
+    }, 2000);
+  }, [toast]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const publicUrl = useMemo(() => {
     if (!hotel) return null;
@@ -115,6 +138,56 @@ const PublicPageSettings = () => {
     }
   };
 
+  const handleUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!hotel || !user || !e.target.files?.length) return;
+    const file = e.target.files[0];
+
+    let extractedColor: string | null = null;
+
+    try {
+      toast({ title: "Enviando logomarca...", description: "Aguarde um momento." });
+
+      const previewUrl = URL.createObjectURL(file);
+      try {
+        extractedColor = await extractDominantColor(previewUrl);
+      } catch {
+        extractedColor = null;
+      } finally {
+        URL.revokeObjectURL(previewUrl);
+      }
+
+      const updatedLogoUrl = await uploadHotelLogo(file, user.id, hotel.slug);
+
+      setFormState((prev) => (prev ? {
+        ...prev,
+        logo_url: updatedLogoUrl,
+        accent_color: extractedColor ?? prev.accent_color,
+      } : prev));
+
+      mutation.mutate({
+        logo_url: updatedLogoUrl,
+        ...(extractedColor ? { accent_color: extractedColor } : {}),
+      });
+
+      toast({
+        title: "Logomarca atualizada com sucesso!",
+        description: extractedColor ? "Cor de destaque aplicada automaticamente." : undefined,
+      });
+    } catch (error) {
+      toast({
+        title: "Erro no envio",
+        description: "Não foi possível enviar a logomarca. Tente novamente.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleRemoveLogo = () => {
+    if (!hotel) return;
+    setFormState((prev) => (prev ? { ...prev, logo_url: null } : prev));
+    mutation.mutate({ logo_url: null });
+  };
+
   if (!user) {
     return null;
   }
@@ -147,14 +220,48 @@ const PublicPageSettings = () => {
       <header className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-xl font-semibold text-ink-900">Página Pública</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-semibold text-ink-900">Página Pública</h1>
+              <Badge variant={hotel.is_published ? "default" : "secondary"} className="text-xs">
+                {hotel.is_published ? "Publicada" : "Rascunho"}
+              </Badge>
+            </div>
             <p className="text-sm text-ink-500">Gerencie como seu hotel é visto pelos visitantes.</p>
           </div>
           <div className="flex items-center gap-3">
-            <Badge variant={hotel.is_published ? "default" : "secondary"}>
-              {hotel.is_published ? "Publicada" : "Rascunho"}
-            </Badge>
-            {publicUrl && (
+            <Button
+              size="sm"
+              variant={hotel.is_published ? "outline" : "default"}
+              className="rounded-full shadow-sm gap-2"
+              onClick={() => {
+                const newPublishedState = !hotel.is_published;
+                queryClient.setQueryData(["hotel:owner", user?.id], { ...hotel, is_published: newPublishedState });
+                updateHotel(hotel.id, { is_published: newPublishedState } as Parameters<typeof updateHotel>[1])
+                  .then(() => {
+                    toast({
+                      title: newPublishedState ? "Página publicada!" : "Página despublicada",
+                      description: newPublishedState ? "Sua página está visível para visitantes." : "Sua página não está mais visível.",
+                    });
+                  })
+                  .catch(() => {
+                    queryClient.setQueryData(["hotel:owner", user?.id], hotel);
+                    toast({ title: "Erro ao atualizar", variant: "destructive" });
+                  });
+              }}
+            >
+              {hotel.is_published ? (
+                <>
+                  <EyeOff className="h-3.5 w-3.5" />
+                  Despublicar
+                </>
+              ) : (
+                <>
+                  <Eye className="h-3.5 w-3.5" />
+                  Publicar
+                </>
+              )}
+            </Button>
+            {publicUrl && hotel.is_published && (
               <Button size="sm" variant="outline" asChild className="rounded-full shadow-sm">
                 <a href={publicUrl} target="_blank" rel="noreferrer">
                   <ExternalLink className="mr-2 h-3.5 w-3.5" />
@@ -184,9 +291,9 @@ const PublicPageSettings = () => {
       </header>
 
       {formState && (
-        <div className="grid gap-8 lg:grid-cols-[1fr_320px] items-start">
+        <div className="grid gap-8 lg:gap-6 lg:grid-cols-[1fr_320px] items-start">
           {/* Main Column */}
-          <div className="space-y-6">
+          <div className="space-y-8 lg:space-y-6">
             {/* Card: Personalização Visual */}
             <Card className="overflow-hidden border-none shadow-sm ring-1 ring-ink-100">
               <div className="bg-ink-50/50 px-6 py-4 border-b border-ink-100/50 flex items-center gap-3">
@@ -200,7 +307,67 @@ const PublicPageSettings = () => {
               </div>
 
               <div className="p-6 space-y-8">
-                {/* Cover Photo */}
+                {/* Logo - First (Brand Identity) */}
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <label className="text-sm font-medium text-ink-900">Logomarca</label>
+                    {formState.logo_url && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 text-xs text-danger hover:text-danger-dark"
+                        onClick={handleRemoveLogo}
+                      >
+                        Remover
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="group relative w-full rounded-xl border border-dashed border-ink-200 bg-ink-50/40 p-6 transition-colors hover:border-brand-300">
+                    {formState.logo_url ? (
+                      <div className="flex items-center gap-4">
+                        <div className="h-20 w-20 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-ink-100">
+                          <img
+                            src={formState.logo_url}
+                            alt="Logomarca do hotel"
+                            className="h-full w-full object-contain rounded-md"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium text-ink-700">Logomarca enviada</p>
+                          <p className="text-xs text-ink-400">A cor principal é aplicada automaticamente.</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-4">
+                        <div className="h-16 w-16 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-ink-100 flex items-center justify-center">
+                          <ImagePlus className="h-5 w-5 text-brand-300" />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium text-ink-600">Nenhuma logomarca definida</p>
+                          <p className="text-xs text-ink-400">PNG ou JPG, até 1MB (quadrada é ideal).</p>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <label className="cursor-pointer">
+                        <span className="px-4 py-2 bg-white text-ink-900 text-sm font-semibold rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2">
+                          <ImagePlus className="h-4 w-4" />
+                          {formState.logo_url ? "Trocar logomarca" : "Enviar logomarca"}
+                        </span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleUploadLogo}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Cover Photo - Second */}
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
                     <label className="text-sm font-medium text-ink-900">Foto de Capa</label>

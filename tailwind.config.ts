@@ -59,10 +59,12 @@ export default {
           600: "hsl(var(--brand-600))",
         },
         ink: {
-          900: "hsl(var(--ink-900))",
-          600: "hsl(var(--ink-600))",
-          400: "hsl(var(--ink-400))",
+          50: "hsl(var(--ink-50))",
+          100: "hsl(var(--ink-100))",
           200: "hsl(var(--ink-200))",
+          400: "hsl(var(--ink-400))",
+          600: "hsl(var(--ink-600))",
+          900: "hsl(var(--ink-900))",
         },
         surface: {
           DEFAULT: "hsl(var(--surface))",

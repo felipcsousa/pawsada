@@ -139,6 +139,21 @@ const PublicHotelPage = async ({ params }: { params: { slug: string } }) => {
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+        {data.logo_url && (
+          <div className="absolute bottom-4 left-4 md:bottom-6 md:left-6">
+            <div className="h-20 w-20 md:h-24 md:w-24 rounded-2xl bg-white/90 p-3 shadow-lg ring-1 ring-black/10 backdrop-blur">
+              <div className="relative h-full w-full">
+                <Image
+                  src={data.logo_url}
+                  alt={`Logomarca do hotel ${data.name}`}
+                  fill
+                  sizes="96px"
+                  className="object-contain"
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="container mx-auto max-w-5xl px-4 -mt-24 relative z-10">

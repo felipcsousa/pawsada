@@ -110,6 +110,7 @@ export const EVENT_TYPE_LABELS: Record<string, string> = {
     wing_changed: "Ala alterada",
     dates_changed: "Datas alteradas",
     pets_updated: "Pets atualizados",
+    whatsapp_message_sent: "Mensagem WhatsApp enviada",
 };
 
 export const STATUS_ACTIONS: Partial<Record<ReservationStatus, ReservationAction[]>> = {

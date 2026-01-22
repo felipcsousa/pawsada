@@ -635,6 +635,7 @@ export default function ReservationsPage() {
       <ReservationDetailsDrawer
         reservation={selectedReservation}
         wing={selectedReservation?.wing_id ? wingMap.get(selectedReservation.wing_id) : undefined}
+        hotel={hotel ?? null}
         onClose={() => setSelectedReservation(null)}
         onActionSelect={handleActionSelection}
         onStayActionSelect={handleStayActionSelection}

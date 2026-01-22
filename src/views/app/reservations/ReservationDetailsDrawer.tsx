@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -9,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarDays, MapPin, PawPrint, ClipboardList, User, Phone, LogIn, LogOut, UserX, RotateCcw } from "lucide-react";
 import { ReservationRecord, fetchReservationEvents } from "@/lib/supabase/reservations";
 import { WingWithRelations } from "@/lib/supabase/wings";
+import type { HotelRecord } from "@/lib/supabase/hotels";
+import { useToast } from "@/hooks/use-toast";
 import { ReservationAction, ReservationStayAction } from "./types";
 import { STATUS_META, STATUS_ACTIONS, SOURCE_LABEL, STAY_STATUS_META, EVENT_TYPE_LABELS } from "./constants";
 import {
@@ -23,10 +26,17 @@ import {
   formatCurrencyBRL
 } from "./utils";
 import { cn } from "@/lib/utils";
+import { buildMessageContext } from "@/lib/messages/context";
+import { renderMessage } from "@/lib/messages/renderer";
+import { buildWhatsAppUrl } from "@/lib/messages/whatsapp";
+import { getTemplatesForReservation, type MessageTemplateId } from "@/lib/messages/templates";
+import { ReservationStatusTimeline } from "./ReservationStatusTimeline";
+import { ReservationActionCard } from "./ReservationActionCard";
 
 interface ReservationDetailsDrawerProps {
   reservation: ReservationRecord | null;
   wing?: WingWithRelations;
+  hotel?: HotelRecord | null;
   onClose: () => void;
   onActionSelect: (reservation: ReservationRecord, action: ReservationAction) => void;
   onStayActionSelect: (reservation: ReservationRecord, action: ReservationStayAction) => void;
@@ -41,6 +51,7 @@ interface ReservationDetailsDrawerProps {
 export function ReservationDetailsDrawer({
   reservation,
   wing,
+  hotel,
   onClose,
   onActionSelect,
   onStayActionSelect,
@@ -51,18 +62,64 @@ export function ReservationDetailsDrawer({
   isStayUpdating,
   isEditingDetails,
 }: ReservationDetailsDrawerProps) {
+  const { toast } = useToast();
   const reservationId = reservation?.id ?? null;
   const { data: events = [], isLoading: loadingEvents } = useQuery({
     queryKey: ["reservation:events", reservationId],
     queryFn: () => fetchReservationEvents(reservationId!),
     enabled: Boolean(reservationId),
   });
+  const messageMutation = useMutation({
+    mutationFn: async (payload: { reservationId: string; templateId: MessageTemplateId; message: string }) => {
+      const { logReservationMessageSent } = await import("@/../app/(app)/(protected)/reservations/actions");
+      return logReservationMessageSent(payload);
+    },
+    onError: () => {
+      toast({
+        title: "Não foi possível registrar a mensagem",
+        description: "Tente novamente em instantes.",
+        variant: "destructive",
+      });
+    },
+  });
 
   // MUST be called before any early returns (Rules of Hooks)
   const isMobile = useIsMobile();
 
+  // Template hooks - must be called unconditionally
+  const effectiveStayStatus = reservation?.stay_status ?? "not_arrived";
+  const templates = useMemo(
+    () => reservation
+      ? getTemplatesForReservation({ status: reservation.status, stayStatus: effectiveStayStatus })
+      : [],
+    [reservation?.status, effectiveStayStatus, reservation],
+  );
+  const [selectedTemplateId, setSelectedTemplateId] = useState<MessageTemplateId | null>(null);
+
+  useEffect(() => {
+    setSelectedTemplateId(templates[0]?.id ?? null);
+  }, [reservation?.id, templates]);
+
+  const selectedTemplate = templates.find((template) => template.id === selectedTemplateId) ?? templates[0] ?? null;
+  const messageContext = useMemo(
+    () => reservation ? buildMessageContext({ reservation, hotel, wing }) : {},
+    [reservation, hotel, wing],
+  );
+  const renderedMessage = useMemo(() => {
+    if (!selectedTemplate) return { text: "", error: null };
+    try {
+      return { text: renderMessage(selectedTemplate.body, messageContext), error: null };
+    } catch (error) {
+      return { text: "", error: error instanceof Error ? error : new Error("Template inválido.") };
+    }
+  }, [selectedTemplate, messageContext]);
+  const whatsappUrl = reservation?.tutor_whatsapp && renderedMessage.text
+    ? buildWhatsAppUrl(reservation.tutor_whatsapp, renderedMessage.text)
+    : null;
+
   if (!reservation) return null;
 
+  // Derived state - computed after early return since reservation is guaranteed
   const statusInfo = STATUS_META[reservation.status];
   const holdAlert = getHoldAlert(reservation.hold_expires_at);
   const actions =
@@ -70,7 +127,6 @@ export function ReservationDetailsDrawer({
   const nights = getNightCount(reservation.check_in_date, reservation.check_out_date);
   const stayStatusInfo = STAY_STATUS_META[reservation.stay_status ?? "not_arrived"];
   const todayIso = format(new Date(), "yyyy-MM-dd");
-  const effectiveStayStatus = reservation.stay_status ?? "not_arrived";
   const canEditReservation =
     reservation.status !== "cancelled" &&
     reservation.status !== "declined" &&
@@ -82,6 +138,25 @@ export function ReservationDetailsDrawer({
     effectiveStayStatus === "not_arrived" &&
     reservation.check_in_date <= todayIso;
   const canReopenNoShow = reservation.status === "confirmed" && effectiveStayStatus === "no_show";
+
+  const handleOpenWhatsApp = () => {
+    if (!selectedTemplate) return;
+    if (!renderedMessage.text || !whatsappUrl) {
+      toast({
+        title: "Mensagem indisponível",
+        description: "Revise o template selecionado antes de abrir o WhatsApp.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    window.open(whatsappUrl, "_blank", "noopener");
+    messageMutation.mutate({
+      reservationId: reservation.id,
+      templateId: selectedTemplate.id,
+      message: renderedMessage.text,
+    });
+  };
 
   // Shared header content
   const headerContent = (
@@ -135,196 +210,228 @@ export function ReservationDetailsDrawer({
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <InfoBlock
-          icon={CalendarDays}
-          title="Período"
-          description={formatDateRange(reservation.check_in_date, reservation.check_out_date)}
-          helper={`${nights} noite${nights > 1 ? "s" : ""} · ${reservation.pet_count} pet${reservation.pet_count > 1 ? "s" : ""}`}
-          action={
-            canEditReservation ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                className="rounded-full text-xs font-semibold px-4"
-                onClick={() => onEditDates(reservation)}
-                disabled={isEditingDetails}
-              >
-                Alterar datas
-              </Button>
-            ) : null
-          }
-        />
-        <InfoBlock
-          icon={MapPin}
-          title={reservation.status === "confirmed" ? "Ala atribuída" : "Ala sugerida"}
-          description={wing?.name ?? "Não atribuída"}
-          helper={wing?.allowed_species?.join(" / ")}
-          action={
-            canEditReservation ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                className="rounded-full text-xs font-semibold px-4"
-                onClick={() => onEditWing(reservation)}
-                disabled={isEditingDetails}
-              >
-                Alterar ala
-              </Button>
-            ) : null
-          }
-        />
-        <InfoBlock
-          icon={PawPrint}
-          title="Pets informados"
-          description={formatPetSummary(reservation.pet_details)}
-          helper={`${reservation.pet_count} no total${reservation.absent_pet_count ? ` · ${reservation.absent_pet_count} não compareceu` : ""}`}
-          action={
-            canEditReservation ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                className="rounded-full text-xs font-semibold px-4"
-                onClick={() => onEditPets(reservation)}
-                disabled={isEditingDetails}
-              >
-                Editar pets
-              </Button>
-            ) : null
-          }
-        />
-        <InfoBlock
-          icon={ClipboardList}
-          title="Origem"
-          description={SOURCE_LABEL[reservation.source] ?? "Outro canal"}
-          helper={`Criado em ${formatDisplayDate(reservation.created_at)}`}
-        />
-        <InfoBlock
-          icon={User}
-          title="Tutor"
-          description={reservation.tutor_name}
-          helper={reservation.tutor_email ?? "Sem e-mail"}
-        />
-        <InfoBlock
-          icon={Phone}
-          title="WhatsApp"
-          description={formatWhatsapp(reservation.tutor_whatsapp)}
-          helper="Clique para abrir conversa"
-          action={
-            <Button
-              asChild
-              size="sm"
-              variant="secondary"
-              className="rounded-full text-xs font-semibold px-4"
+      {/* Action Card - Primary CTA */}
+      <ReservationActionCard
+        reservation={reservation}
+        onStatusAction={onActionSelect}
+        onStayAction={onStayActionSelect}
+        isUpdating={isUpdating}
+        isStayUpdating={isStayUpdating}
+      />
+
+      {/* Financial Summary - Cotação no topo */}
+      {reservation.total_amount && (
+        <div className="rounded-2xl border border-emerald-100 bg-gradient-to-r from-emerald-50/80 to-white p-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="h-12 w-12 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
+              <span className="text-lg font-black text-emerald-700">R$</span>
+            </div>
+            <div>
+              <p className="text-2xl font-black text-emerald-900 leading-none">{formatCurrencyBRL(reservation.total_amount)}</p>
+              <p className="text-[10px] text-emerald-600 font-medium mt-1">
+                {nights} noite{nights > 1 ? "s" : ""} · {reservation.nightly_rate ? `${formatCurrencyBRL(reservation.nightly_rate)}/noite` : "Valor estimado"}
+              </p>
+            </div>
+          </div>
+          {reservation.final_total_amount !== null && reservation.final_total_amount !== reservation.total_amount && (
+            <div className="text-right">
+              <p className="text-[10px] text-ink-400 font-medium">Valor final</p>
+              <p className="text-sm font-bold text-ink-900">{formatCurrencyBRL(reservation.final_total_amount)}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tutor Contact - Prioritized */}
+      <div className="rounded-2xl border border-ink-100 bg-white p-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-10 w-10 rounded-full bg-brand-100 flex items-center justify-center shrink-0">
+              <User className="h-5 w-5 text-brand-600" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-ink-900 truncate">{reservation.tutor_name}</p>
+              <p className="text-xs text-ink-500 truncate">{formatWhatsapp(reservation.tutor_whatsapp)}</p>
+            </div>
+          </div>
+          <Button
+            asChild
+            size="sm"
+            className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+          >
+            <a
+              href={`https://wa.me/55${reservation.tutor_whatsapp.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
             >
-              <a
-                href={`https://wa.me/55${reservation.tutor_whatsapp.replace(/\D/g, "")}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Abrir chat
-              </a>
-            </Button>
-          }
-        />
+              <Phone className="h-4 w-4 mr-1.5" aria-hidden="true" />
+              WhatsApp
+            </a>
+          </Button>
+        </div>
+        {reservation.tutor_email && (
+          <p className="text-xs text-ink-400 mt-2 pl-13">{reservation.tutor_email}</p>
+        )}
       </div>
 
-      <div className="rounded-2xl border border-ink-100 bg-ink-50/40 p-5 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-ink-400">Estadia</p>
-            <p className="text-sm text-ink-600">{stayStatusInfo.description}</p>
-          </div>
-          <Badge className={cn("border text-[10px] font-semibold px-3 py-1 rounded-full", stayStatusInfo.badgeClass)}>
-            {stayStatusInfo.label}
-          </Badge>
+      {/* Inline Summary - Período, Ala, Pets em grid compacto */}
+      <div className="grid grid-cols-3 gap-3">
+        <div className="rounded-xl border border-ink-100 p-3 text-center">
+          <CalendarDays className="h-4 w-4 text-brand-500 mx-auto mb-1" aria-hidden="true" />
+          <p className="text-xs font-bold text-ink-900">{formatDateRange(reservation.check_in_date, reservation.check_out_date)}</p>
+          <p className="text-[10px] text-ink-400">{nights} noite{nights > 1 ? "s" : ""}</p>
+          {canEditReservation && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 text-[10px] text-brand-600 px-2 mt-1"
+              onClick={() => onEditDates(reservation)}
+              disabled={isEditingDetails}
+            >
+              Alterar
+            </Button>
+          )}
         </div>
-        <div className="grid gap-3 md:grid-cols-3 text-xs text-ink-600">
-          <div>
-            <p className="text-[10px] uppercase font-bold text-ink-400">Check-in real</p>
-            <p className="font-semibold text-ink-800">
-              {reservation.actual_check_in_at ? formatDisplayDateTime(reservation.actual_check_in_at) : "—"}
-            </p>
-          </div>
-          <div>
-            <p className="text-[10px] uppercase font-bold text-ink-400">Check-out real</p>
-            <p className="font-semibold text-ink-800">
-              {reservation.actual_check_out_at ? formatDisplayDateTime(reservation.actual_check_out_at) : "—"}
-            </p>
-          </div>
-          <div>
-            <p className="text-[10px] uppercase font-bold text-ink-400">Valor final</p>
-            <p className="font-semibold text-ink-800">
-              {reservation.final_total_amount !== null && reservation.final_total_amount !== undefined
-                ? formatCurrencyBRL(reservation.final_total_amount)
-                : "—"}
-            </p>
-          </div>
+        <div className="rounded-xl border border-ink-100 p-3 text-center">
+          <MapPin className="h-4 w-4 text-brand-500 mx-auto mb-1" aria-hidden="true" />
+          <p className="text-xs font-bold text-ink-900 truncate">{wing?.name ?? "Não atribuída"}</p>
+          <p className="text-[10px] text-ink-400 truncate">{wing?.allowed_species?.join(" / ") ?? "—"}</p>
+          {canEditReservation && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-6 text-[10px] text-brand-600 px-2 mt-1"
+              onClick={() => onEditWing(reservation)}
+              disabled={isEditingDetails}
+            >
+              Alterar
+            </Button>
+          )}
         </div>
-        {reservation.check_in_note || reservation.check_out_note || reservation.no_show_note ? (
-          <div className="rounded-xl border border-ink-100 bg-white/70 p-3 text-xs text-ink-600">
-            {reservation.check_in_note && <p>Check-in: {reservation.check_in_note}</p>}
-            {reservation.check_out_note && <p>Check-out: {reservation.check_out_note}</p>}
-            {reservation.no_show_note && <p>Não compareceu: {reservation.no_show_note}</p>}
-          </div>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          {canCheckIn ? (
+        <div className="rounded-xl border border-ink-100 p-3 text-center">
+          <PawPrint className="h-4 w-4 text-brand-500 mx-auto mb-1" aria-hidden="true" />
+          <p className="text-xs font-bold text-ink-900">{reservation.pet_count} pet{reservation.pet_count > 1 ? "s" : ""}</p>
+          <p className="text-[10px] text-ink-400 truncate">{formatPetSummary(reservation.pet_details) || "—"}</p>
+          {canEditReservation && (
             <Button
-              type="button"
-              className="rounded-full"
-              onClick={() => onStayActionSelect(reservation, "check_in")}
-              disabled={isStayUpdating}
+              size="sm"
+              variant="ghost"
+              className="h-6 text-[10px] text-brand-600 px-2 mt-1"
+              onClick={() => onEditPets(reservation)}
+              disabled={isEditingDetails}
             >
-              <LogIn className="mr-2 h-4 w-4" />
-              Fazer check-in
+              Editar
             </Button>
-          ) : null}
-          {canCheckOut ? (
-            <Button
-              type="button"
-              variant="secondary"
-              className="rounded-full"
-              onClick={() => onStayActionSelect(reservation, "check_out")}
-              disabled={isStayUpdating}
-            >
-              <LogOut className="mr-2 h-4 w-4" />
-              Fazer check-out
-            </Button>
-          ) : null}
-          {canNoShow ? (
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-full border-rose-200 text-rose-600 hover:bg-rose-50"
-              onClick={() => onStayActionSelect(reservation, "no_show")}
-              disabled={isStayUpdating}
-            >
-              <UserX className="mr-2 h-4 w-4" />
-              Marcar não compareceu
-            </Button>
-          ) : null}
-          {canReopenNoShow ? (
-            <Button
-              type="button"
-              variant="secondary"
-              className="rounded-full"
-              onClick={() => onStayActionSelect(reservation, "revert_no_show")}
-              disabled={isStayUpdating}
-            >
-              <RotateCcw className="mr-2 h-4 w-4" />
-              Reabrir check-in
-            </Button>
-          ) : null}
-          {!canCheckIn && !canCheckOut && !canNoShow && !canReopenNoShow ? (
-            <p className="text-xs text-ink-500 italic">
-              {reservation.status !== "confirmed"
-                ? "Confirme a reserva para liberar ações de estadia."
-                : "Ações de estadia concluídas."}
-            </p>
-          ) : null}
+          )}
         </div>
       </div>
+
+      {/* Status Timeline - More compact */}
+      <ReservationStatusTimeline reservation={reservation} events={events} />
+
+      <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50/50 to-white p-5 space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600">Mensagens rápidas</p>
+            <p className="text-sm text-ink-600">Envie templates pré-definidos via WhatsApp.</p>
+          </div>
+          <Badge className="border text-[10px] font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border-emerald-200">
+            WhatsApp
+          </Badge>
+        </div>
+        {templates.length ? (
+          <>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Templates de mensagem">
+              {templates.map((template) => {
+                const isActive = template.id === selectedTemplate?.id;
+                return (
+                  <Button
+                    key={template.id}
+                    type="button"
+                    variant={isActive ? "default" : "outline"}
+                    size="sm"
+                    role="radio"
+                    aria-checked={isActive}
+                    className={cn(
+                      "rounded-full text-xs font-semibold transition-all",
+                      isActive
+                        ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+                        : "text-ink-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200",
+                    )}
+                    onClick={() => setSelectedTemplateId(template.id)}
+                    title={template.description}
+                  >
+                    {template.label}
+                  </Button>
+                );
+              })}
+            </div>
+            <div className="rounded-xl border border-ink-100 bg-white p-4 text-sm text-ink-800 whitespace-pre-line leading-relaxed shadow-sm">
+              {renderedMessage.error ? (
+                <p className="text-rose-600 italic">⚠️ Este template precisa de ajustes.</p>
+              ) : (
+                renderedMessage.text
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white gap-2 shadow-sm"
+                onClick={handleOpenWhatsApp}
+                disabled={!renderedMessage.text || Boolean(renderedMessage.error) || messageMutation.isPending}
+              >
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                {messageMutation.isPending ? "Registrando..." : "Abrir WhatsApp"}
+              </Button>
+              {selectedTemplate ? (
+                <span className="text-xs text-ink-400 max-w-[200px] truncate" title={selectedTemplate.description}>
+                  {selectedTemplate.description}
+                </span>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-ink-400 italic">Nenhum template disponível para este status.</p>
+        )}
+      </div>
+
+      {/* Stay Details - only show when there's actual data */}
+      {(reservation.actual_check_in_at || reservation.actual_check_out_at || reservation.final_total_amount !== null) && (
+        <div className="rounded-2xl border border-ink-100 bg-ink-50/40 p-5 space-y-3">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-ink-400">
+            Detalhes da estadia
+          </p>
+          <div className="grid gap-3 md:grid-cols-3 text-xs text-ink-600">
+            <div>
+              <p className="text-[10px] uppercase font-bold text-ink-400">Check-in real</p>
+              <p className="font-semibold text-ink-800">
+                {reservation.actual_check_in_at ? formatDisplayDateTime(reservation.actual_check_in_at) : "—"}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase font-bold text-ink-400">Check-out real</p>
+              <p className="font-semibold text-ink-800">
+                {reservation.actual_check_out_at ? formatDisplayDateTime(reservation.actual_check_out_at) : "—"}
+              </p>
+            </div>
+            <div>
+              <p className="text-[10px] uppercase font-bold text-ink-400">Valor final</p>
+              <p className="font-semibold text-ink-800">
+                {reservation.final_total_amount !== null && reservation.final_total_amount !== undefined
+                  ? formatCurrencyBRL(reservation.final_total_amount)
+                  : "—"}
+              </p>
+            </div>
+          </div>
+          {(reservation.check_in_note || reservation.check_out_note || reservation.no_show_note) && (
+            <div className="rounded-xl border border-ink-100 bg-white/70 p-3 text-xs text-ink-600">
+              {reservation.check_in_note && <p>Check-in: {reservation.check_in_note}</p>}
+              {reservation.check_out_note && <p>Check-out: {reservation.check_out_note}</p>}
+              {reservation.no_show_note && <p>Não compareceu: {reservation.no_show_note}</p>}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="rounded-2xl border border-ink-100 bg-white p-5">
         <p className="text-[10px] font-bold uppercase tracking-widest text-ink-400 mb-4">Histórico da reserva</p>
@@ -382,18 +489,6 @@ export function ReservationDetailsDrawer({
         <div className="rounded-2xl border border-ink-100 bg-brand-50/20 p-5">
           <p className="text-[10px] font-bold uppercase tracking-widest text-brand-600 mb-2">Comentário do Tutor</p>
           <p className="text-sm text-ink-700 leading-relaxed whitespace-pre-line font-medium italic">"{reservation.notes}"</p>
-        </div>
-      )}
-
-      {reservation.total_amount && (
-        <div className="rounded-2xl border border-emerald-100 bg-emerald-50/30 p-5 flex items-center justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 mb-1">Cotação Estimada</p>
-            <p className="text-2xl font-black text-emerald-900 leading-none">{formatCurrencyBRL(reservation.total_amount)}</p>
-          </div>
-          <div className="text-[10px] text-emerald-600 font-medium text-right max-w-[120px] leading-tight">
-            Valor visualizado pelo tutor no envio.
-          </div>
         </div>
       )}
     </>

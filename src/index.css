@@ -10,11 +10,13 @@
     --brand-400: 351 85% 72%;
     --brand-600: 351 83% 61%;
 
-    /* Neutral/Ink colors */
-    --ink-900: 220 35% 15%;
-    --ink-600: 220 15% 40%;
-    --ink-400: 215 16% 47%;
-    --ink-200: 214 32% 91%;
+    /* Neutral/Ink colors - True Neutrals (low saturation) */
+    --ink-50: 210 5% 98%;
+    --ink-100: 214 5% 96%;
+    --ink-200: 214 5% 91%;
+    --ink-400: 215 5% 47%;
+    --ink-600: 220 5% 40%;
+    --ink-900: 220 8% 15%;
 
     /* Surface */
     --surface: 0 0% 100%;
@@ -175,20 +177,20 @@ All colors MUST be HSL.
     --primary: 222.2 47.4% 11.2%;
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 210 40% 96.1%;
+    --secondary: 210 5% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 210 5% 96.1%;
+    --muted-foreground: 215 5% 46.9%;
 
-    --accent: 210 40% 96.1%;
+    --accent: 210 5% 96.1%;
     --accent-foreground: 222.2 47.4% 11.2%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    --border: 214 5% 91.4%;
+    --input: 214 5% 91.4%;
     --ring: 222.2 84% 4.9%;
 
     --radius: 0.5rem;
