@@ -6,6 +6,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useReservationWindow } from "@/hooks/useReservationWindow";
 import { useToast } from "@/hooks/use-toast";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
@@ -54,6 +55,7 @@ export default function ReservationsPage() {
   const [pendingDatesUpdate, setPendingDatesUpdate] = useState<ReservationRecord | null>(null);
   const [pendingPetsUpdate, setPendingPetsUpdate] = useState<ReservationRecord | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const [isNewReservationOpen, setIsNewReservationOpen] = useState(false);
 
   const today = useMemo(() => new Date(), []);
@@ -123,7 +125,7 @@ export default function ReservationsPage() {
   const filterDefinition = RESERVATION_FILTERS.find((filter) => filter.key === statusFilter) ?? RESERVATION_FILTERS[0];
 
   const filteredReservations = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
+    const normalizedSearch = debouncedSearchTerm.trim().toLowerCase();
     let filtered = !filterDefinition.statuses.length
       ? reservations
       : reservations.filter((reservation) => filterDefinition.statuses.includes(reservation.status));
@@ -142,7 +144,7 @@ export default function ReservationsPage() {
     }
 
     return filtered;
-  }, [reservations, filterDefinition, searchTerm]);
+  }, [reservations, filterDefinition, debouncedSearchTerm]);
 
   const reservationItems = useMemo<ReservationListItem[]>(() => {
     if (!filteredReservations.length) return [];

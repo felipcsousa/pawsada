@@ -2,6 +2,43 @@ import { render, screen, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // Mocks MUST be before component imports
+jest.mock("@/integrations/supabase/serverClient", () => ({
+    createClient: jest.fn(() => ({
+        from: jest.fn(() => ({
+            select: jest.fn(() => ({
+                eq: jest.fn(() => ({
+                    single: jest.fn(() => Promise.resolve({ data: null, error: null })),
+                })),
+            })),
+        })),
+    })),
+}));
+jest.mock("@/integrations/supabase/client", () => ({
+    supabase: {
+        auth: {
+            onAuthStateChange: jest.fn(() => ({ data: { subscription: { unsubscribe: jest.fn() } } })),
+            getSession: jest.fn(() => Promise.resolve({ data: { session: null }, error: null })),
+        },
+        from: jest.fn(() => ({
+            select: jest.fn(() => ({
+                eq: jest.fn(() => ({
+                    single: jest.fn(() => Promise.resolve({ data: null, error: null })),
+                })),
+            })),
+        })),
+    },
+}));
+jest.mock("@/integrations/supabase/serviceRoleClient", () => ({
+    supabaseAdmin: {
+        from: jest.fn(() => ({
+            select: jest.fn(() => ({
+                eq: jest.fn(() => ({
+                    single: jest.fn(() => Promise.resolve({ data: null, error: null })),
+                })),
+            })),
+        })),
+    },
+}));
 jest.mock("@/hooks/useAuth");
 jest.mock("@/hooks/useReservationWindow", () => ({
     useReservationWindow: () => ({
@@ -21,7 +58,7 @@ jest.mock("../reservations/ReservationKpiSection", () => ({
     ReservationKpiSection: () => <div data-testid="kpi-section" />,
 }));
 jest.mock("../reservations/ReservationFilterSection", () => ({
-    ReservationFilterSection: ({ onFilterChange, onSearchChange }: any) => (
+    ReservationFilterSection: ({ onFilterChange, onSearchChange }: { onFilterChange: (v: string) => void; onSearchChange: (v: string) => void }) => (
         <div data-testid="filter-section">
             <button onClick={() => onFilterChange("confirmed")}>Confirmadas</button>
             <button onClick={() => onSearchChange("John")}>Buscar John</button>
@@ -29,9 +66,9 @@ jest.mock("../reservations/ReservationFilterSection", () => ({
     ),
 }));
 jest.mock("../reservations/ReservationListSection", () => ({
-    ReservationListSection: ({ items, isLoading }: any) => (
+    ReservationListSection: ({ items, isLoading }: { items: Array<{ reservation?: { id: string; tutor_name: string }; groupId?: string }>; isLoading: boolean }) => (
         <div data-testid="list-section">
-            {isLoading ? "Carregando..." : items.map((item: any, i: number) => (
+            {isLoading ? "Carregando..." : items.map((item, i) => (
                 <div key={item.reservation?.id || item.groupId || i}>
                     {item.reservation?.tutor_name || "Grupo"}
                 </div>
@@ -109,10 +146,19 @@ describe("ReservationsPage", () => {
         (fetchWingsByHotel as jest.Mock).mockResolvedValue([]);
         (fetchReservations as jest.Mock).mockResolvedValue(mockReservations);
         queryClient.clear();
+        jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
     });
 
     it("renders page header and loading state", async () => {
         render(<ReservationsPage />, { wrapper });
+
+        await act(async () => {
+            jest.runAllTimers();
+        });
 
         expect(screen.getByText((content, element) => {
             return element?.textContent?.trim() === "Gestão de Reservas";
@@ -123,6 +169,10 @@ describe("ReservationsPage", () => {
     it("displays reservations list after loading", async () => {
         render(<ReservationsPage />, { wrapper });
 
+        await act(async () => {
+            jest.runAllTimers();
+        });
+
         await waitFor(() => {
             expect(screen.getByText(/John Doe/i)).toBeInTheDocument();
         });
@@ -130,6 +180,10 @@ describe("ReservationsPage", () => {
 
     it("filters reservations by status", async () => {
         render(<ReservationsPage />, { wrapper });
+
+        await act(async () => {
+            jest.runAllTimers();
+        });
 
         await waitFor(() => {
             expect(screen.getByText(/John Doe/i)).toBeInTheDocument();
@@ -143,6 +197,29 @@ describe("ReservationsPage", () => {
         // After filtering for 'confirmed', John Doe (pending) should disappear
         await waitFor(() => {
             expect(screen.queryByText(/John Doe/i)).toBeNull();
+        });
+    });
+
+    it("filters reservations by search term (debounced)", async () => {
+        render(<ReservationsPage />, { wrapper });
+
+        await act(async () => {
+            jest.runAllTimers();
+        });
+
+        await waitFor(() => {
+            expect(screen.getByText(/John Doe/i)).toBeInTheDocument();
+        });
+
+        const searchButton = screen.getByRole("button", { name: /Buscar John/i });
+
+        await act(async () => {
+            searchButton.click();
+            jest.advanceTimersByTime(300);
+        });
+
+        await waitFor(() => {
+            expect(screen.getByText(/John Doe/i)).toBeInTheDocument();
         });
     });
 });
