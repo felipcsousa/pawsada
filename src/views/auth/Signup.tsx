@@ -161,6 +161,8 @@ export default function Signup() {
                 checked={field.value}
                 onCheckedChange={field.onChange}
                 className={errors.acceptTerms ? "border-red-500" : ""}
+                aria-invalid={!!errors.acceptTerms}
+                aria-describedby={errors.acceptTerms ? "terms-error" : undefined}
               />
             )}
           />
@@ -179,7 +181,7 @@ export default function Signup() {
               </Link>
             </Label>
             {errors.acceptTerms && (
-              <p className="text-sm text-red-500" role="alert">{errors.acceptTerms.message}</p>
+              <p id="terms-error" className="text-sm text-red-500" role="alert">{errors.acceptTerms.message}</p>
             )}
           </div>
         </div>

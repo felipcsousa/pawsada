@@ -98,6 +98,10 @@ describe("Signup Component", () => {
       expect(screen.getByText(/e-mail inválido/i)).toBeInTheDocument();
       expect(screen.getByText(/senha deve ter no mínimo 8 caracteres/i)).toBeInTheDocument();
       expect(screen.getByText(/você precisa aceitar os termos/i)).toBeInTheDocument();
+
+      const checkbox = screen.getByRole("checkbox");
+      expect(checkbox).toHaveAttribute("aria-invalid", "true");
+      expect(checkbox).toHaveAttribute("aria-describedby", "terms-error");
     });
   });
 
