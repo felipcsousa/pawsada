@@ -128,9 +128,13 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
             {...register('hotelName')}
             placeholder="Ex: Pet Paradise Hotel"
             className="h-12"
+            autoComplete="organization"
+            aria-invalid={!!errors.hotelName}
+            aria-describedby={errors.hotelName ? "hotelName-error" : undefined}
+            aria-required="true"
           />
           {errors.hotelName && (
-            <p className="text-sm text-destructive" role="alert">{errors.hotelName.message}</p>
+            <p id="hotelName-error" className="text-sm text-destructive" role="alert">{errors.hotelName.message}</p>
           )}
         </div>
 
@@ -154,13 +158,17 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                   onBlur={handleCEPBlur}
                   placeholder="00000-000"
                   className="h-12"
+                  autoComplete="postal-code"
+                  aria-invalid={!!errors.address?.cep}
+                  aria-describedby={errors.address?.cep ? "cep-error" : undefined}
+                  aria-required="true"
                 />
                 {loadingCEP && (
                   <Loader2 className="absolute right-3 top-3 w-5 h-5 animate-spin text-brand-400" />
                 )}
               </div>
               {errors.address?.cep && (
-                <p className="text-sm text-destructive" role="alert">{errors.address.cep.message}</p>
+                <p id="cep-error" className="text-sm text-destructive" role="alert">{errors.address.cep.message}</p>
               )}
             </div>
 
@@ -173,9 +181,13 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 {...register('address.number')}
                 placeholder="123"
                 className="h-12"
+                autoComplete="address-line2" // often street number, though line2 is sometimes apt/suite
+                aria-invalid={!!errors.address?.number}
+                aria-describedby={errors.address?.number ? "number-error" : undefined}
+                aria-required="true"
               />
               {errors.address?.number && (
-                <p className="text-sm text-destructive" role="alert">{errors.address.number.message}</p>
+                <p id="number-error" className="text-sm text-destructive" role="alert">{errors.address.number.message}</p>
               )}
             </div>
 
@@ -188,9 +200,13 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 {...register('address.street')}
                 placeholder="Rua das Flores"
                 className="h-12"
+                autoComplete="address-line1"
+                aria-invalid={!!errors.address?.street}
+                aria-describedby={errors.address?.street ? "street-error" : undefined}
+                aria-required="true"
               />
               {errors.address?.street && (
-                <p className="text-sm text-destructive" role="alert">{errors.address.street.message}</p>
+                <p id="street-error" className="text-sm text-destructive" role="alert">{errors.address.street.message}</p>
               )}
             </div>
 
@@ -203,6 +219,7 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 {...register('address.complement')}
                 placeholder="Apto 101"
                 className="h-12"
+                autoComplete="address-line2" // Additional address info
               />
             </div>
 
@@ -215,9 +232,13 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 {...register('address.neighborhood')}
                 placeholder="Centro"
                 className="h-12"
+                autoComplete="address-level3" // Often used for neighborhood/sub-locality
+                aria-invalid={!!errors.address?.neighborhood}
+                aria-describedby={errors.address?.neighborhood ? "neighborhood-error" : undefined}
+                aria-required="true"
               />
               {errors.address?.neighborhood && (
-                <p className="text-sm text-destructive" role="alert">{errors.address.neighborhood.message}</p>
+                <p id="neighborhood-error" className="text-sm text-destructive" role="alert">{errors.address.neighborhood.message}</p>
               )}
             </div>
 
@@ -230,9 +251,13 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 {...register('address.city')}
                 placeholder="São Paulo"
                 className="h-12"
+                autoComplete="address-level2"
+                aria-invalid={!!errors.address?.city}
+                aria-describedby={errors.address?.city ? "city-error" : undefined}
+                aria-required="true"
               />
               {errors.address?.city && (
-                <p className="text-sm text-destructive" role="alert">{errors.address.city.message}</p>
+                <p id="city-error" className="text-sm text-destructive" role="alert">{errors.address.city.message}</p>
               )}
             </div>
 
@@ -246,9 +271,13 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 {...register('address.state')}
                 placeholder="SP"
                 className="h-12"
+                autoComplete="address-level1"
+                aria-invalid={!!errors.address?.state}
+                aria-describedby={errors.address?.state ? "state-error" : undefined}
+                aria-required="true"
               />
               {errors.address?.state && (
-                <p className="text-sm text-destructive" role="alert">{errors.address.state.message}</p>
+                <p id="state-error" className="text-sm text-destructive" role="alert">{errors.address.state.message}</p>
               )}
             </div>
           </div>
@@ -269,9 +298,13 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 {...register('whatsapp')}
                 placeholder="(11) 99999-9999"
                 className="h-12"
+                autoComplete="tel"
+                aria-invalid={!!errors.whatsapp}
+                aria-describedby={errors.whatsapp ? "whatsapp-error" : undefined}
+                aria-required="true"
               />
               {errors.whatsapp && (
-                <p className="text-sm text-destructive" role="alert">{errors.whatsapp.message}</p>
+                <p id="whatsapp-error" className="text-sm text-destructive" role="alert">{errors.whatsapp.message}</p>
               )}
 
               <div className="flex items-center gap-3 pt-2">
@@ -297,9 +330,13 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 {...register('email')}
                 placeholder="contato@seupethotel.com"
                 className="h-12"
+                autoComplete="email"
+                aria-invalid={!!errors.email}
+                aria-describedby={errors.email ? "email-error" : undefined}
+                aria-required="true"
               />
               {errors.email && (
-                <p className="text-sm text-destructive" role="alert">{errors.email.message}</p>
+                <p id="email-error" className="text-sm text-destructive" role="alert">{errors.email.message}</p>
               )}
               <div className="flex items-center gap-3 pt-2">
                 <Switch
@@ -329,9 +366,11 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 type="time"
                 {...register('checkInTime')}
                 className="h-12"
+                aria-invalid={!!errors.checkInTime}
+                aria-describedby={errors.checkInTime ? "checkInTime-error" : undefined}
               />
               {errors.checkInTime && (
-                <p className="text-sm text-destructive" role="alert">{errors.checkInTime.message}</p>
+                <p id="checkInTime-error" className="text-sm text-destructive" role="alert">{errors.checkInTime.message}</p>
               )}
             </div>
 
@@ -344,9 +383,11 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 type="time"
                 {...register('checkOutTime')}
                 className="h-12"
+                aria-invalid={!!errors.checkOutTime}
+                aria-describedby={errors.checkOutTime ? "checkOutTime-error" : undefined}
               />
               {errors.checkOutTime && (
-                <p className="text-sm text-destructive" role="alert">{errors.checkOutTime.message}</p>
+                <p id="checkOutTime-error" className="text-sm text-destructive" role="alert">{errors.checkOutTime.message}</p>
               )}
             </div>
           </div>
