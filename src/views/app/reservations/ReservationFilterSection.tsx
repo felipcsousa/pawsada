@@ -1,7 +1,9 @@
+import { useState, useEffect } from "react";
 import { ReservationFilterKey, ReservationFilter } from "./types";
 import { RESERVATION_FILTERS } from "./constants";
 import { cn } from "@/lib/utils";
 import { Search, Filter } from "lucide-react";
+import { useDebounce } from "@/hooks/useDebounce";
 
 interface ReservationFilterSectionProps {
     currentFilter: ReservationFilterKey;
@@ -18,6 +20,21 @@ export function ReservationFilterSection({
     searchTerm,
     onSearchChange,
 }: ReservationFilterSectionProps) {
+    const [localSearch, setLocalSearch] = useState(searchTerm);
+    const debouncedSearch = useDebounce(localSearch, 300);
+
+    // Sync from parent (e.g. if cleared externally)
+    useEffect(() => {
+        setLocalSearch(searchTerm);
+    }, [searchTerm]);
+
+    // Sync to parent (debounced)
+    useEffect(() => {
+        if (debouncedSearch !== searchTerm) {
+            onSearchChange(debouncedSearch);
+        }
+    }, [debouncedSearch, searchTerm, onSearchChange]);
+
     return (
         <section className="space-y-4">
             {/* Mobile: Underlined Tabs */}
@@ -76,8 +93,8 @@ export function ReservationFilterSection({
                     <input
                         type="text"
                         placeholder="Buscar tutor ou pet..."
-                        value={searchTerm}
-                        onChange={(event) => onSearchChange(event.target.value)}
+                        value={localSearch}
+                        onChange={(event) => setLocalSearch(event.target.value)}
                         className="w-full rounded-full border border-ink-200 bg-white py-2 pl-10 pr-4 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400"
                     />
                 </div>
