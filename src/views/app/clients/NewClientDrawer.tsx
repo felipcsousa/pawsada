@@ -283,6 +283,7 @@ function NewClientForm({
                                     size="icon"
                                     className="h-7 w-7 text-ink-400 hover:text-red-500"
                                     onClick={() => handleRemovePet(index)}
+                                    aria-label={`Remover pet ${index + 1}`}
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </Button>

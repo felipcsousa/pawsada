@@ -222,4 +222,16 @@ describe("ReservationsPage", () => {
             expect(screen.getByText(/John Doe/i)).toBeInTheDocument();
         });
     });
+
+    it("renders accessible 'Nova reserva' buttons for both mobile and desktop", async () => {
+        render(<ReservationsPage />, { wrapper });
+
+        await act(async () => {
+            jest.runAllTimers();
+        });
+
+        const newReservationButtons = screen.getAllByRole("button", { name: /Nova reserva/i });
+        // Should find 2: one desktop (text) and one mobile (aria-label)
+        expect(newReservationButtons).toHaveLength(2);
+    });
 });

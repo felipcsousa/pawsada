@@ -22,3 +22,6 @@
 **Learning:** Visual indicators that update dynamically (like password strength meters) must use `aria-live` to announce changes to screen readers.
 **Action:** Add `aria-live="polite"` and `aria-atomic="true"` to status text containers, and hide purely visual representations (like progress bars) with `aria-hidden="true"`.
 
+## 2025-05-25 - Responsive Button Duplication
+**Learning:** When using separate buttons for mobile (FAB) and desktop (text), the mobile icon-only version often lacks the accessible name present in the desktop version.
+**Action:** Ensure mobile-only FABs have `aria-label` matching the text content of their desktop counterparts to maintain consistent accessibility.

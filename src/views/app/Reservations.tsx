@@ -630,6 +630,7 @@ export default function ReservationsPage() {
         className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-e3 md:hidden z-10"
         size="icon"
         onClick={() => setIsNewReservationOpen(true)}
+        aria-label="Nova reserva"
       >
         <Plus className="h-6 w-6" />
       </Button>

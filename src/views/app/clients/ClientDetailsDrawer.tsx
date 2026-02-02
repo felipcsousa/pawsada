@@ -302,6 +302,7 @@ function PetCard({ pet, onEdit }: { pet: Pet; onEdit: () => void }) {
                 size="icon"
                 className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
                 onClick={onEdit}
+                aria-label={`Editar ${pet.name}`}
             >
                 <Pencil className="h-3.5 w-3.5 text-ink-400" />
             </Button>

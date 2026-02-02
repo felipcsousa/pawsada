@@ -283,6 +283,7 @@ const PublicPageSettings = () => {
                 await navigator.clipboard.writeText(publicUrl);
                 toast({ title: "Link copiado" });
               }}
+              aria-label="Copiar link da página pública"
             >
               <Copy className="h-3.5 w-3.5" />
             </Button>
