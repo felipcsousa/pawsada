@@ -41,6 +41,7 @@ export function AuthField({
                     type={inputType}
                     placeholder={placeholder}
                     className={`${error ? "border-red-500 focus-visible:ring-red-500" : ""} ${isPasswordType ? "pr-10" : ""}`}
+                    aria-invalid={!!error}
                     aria-describedby={error ? `${id}-error` : undefined}
                     {...register}
                 />
