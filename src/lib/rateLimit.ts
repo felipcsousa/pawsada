@@ -107,6 +107,12 @@ export const RATE_LIMITS = {
         windowMs: 60_000,
         keyPrefix: "contact:form",
     },
+    /** Autosave requests - 30 per minute per IP */
+    autosave: {
+        maxRequests: 30,
+        windowMs: 60_000,
+        keyPrefix: "autosave",
+    },
 } as const satisfies Record<string, RateLimitConfig>;
 
 /**

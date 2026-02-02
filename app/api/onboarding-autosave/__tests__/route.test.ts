@@ -49,6 +49,14 @@ jest.mock("@/integrations/supabase/client", () => ({
   supabase: {},
 }));
 
+// Mock Rate Limit
+const mockCheckRateLimit = jest.fn(() => Promise.resolve({ success: true }));
+jest.mock("@/lib/rateLimit", () => ({
+  checkRateLimit: mockCheckRateLimit,
+  getClientIp: jest.fn(() => "127.0.0.1"),
+  RATE_LIMITS: { autosave: {} },
+}));
+
 import { NextRequest } from "next/server";
 
 describe("POST /api/onboarding-autosave", () => {
@@ -110,6 +118,20 @@ describe("POST /api/onboarding-autosave", () => {
         maybeSingle: jest.fn(() => Promise.resolve({ data: { id: "123" }, error: null })),
       })),
     });
+    mockCheckRateLimit.mockResolvedValue({ success: true });
+  });
+
+  it("should return 429 if rate limit is exceeded", async () => {
+    mockCheckRateLimit.mockResolvedValueOnce({ success: false });
+
+    const req = new NextRequest("http://localhost/api/onboarding-autosave", {
+      method: "POST",
+      body: JSON.stringify(validPayload),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(429);
+    const json = await res.json();
+    expect(json.error).toMatch(/Muitas solicitações/);
   });
 
   it("should return 400 if payload is missing", async () => {

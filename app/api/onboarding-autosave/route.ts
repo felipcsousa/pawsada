@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { buildHotelUpsertPayload, type HotelDraftInput } from "@/lib/supabase/hotels";
 import type { Database } from "@/integrations/supabase/types";
 import { hotelDraftSchema } from "@/lib/schemas/api";
+import { checkRateLimit, getClientIp, RATE_LIMITS } from "@/lib/rateLimit";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -12,6 +13,16 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
 }
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request.headers);
+  const limit = await checkRateLimit(ip, RATE_LIMITS.autosave);
+
+  if (!limit.success) {
+    return NextResponse.json(
+      { error: "Muitas solicitações. Tente novamente em breve." },
+      { status: 429 }
+    );
+  }
+
   const text = await request.text();
   if (!text) {
     return NextResponse.json({ error: "Payload ausente" }, { status: 400 });

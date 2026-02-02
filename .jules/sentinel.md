@@ -14,3 +14,8 @@
 **Vulnerability:** The application lacked standard security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`), leaving it vulnerable to Clickjacking and MIME sniffing.
 **Learning:** In Next.js App Router, `middleware.ts` is the most effective enforcement point for global security headers, as it intercepts all requests including API routes and static assets, unlike per-page layouts.
 **Prevention:** Implement a helper function in `middleware.ts` to wrap all `NextResponse` returns (redirects, rewrites, and next()) with security headers.
+
+## 2026-05-21 - Unprotected Sensitive Endpoint (Autosave)
+**Vulnerability:** The `onboarding-autosave` endpoint, while authenticated, lacked rate limiting, making it susceptible to authenticated DoS or resource exhaustion attacks.
+**Learning:** Even authenticated endpoints need protection against abuse, especially high-frequency ones like "autosave". The existing `src/lib/rateLimit.ts` infrastructure was available but unused for this route.
+**Prevention:** Enforce rate limiting on all API routes. Use `checkRateLimit` with a dedicated configuration (e.g., `autosave`) at the beginning of the route handler to reject excessive requests early.
