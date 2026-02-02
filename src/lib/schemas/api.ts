@@ -1,24 +1,24 @@
 import { z } from "zod";
 
 const addressSchema = z.object({
-  cep: z.string(),
-  street: z.string(),
-  number: z.string(),
-  neighborhood: z.string(),
-  city: z.string(),
-  state: z.string(),
-  complement: z.string().optional(),
+  cep: z.string().max(20),
+  street: z.string().max(100),
+  number: z.string().max(20),
+  neighborhood: z.string().max(100),
+  city: z.string().max(100),
+  state: z.string().max(50),
+  complement: z.string().max(255).optional(),
 });
 
 const step1DraftSchema = z.object({
-  hotelName: z.string(),
+  hotelName: z.string().max(100),
   address: addressSchema,
-  whatsapp: z.string(),
+  whatsapp: z.string().max(50),
   showWhatsappPublic: z.boolean(),
-  email: z.string(),
+  email: z.string().max(255),
   showEmailPublic: z.boolean(),
-  checkInTime: z.string(),
-  checkOutTime: z.string(),
+  checkInTime: z.string().max(10),
+  checkOutTime: z.string().max(10),
   showHoursPublic: z.boolean(),
 });
 
@@ -28,14 +28,14 @@ const step2DraftSchema = z.object({
   acceptsDogs: z.boolean(),
   acceptsCats: z.boolean(),
   dogSizes: z.array(dogSizeSchema).optional().default([]),
-  notes: z.string().optional(),
+  notes: z.string().max(1000).optional(),
 });
 
 const step3DraftSchema = z.object({
   requiresVaccination: z.boolean(),
-  description: z.string(),
+  description: z.string().max(5000),
   showDescriptionPublic: z.boolean(),
-  coverImageUrl: z.string().nullable().optional(),
+  coverImageUrl: z.string().max(2048).nullable().optional(),
 });
 
 // Regex para validar slugs: apenas letras minúsculas, números e hífens
@@ -47,8 +47,8 @@ export const hotelDraftSchema = z.object({
   step1: step1DraftSchema,
   step2: step2DraftSchema.nullable().optional(),
   step3: step3DraftSchema.nullable().optional(),
-  slug: z.string().regex(slugRegex, "Slug inválido").nullable().optional(),
-  originalSlug: z.string().regex(slugRegex, "Original slug inválido").nullable().optional(),
+  slug: z.string().max(100).regex(slugRegex, "Slug inválido").nullable().optional(),
+  originalSlug: z.string().max(100).regex(slugRegex, "Original slug inválido").nullable().optional(),
   isPublished: z.boolean().optional(),
-  accentColor: z.string().nullable().optional(),
+  accentColor: z.string().max(20).nullable().optional(),
 });

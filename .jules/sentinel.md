@@ -15,7 +15,13 @@
 **Learning:** In Next.js App Router, `middleware.ts` is the most effective enforcement point for global security headers, as it intercepts all requests including API routes and static assets, unlike per-page layouts.
 **Prevention:** Implement a helper function in `middleware.ts` to wrap all `NextResponse` returns (redirects, rewrites, and next()) with security headers.
 
-## 2026-05-21 - Unprotected Sensitive Endpoint (Autosave)
-**Vulnerability:** The `onboarding-autosave` endpoint, while authenticated, lacked rate limiting, making it susceptible to authenticated DoS or resource exhaustion attacks.
-**Learning:** Even authenticated endpoints need protection against abuse, especially high-frequency ones like "autosave". The existing `src/lib/rateLimit.ts` infrastructure was available but unused for this route.
-**Prevention:** Enforce rate limiting on all API routes. Use `checkRateLimit` with a dedicated configuration (e.g., `autosave`) at the beginning of the route handler to reject excessive requests early.
+## 2026-05-21 - API Input Vulnerabilities (Autosave & Drafts)
+**Vulnerability:** Multiple input validation gaps in draft/autosave endpoints:
+1. Unlimited string inputs without `.max()` constraints - DoS via memory exhaustion
+2. Missing rate limiting on high-frequency endpoints - Authenticated DoS susceptibility
+
+**Learning:** Even authenticated endpoints need protection against abuse. Draft schemas must be permissive (allowing empty/partial data) but enforce upper bounds.
+
+**Prevention:**
+- Always chain `.max()` to `z.string()` in API schemas (generous limits: 100-5000 chars)
+- Enforce rate limiting on all API routes using existing `src/lib/rateLimit.ts` infrastructure
