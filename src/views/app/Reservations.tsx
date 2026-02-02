@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useCallback } from "react";
-import { differenceInCalendarDays, parseISO } from "date-fns";
+import { addDays, format } from "date-fns";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -212,12 +212,17 @@ export default function ReservationsPage() {
   }, [reservations]);
 
   const stats = useMemo(() => {
+    const targetDates = new Set<string>();
+    for (let i = 0; i <= 3; i++) {
+      targetDates.add(format(addDays(today, i), "yyyy-MM-dd"));
+    }
+
     const upcomingCheckins = reservations.filter((reservation) => {
       if (reservation.status !== "confirmed" || (reservation.stay_status ?? "not_arrived") !== "not_arrived") {
         return false;
       }
-      const daysUntil = differenceInCalendarDays(parseISO(reservation.check_in_date), today);
-      return daysUntil >= 0 && daysUntil <= 3;
+      // Optimize: Use string comparison instead of date parsing
+      return targetDates.has(reservation.check_in_date.substring(0, 10));
     }).length;
 
     return {
