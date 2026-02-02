@@ -1,4 +1,4 @@
-import { addDays, eachDayOfInterval, isWithinInterval, parseISO } from "date-fns";
+import { addDays, eachDayOfInterval, parseISO } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
 import type { ReservationRecord } from "@/lib/supabase/reservations";
 import type {
@@ -260,15 +260,12 @@ function isSameWingReservationOnDate(reservation: ReservationRecord, wingId: str
 }
 
 function isDateWithinPeriod(dateIso: string, startIso: string, endIso: string, inclusiveEnd = true) {
-  const start = parseISO(startIso);
-  const end = inclusiveEnd ? parseISO(endIso) : addDays(parseISO(endIso), -1);
+  if (startIso > endIso) return false;
 
-  if (start > end) return false;
-
-  return isWithinInterval(parseISO(dateIso), {
-    start,
-    end,
-  });
+  if (inclusiveEnd) {
+    return dateIso >= startIso && dateIso <= endIso;
+  }
+  return dateIso >= startIso && dateIso < endIso;
 }
 
 function eachDayInclusive(startIso: string, endIso: string) {
