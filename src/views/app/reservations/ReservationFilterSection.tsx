@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ReservationFilterKey, ReservationFilter } from "./types";
 import { RESERVATION_FILTERS } from "./constants";
 import { cn } from "@/lib/utils";
-import { Search, Filter } from "lucide-react";
+import { Search, Filter, X } from "lucide-react";
 import { useDebounce } from "@/hooks/useDebounce";
 
 interface ReservationFilterSectionProps {
@@ -22,6 +22,7 @@ export function ReservationFilterSection({
 }: ReservationFilterSectionProps) {
     const [localSearch, setLocalSearch] = useState(searchTerm);
     const debouncedSearch = useDebounce(localSearch, 300);
+    const inputRef = useRef<HTMLInputElement>(null);
 
     // Sync from parent (e.g. if cleared externally)
     useEffect(() => {
@@ -34,6 +35,11 @@ export function ReservationFilterSection({
             onSearchChange(debouncedSearch);
         }
     }, [debouncedSearch, searchTerm, onSearchChange]);
+
+    const handleClear = () => {
+        setLocalSearch("");
+        inputRef.current?.focus();
+    };
 
     return (
         <section className="space-y-4">
@@ -89,14 +95,25 @@ export function ReservationFilterSection({
                 </div>
 
                 <div className="relative flex-1 max-w-xs">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
                     <input
+                        ref={inputRef}
                         type="text"
                         placeholder="Buscar tutor ou pet..."
+                        aria-label="Buscar reservas por tutor ou pet"
                         value={localSearch}
                         onChange={(event) => setLocalSearch(event.target.value)}
-                        className="w-full rounded-full border border-ink-200 bg-white py-2 pl-10 pr-4 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400"
+                        className="w-full rounded-full border border-ink-200 bg-white py-2 pl-10 pr-10 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400"
                     />
+                    {localSearch && (
+                        <button
+                            onClick={handleClear}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none"
+                            aria-label="Limpar busca"
+                        >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    )}
                 </div>
             </div>
         </section>
