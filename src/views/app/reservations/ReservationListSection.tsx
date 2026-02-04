@@ -56,6 +56,10 @@ export const ReservationListSection = memo(function ReservationListSection({
         <section>
             {/* Mobile: Cards */}
             <div className="flex flex-col gap-3 md:hidden">
+                {/*
+                  Performance Note: We pass the handler directly to allow React.memo
+                  in CompactReservationCard to work effectively. Do not wrap in inline functions.
+                */}
                 {items.map((item) =>
                     item.type === "group" ? (
                         <div key={item.groupId} className="rounded-2xl border border-brand-100 bg-brand-50/30 p-3 space-y-3">
@@ -67,7 +71,7 @@ export const ReservationListSection = memo(function ReservationListSection({
                                     <CompactReservationCard
                                         key={res.id}
                                         reservation={res}
-                                        onOpenDetails={() => onOpenDetails(res)}
+                                        onOpenDetails={onOpenDetails}
                                     />
                                 ))}
                             </div>
@@ -76,7 +80,7 @@ export const ReservationListSection = memo(function ReservationListSection({
                         <CompactReservationCard
                             key={item.reservation.id}
                             reservation={item.reservation}
-                            onOpenDetails={() => onOpenDetails(item.reservation)}
+                            onOpenDetails={onOpenDetails}
                         />
                     ),
                 )}

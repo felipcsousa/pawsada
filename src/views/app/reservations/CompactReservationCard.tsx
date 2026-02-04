@@ -9,7 +9,7 @@ import { ChevronRight } from "lucide-react";
 
 interface CompactReservationCardProps {
     reservation: ReservationRecord;
-    onOpenDetails: () => void;
+    onOpenDetails: (reservation: ReservationRecord) => void;
 }
 
 export const CompactReservationCard = memo(function CompactReservationCard({ reservation, onOpenDetails }: CompactReservationCardProps) {
@@ -19,7 +19,7 @@ export const CompactReservationCard = memo(function CompactReservationCard({ res
 
     return (
         <div
-            onClick={onOpenDetails}
+            onClick={() => onOpenDetails(reservation)}
             className="flex items-center gap-4 rounded-2xl border border-ink-100 bg-white p-3 shadow-sm active:scale-[0.98] transition-transform"
         >
             {/* Date Anchor */}
