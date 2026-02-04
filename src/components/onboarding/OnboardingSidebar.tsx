@@ -30,18 +30,9 @@ export function OnboardingSidebar({ currentStep, completedSteps }: OnboardingSid
         }
     ];
 
-    const progress = useMemo(() => {
-        // Calculate progress based on completed steps or current step
-        // If step 1 is done, progress is at least 33%.
-        // Simple logic: (completedSteps.length / totalSteps) * 100
-        // But maybe we want "current" to count as partial? 
-        // Let's stick to completed count for the bar.
-
-        // Actually, looking at the image "1/7" implies current step index logic often. 
-        // Let's rely on completedSteps to show green progress.
+    const progressPercentage = useMemo(() => {
         const completedCount = completedSteps.length;
-        // If we are on step 3 and completed 1 & 2, progress is 66%.
-        return (completedCount / steps.length) * 100;
+        return Math.round((completedCount / steps.length) * 100);
     }, [completedSteps, steps.length]);
 
     return (
@@ -52,15 +43,22 @@ export function OnboardingSidebar({ currentStep, completedSteps }: OnboardingSid
                     Complete os passos {completedSteps.length}/{steps.length}
                 </p>
                 {/* Custom Progress Bar Style */}
-                <div className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden">
+                <div
+                    className="h-1.5 w-full bg-zinc-800 rounded-full overflow-hidden"
+                    role="progressbar"
+                    aria-valuenow={progressPercentage}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Progresso do onboarding"
+                >
                     <div
                         className="h-full bg-success transition-all duration-500 ease-out"
-                        style={{ width: `${Math.round((completedSteps.length / 3) * 100)}%` }}
+                        style={{ width: `${progressPercentage}%` }}
                     />
                 </div>
             </div>
 
-            <div className="space-y-3 flex-1">
+            <div className="space-y-3 flex-1" role="list">
                 {steps.map((step) => {
                     const isCompleted = completedSteps.includes(step.number);
                     const isCurrent = step.number === currentStep;
@@ -68,6 +66,8 @@ export function OnboardingSidebar({ currentStep, completedSteps }: OnboardingSid
                     return (
                         <div
                             key={step.number}
+                            role="listitem"
+                            aria-current={isCurrent ? "step" : undefined}
                             className={cn(
                                 "group flex items-center gap-4 p-3 rounded-xl transition-all duration-200 border border-transparent",
                                 isCurrent ? "bg-zinc-800 border-zinc-700 shadow-sm" : "hover:bg-zinc-800/50",
@@ -80,6 +80,7 @@ export function OnboardingSidebar({ currentStep, completedSteps }: OnboardingSid
                                     isCompleted ? "bg-success border-success text-white" :
                                         isCurrent ? "bg-white text-zinc-900 border-white" : "bg-transparent border-zinc-700 text-zinc-400"
                                 )}
+                                aria-hidden="true"
                             >
                                 {isCompleted ? (
                                     <Check className="w-5 h-5" />
@@ -102,7 +103,8 @@ export function OnboardingSidebar({ currentStep, completedSteps }: OnboardingSid
 
                             {isCompleted && (
                                 <div className="flex-shrink-0 text-success">
-                                    <Check className="w-4 h-4 ml-2" />
+                                    <Check className="w-4 h-4 ml-2" aria-hidden="true" />
+                                    <span className="sr-only">Concluído</span>
                                 </div>
                             )}
                         </div>
