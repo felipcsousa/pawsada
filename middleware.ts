@@ -13,6 +13,34 @@ const appHost = envAppHost;
 const marketingHost = envMarketingHost;
 
 function addSecurityHeaders(response: NextResponse): NextResponse {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  let supabaseOrigin = "";
+  try {
+    if (supabaseUrl) {
+      supabaseOrigin = new URL(supabaseUrl).origin;
+    }
+  } catch {
+    // Ignore invalid URL
+  }
+
+  const cspHeader = `
+    default-src 'self';
+    script-src 'self' 'unsafe-eval' 'unsafe-inline';
+    style-src 'self' 'unsafe-inline';
+    img-src 'self' blob: data: ${supabaseOrigin} https://*.supabase.co https://*.storage.googleapis.com;
+    font-src 'self';
+    object-src 'none';
+    base-uri 'self';
+    form-action 'self';
+    frame-ancestors 'none';
+    block-all-mixed-content;
+    upgrade-insecure-requests;
+    connect-src 'self' ${supabaseOrigin} https://*.supabase.co;
+  `
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  response.headers.set("Content-Security-Policy", cspHeader);
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
