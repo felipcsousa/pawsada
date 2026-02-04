@@ -5,3 +5,7 @@
 ## 2024-05-24 - [Debounce Search Inputs]
 **Learning:** Search inputs bound directly to `useQuery` keys trigger excessive API calls on every keystroke, causing server strain and potential UI jank.
 **Action:** Always wrap search state with a `useDebounce` hook before passing it to data fetching hooks like `useQuery`.
+
+## 2024-05-24 - [Lazy Loading Dialogs with Animation]
+**Learning:** To lazy load heavy dialogs (like Drawers/Sheets) while preserving closing animations, use a `hasOpened` state. Load the component when it first opens, and keep it mounted (but hidden via `open={false}`) afterwards.
+**Action:** Use `dynamic` import + `(isOpen || hasOpened) && <Dialog open={isOpen} ... />` pattern for heavy interactive components.

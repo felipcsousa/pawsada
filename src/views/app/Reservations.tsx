@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, useEffect } from "react";
 import { addDays, format } from "date-fns";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import { ClipboardList, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -38,9 +39,12 @@ import { ReservationWingDialog } from "./reservations/ReservationWingDialog";
 import { ReservationDatesDialog } from "./reservations/ReservationDatesDialog";
 import { ReservationPetsDialog } from "./reservations/ReservationPetsDialog";
 import { ReservationWindowSelector } from "./reservations/ReservationWindowSelector";
-import { NewReservationDrawer } from "@/views/app/today/NewReservationDrawer";
 import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
 import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
+
+const NewReservationDrawer = dynamic(() =>
+  import("@/views/app/today/NewReservationDrawer").then((mod) => mod.NewReservationDrawer)
+);
 
 export default function ReservationsPage() {
   const { user } = useAuth();
@@ -55,6 +59,13 @@ export default function ReservationsPage() {
   const [pendingPetsUpdate, setPendingPetsUpdate] = useState<ReservationRecord | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isNewReservationOpen, setIsNewReservationOpen] = useState(false);
+  const [hasNewReservationOpened, setHasNewReservationOpened] = useState(false);
+
+  useEffect(() => {
+    if (isNewReservationOpen && !hasNewReservationOpened) {
+      setHasNewReservationOpened(true);
+    }
+  }, [isNewReservationOpen, hasNewReservationOpened]);
 
   const today = useMemo(() => new Date(), []);
   const { startIso, endIso, setWindow } = useReservationWindow({ userId: user?.id });
@@ -687,18 +698,20 @@ export default function ReservationsPage() {
         onConfirm={(payload) => petsMutation.mutate(payload)}
       />
 
-      <NewReservationDrawer
-        open={isNewReservationOpen}
-        onOpenChange={setIsNewReservationOpen}
-        hotel={hotel ?? null}
-        wings={wingsWithAvailability}
-        availabilityStart={availabilityStartIso}
-        availabilityEnd={availabilityEndIso}
-        onCreated={() => {
-          handleReservationCreated();
-          setIsNewReservationOpen(false);
-        }}
-      />
+      {(isNewReservationOpen || hasNewReservationOpened) && (
+        <NewReservationDrawer
+          open={isNewReservationOpen}
+          onOpenChange={setIsNewReservationOpen}
+          hotel={hotel ?? null}
+          wings={wingsWithAvailability}
+          availabilityStart={availabilityStartIso}
+          availabilityEnd={availabilityEndIso}
+          onCreated={() => {
+            handleReservationCreated();
+            setIsNewReservationOpen(false);
+          }}
+        />
+      )}
     </main>
   );
 }
