@@ -10,11 +10,11 @@ export const step1Schema = z.object({
       .min(1, "CEP obrigatório")
       .regex(/^\d{5}-\d{3}$/, "CEP inválido")
       .transform(val => val.replace(/\D/g, '')),
-    street: z.string().min(1, "Rua obrigatória"),
-    number: z.string().min(1, "Número obrigatório"),
-    complement: z.string().optional(),
-    neighborhood: z.string().min(1, "Bairro obrigatório"),
-    city: z.string().min(1, "Cidade obrigatória"),
+    street: z.string().min(1, "Rua obrigatória").max(100, "Máximo 100 caracteres"),
+    number: z.string().min(1, "Número obrigatório").max(20, "Máximo 20 caracteres"),
+    complement: z.string().max(255, "Máximo 255 caracteres").optional(),
+    neighborhood: z.string().min(1, "Bairro obrigatório").max(100, "Máximo 100 caracteres"),
+    city: z.string().min(1, "Cidade obrigatória").max(100, "Máximo 100 caracteres"),
     state: z.string().length(2, "UF inválida")
   }),
   
@@ -29,6 +29,7 @@ export const step1Schema = z.object({
   
   email: z.string()
     .email("E-mail inválido")
+    .max(255, "E-mail muito longo")
     .toLowerCase(),
   
   checkInTime: z.string()

@@ -66,4 +66,20 @@ describe("hotelDraftSchema", () => {
     const result = hotelDraftSchema.safeParse(payload);
     expect(result.success).toBe(false);
   });
+
+  it("should fail when coverImageUrl is not a valid URL", () => {
+    const payload = {
+      ...validPayload,
+      step3: {
+        ...validPayload.step3,
+        coverImageUrl: "not-a-url",
+      },
+    };
+    const result = hotelDraftSchema.safeParse(payload);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0].code).toBe("invalid_string");
+      expect(result.error.issues[0].validation).toBe("url");
+    }
+  });
 });

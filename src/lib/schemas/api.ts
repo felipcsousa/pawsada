@@ -35,7 +35,7 @@ const step3DraftSchema = z.object({
   requiresVaccination: z.boolean(),
   description: z.string().max(5000),
   showDescriptionPublic: z.boolean(),
-  coverImageUrl: z.string().max(2048).nullable().optional(),
+  coverImageUrl: z.string().url().max(2048).nullable().optional(),
 });
 
 // Regex para validar slugs: apenas letras minúsculas, números e hífens
