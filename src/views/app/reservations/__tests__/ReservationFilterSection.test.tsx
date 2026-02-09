@@ -60,4 +60,26 @@ describe("ReservationFilterSection", () => {
         expect(input.value).toBe("");
         expect(document.activeElement).toBe(input);
     });
+
+    it("indicates active filter with aria-pressed", () => {
+        render(<ReservationFilterSection {...defaultProps} currentFilter="confirmed" />);
+
+        const confirmedButtons = screen.getAllByRole("button", { name: /Confirmados/i });
+        expect(confirmedButtons).toHaveLength(2);
+        confirmedButtons.forEach((button) => {
+            expect(button).toHaveAttribute("aria-pressed", "true");
+        });
+
+        const allButtons = screen.getAllByRole("button", { name: /Todos/i });
+        expect(allButtons).toHaveLength(2);
+        allButtons.forEach((button) => {
+            expect(button).toHaveAttribute("aria-pressed", "false");
+        });
+    });
+
+    it("renders search input with type='search'", () => {
+        render(<ReservationFilterSection {...defaultProps} />);
+        const input = screen.getByPlaceholderText("Buscar tutor ou pet...");
+        expect(input).toHaveAttribute("type", "search");
+    });
 });

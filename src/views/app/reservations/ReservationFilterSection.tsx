@@ -49,8 +49,9 @@ export function ReservationFilterSection({
                     <button
                         key={filter.key}
                         onClick={() => onFilterChange(filter.key)}
+                        aria-pressed={currentFilter === filter.key}
                         className={cn(
-                            "relative flex-none px-4 py-3 text-sm font-medium transition",
+                            "relative flex-none px-4 py-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm",
                             currentFilter === filter.key
                                 ? "text-brand-600 after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-full after:bg-brand-600"
                                 : "text-ink-500"
@@ -76,8 +77,9 @@ export function ReservationFilterSection({
                         <button
                             key={filter.key}
                             onClick={() => onFilterChange(filter.key)}
+                            aria-pressed={currentFilter === filter.key}
                             className={cn(
-                                "rounded-full border px-4 py-1.5 text-sm font-medium transition",
+                                "rounded-full border px-4 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2",
                                 currentFilter === filter.key
                                     ? "border-brand-600 bg-brand-600 text-white"
                                     : "border-ink-200 bg-white text-ink-600 hover:border-ink-300"
@@ -98,17 +100,17 @@ export function ReservationFilterSection({
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
                     <input
                         ref={inputRef}
-                        type="text"
+                        type="search"
                         placeholder="Buscar tutor ou pet..."
                         aria-label="Buscar reservas por tutor ou pet"
                         value={localSearch}
                         onChange={(event) => setLocalSearch(event.target.value)}
-                        className="w-full rounded-full border border-ink-200 bg-white py-2 pl-10 pr-10 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400"
+                        className="w-full rounded-full border border-ink-200 bg-white py-2 pl-10 pr-10 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400 [&::-webkit-search-cancel-button]:hidden"
                     />
                     {localSearch && (
                         <button
                             onClick={handleClear}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full"
                             aria-label="Limpar busca"
                         >
                             <X className="h-4 w-4" aria-hidden="true" />
