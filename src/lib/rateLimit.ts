@@ -113,6 +113,12 @@ export const RATE_LIMITS = {
         windowMs: 60_000,
         keyPrefix: "autosave",
     },
+    /** Client/Pet mutations - 60 per minute per User */
+    clientMutation: {
+        maxRequests: 60,
+        windowMs: 60_000,
+        keyPrefix: "client:mutation",
+    },
 } as const satisfies Record<string, RateLimitConfig>;
 
 /**

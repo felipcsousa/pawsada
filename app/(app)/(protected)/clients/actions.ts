@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { supabaseServiceRole } from "@/integrations/supabase/serviceRoleClient";
 import { requireUserHotel } from "@/lib/actions/commonActionUtils";
+import { checkRateLimit, RATE_LIMITS, RateLimitError } from "@/lib/rateLimit";
 import { findOrCreateTutor, TutorRecord } from "@/lib/supabase/tutors";
 import { ensurePetsForTutor } from "@/lib/supabase/pets";
 import { normalizeTextKey } from "@/lib/utils/text";
@@ -78,7 +79,12 @@ export async function createClientAction(input: CreateClientInput): Promise<{
             return { success: false, error: parsed.error.errors[0].message };
         }
 
-        const { hotel } = await requireUserHotel();
+        const { hotel, user } = await requireUserHotel();
+
+        const limit = await checkRateLimit(user.id, RATE_LIMITS.clientMutation);
+        if (!limit.success) {
+            return { success: false, error: new RateLimitError(limit).message };
+        }
 
         const tutor = await findOrCreateTutor(
             {
@@ -125,7 +131,12 @@ export async function updateClientAction(input: UpdateClientInput): Promise<{
             return { success: false, error: parsed.error.errors[0].message };
         }
 
-        const { hotel } = await requireUserHotel();
+        const { hotel, user } = await requireUserHotel();
+
+        const limit = await checkRateLimit(user.id, RATE_LIMITS.clientMutation);
+        if (!limit.success) {
+            return { success: false, error: new RateLimitError(limit).message };
+        }
 
         // Verify tutor belongs to this hotel
         const { data: existingTutor, error: fetchError } = await supabaseServiceRole
@@ -188,7 +199,12 @@ export async function addPetToClientAction(input: AddPetInput): Promise<{
             return { success: false, error: parsed.error.errors[0].message };
         }
 
-        const { hotel } = await requireUserHotel();
+        const { hotel, user } = await requireUserHotel();
+
+        const limit = await checkRateLimit(user.id, RATE_LIMITS.clientMutation);
+        if (!limit.success) {
+            return { success: false, error: new RateLimitError(limit).message };
+        }
 
         // Verify tutor belongs to this hotel
         const { data: existingTutor, error: fetchError } = await supabaseServiceRole
@@ -241,7 +257,12 @@ export async function updatePetAction(input: UpdatePetInput): Promise<{
             return { success: false, error: parsed.error.errors[0].message };
         }
 
-        const { hotel } = await requireUserHotel();
+        const { hotel, user } = await requireUserHotel();
+
+        const limit = await checkRateLimit(user.id, RATE_LIMITS.clientMutation);
+        if (!limit.success) {
+            return { success: false, error: new RateLimitError(limit).message };
+        }
 
         // Verify pet belongs to this hotel
         const { data: existingPet, error: fetchError } = await supabaseServiceRole
