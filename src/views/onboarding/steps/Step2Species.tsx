@@ -81,10 +81,10 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Species Selection */}
-        <div className="space-y-4">
-          <Label className="text-sm font-medium text-ink-900">
+        <fieldset className="space-y-4 border-none p-0">
+          <legend className="text-sm font-medium text-ink-900">
             Espécies aceitas <span className="text-destructive">*</span>
-          </Label>
+          </legend>
 
           <div className="grid grid-cols-2 gap-4">
             <Controller
@@ -122,14 +122,14 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
           {errors.acceptsDogs && (
             <p className="text-sm text-destructive" role="alert">{errors.acceptsDogs.message}</p>
           )}
-        </div>
+        </fieldset>
 
         {/* Dog Sizes */}
         {acceptsDogs && (
-          <div className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
-            <Label className="text-sm font-medium text-ink-900">
+          <fieldset className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-300 border-none p-0">
+            <legend className="text-sm font-medium text-ink-900">
               Portes de cães aceitos <span className="text-destructive">*</span>
-            </Label>
+            </legend>
 
             <Controller
               name="dogSizes"
@@ -147,6 +147,7 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
                       <button
                         key={size.value}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => {
                           const current = field.value || [];
                           const newValue = current.includes(size.value)
@@ -191,7 +192,7 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
             {errors.dogSizes && (
               <p className="text-sm text-destructive" role="alert">{errors.dogSizes.message}</p>
             )}
-          </div>
+          </fieldset>
         )}
 
         {/* Notes */}
@@ -208,18 +209,19 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
                 placeholder="Ex: Não aceitamos fêmeas no cio"
                 className="min-h-[100px] resize-none"
                 maxLength={240}
+                aria-describedby="notes-count notes-error"
                 {...field}
               />
             )}
           />
           <div className="flex justify-between items-center">
             <p className="text-xs text-ink-500">Máximo 240 caracteres</p>
-            <p className="text-xs text-ink-400">
+            <p id="notes-count" className="text-xs text-ink-400">
               {watch('notes')?.length || 0}/240
             </p>
           </div>
           {errors.notes && (
-            <p className="text-sm text-destructive" role="alert">{errors.notes.message}</p>
+            <p id="notes-error" className="text-sm text-destructive" role="alert">{errors.notes.message}</p>
           )}
         </div>
 
@@ -253,7 +255,7 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
 
           <Button
             type="submit"
-            disabled={isSubmitting || (!acceptsDogs && !acceptsCats)}
+            disabled={isSubmitting}
           >
             {isSubmitting ? (
               <>
