@@ -133,6 +133,22 @@ export default function ReservationsPage() {
 
   const filterDefinition = RESERVATION_FILTERS.find((filter) => filter.key === statusFilter) ?? RESERVATION_FILTERS[0];
 
+  // Optimize: Pre-calculate search strings to avoid expensive operations during filtering
+  const searchIndex = useMemo(() => {
+    const index = new Map<string, string>();
+    reservations.forEach((reservation) => {
+      const parts = [reservation.tutor_name];
+      if (Array.isArray(reservation.pet_details)) {
+        const details = reservation.pet_details as { name?: string | null }[];
+        details.forEach((d) => {
+          if (d?.name) parts.push(d.name);
+        });
+      }
+      index.set(reservation.id, parts.join(" ").toLowerCase());
+    });
+    return index;
+  }, [reservations]);
+
   const filteredReservations = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
     let filtered = !filterDefinition.statuses.length
@@ -141,19 +157,13 @@ export default function ReservationsPage() {
 
     if (normalizedSearch) {
       filtered = filtered.filter((reservation) => {
-        const tutorMatch = reservation.tutor_name.toLowerCase().includes(normalizedSearch);
-        const petDetails = Array.isArray(reservation.pet_details)
-          ? (reservation.pet_details as { name?: string | null }[])
-          : [];
-        const petMatch = petDetails.some((detail) =>
-          (detail?.name ?? "").toLowerCase().includes(normalizedSearch),
-        );
-        return tutorMatch || petMatch;
+        const searchString = searchIndex.get(reservation.id);
+        return searchString?.includes(normalizedSearch) ?? false;
       });
     }
 
     return filtered;
-  }, [reservations, filterDefinition, searchTerm]);
+  }, [reservations, filterDefinition, searchTerm, searchIndex]);
 
   const reservationItems = useMemo<ReservationListItem[]>(() => {
     if (!filteredReservations.length) return [];
