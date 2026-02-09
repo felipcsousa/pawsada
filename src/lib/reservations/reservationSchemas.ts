@@ -19,7 +19,7 @@ const isoDateSchema = z
     );
 
 const petDetailSchema = z.object({
-    name: z.string().min(1),
+    name: z.string().min(1).max(100),
     species: speciesEnum,
     notes: z.string().max(500).optional().or(z.literal("")),
 });
@@ -27,7 +27,7 @@ const petDetailSchema = z.object({
 const assignmentSchema = z.object({
     wingId: z.string().uuid(),
     petCount: z.number().int().positive(),
-    petDetails: z.array(petDetailSchema).min(1),
+    petDetails: z.array(petDetailSchema).min(1).max(50),
     notes: z.string().max(500).optional().or(z.literal("")),
 });
 
@@ -36,12 +36,12 @@ const reservationBaseObject = z.object({
     checkInDate: isoDateSchema,
     checkOutDate: isoDateSchema,
     petCount: z.number().int().positive(),
-    tutorName: z.string().min(2),
-    tutorWhatsapp: z.string().min(10),
-    tutorEmail: z.string().email().optional().or(z.literal("")),
+    tutorName: z.string().min(2).max(100),
+    tutorWhatsapp: z.string().min(10).max(20),
+    tutorEmail: z.string().email().max(255).optional().or(z.literal("")),
     notes: z.string().max(500).optional().or(z.literal("")),
     allocationGroupId: z.string().uuid().optional(),
-    assignments: z.array(assignmentSchema).min(1),
+    assignments: z.array(assignmentSchema).min(1).max(20),
 });
 
 /**
@@ -59,7 +59,7 @@ const reservationBaseSchema = dateRangeRefine(reservationBaseObject);
 
 export const publicReservationSchema = dateRangeRefine(
     reservationBaseObject.extend({
-        slug: z.string().min(1),
+        slug: z.string().min(1).max(100),
     })
 );
 

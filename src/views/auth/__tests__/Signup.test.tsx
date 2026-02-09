@@ -101,7 +101,7 @@ describe("Signup Component", () => {
 
       const checkbox = screen.getByRole("checkbox");
       expect(checkbox).toHaveAttribute("aria-invalid", "true");
-      expect(checkbox).toHaveAttribute("aria-describedby", "terms-error");
+      expect(checkbox).toHaveAttribute("aria-describedby", "acceptTerms-error");
     });
   });
 
