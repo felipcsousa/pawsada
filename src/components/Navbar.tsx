@@ -106,8 +106,9 @@ const Navbar = () => {
                 <button
                     className="md:hidden p-2 text-ink-900"
                     onClick={() => setIsOpen(!isOpen)}
-                    aria-label={isOpen ? "Close menu" : "Open menu"}
+                    aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
                     aria-expanded={isOpen}
+                    aria-controls="mobile-menu"
                 >
                     {isOpen ? <X /> : <Menu className={isScrolled ? "text-ink-900" : "text-white/90"} />}
                 </button>
@@ -115,7 +116,10 @@ const Navbar = () => {
 
             {/* Mobile Menu Overlay */}
             {isOpen && (
-                <div className="absolute top-full left-0 right-0 bg-white border-t border-ink-100 shadow-xl p-4 md:hidden flex flex-col gap-4 animate-accordion-down">
+                <div
+                    id="mobile-menu"
+                    className="absolute top-full left-0 right-0 bg-white border-t border-ink-100 shadow-xl p-4 md:hidden flex flex-col gap-4 animate-accordion-down"
+                >
                     <a
                         href="#features"
                         className="p-3 rounded-lg hover:bg-ink-50 text-ink-600 font-medium"
