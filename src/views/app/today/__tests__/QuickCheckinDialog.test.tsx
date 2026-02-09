@@ -133,7 +133,7 @@ describe("QuickCheckinDialog", () => {
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const reservation = baseReservation({
       id: "res-4",
-      // @ts-ignore testing runtime safety
+      // @ts-expect-error testing runtime safety
       pet_details: [null, { name: null }, { name: 123 }, { name: "Rex" }],
       check_in_date: "2025-01-12",
     });
