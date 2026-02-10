@@ -22,7 +22,8 @@ export function ReservationFilterSection({
 }: ReservationFilterSectionProps) {
     const [localSearch, setLocalSearch] = useState(searchTerm);
     const debouncedSearch = useDebounce(localSearch, 300);
-    const inputRef = useRef<HTMLInputElement>(null);
+    const desktopInputRef = useRef<HTMLInputElement>(null);
+    const mobileInputRef = useRef<HTMLInputElement>(null);
 
     // Sync from parent (e.g. if cleared externally)
     useEffect(() => {
@@ -36,13 +37,36 @@ export function ReservationFilterSection({
         }
     }, [debouncedSearch, searchTerm, onSearchChange]);
 
-    const handleClear = () => {
+    const handleClear = (ref: React.RefObject<HTMLInputElement>) => {
         setLocalSearch("");
-        inputRef.current?.focus();
+        ref.current?.focus();
     };
 
     return (
         <section className="space-y-4">
+            {/* Mobile: Search */}
+            <div className="relative w-full md:hidden">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+                <input
+                    ref={mobileInputRef}
+                    type="search"
+                    placeholder="Buscar tutor ou pet..."
+                    aria-label="Buscar reservas por tutor ou pet"
+                    value={localSearch}
+                    onChange={(event) => setLocalSearch(event.target.value)}
+                    className="w-full rounded-lg border border-ink-200 bg-white py-2 pl-10 pr-10 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {localSearch && (
+                    <button
+                        onClick={() => handleClear(mobileInputRef)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full"
+                        aria-label="Limpar busca"
+                    >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                )}
+            </div>
+
             {/* Mobile: Underlined Tabs */}
             <div className="flex w-full border-b border-ink-100 md:hidden overflow-x-auto no-scrollbar">
                 {RESERVATION_FILTERS.map((filter) => (
@@ -99,7 +123,7 @@ export function ReservationFilterSection({
                 <div className="relative flex-1 max-w-xs">
                     <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
                     <input
-                        ref={inputRef}
+                        ref={desktopInputRef}
                         type="search"
                         placeholder="Buscar tutor ou pet..."
                         aria-label="Buscar reservas por tutor ou pet"
@@ -109,7 +133,7 @@ export function ReservationFilterSection({
                     />
                     {localSearch && (
                         <button
-                            onClick={handleClear}
+                            onClick={() => handleClear(desktopInputRef)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full"
                             aria-label="Limpar busca"
                         >
