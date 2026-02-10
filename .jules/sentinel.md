@@ -25,3 +25,8 @@
 **Prevention:**
 - Always chain `.max()` to `z.string()` in API schemas (generous limits: 100-5000 chars)
 - Enforce rate limiting on all API routes using existing `src/lib/rateLimit.ts` infrastructure
+
+## 2026-05-25 - Security Header Precedence (Middleware vs Config)
+**Vulnerability:** Critical security headers (like `Permissions-Policy`) defined in `next.config.mjs` were being overridden and effectively removed by `middleware.ts` for matched routes because the middleware was setting its own set of headers without merging.
+**Learning:** Next.js Middleware responses (when returning `NextResponse.next()` or redirects) completely replace headers set in `next.config.mjs` for the same keys. Defense-in-depth requires explicit parity or merging strategies in middleware.
+**Prevention:** When using middleware for security headers, treat it as the single source of truth for those headers on matched routes. Explicitly define all required policies (Permissions-Policy, CSP, HSTS) in `middleware.ts`.

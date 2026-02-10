@@ -51,7 +51,8 @@ describe("Middleware Security Headers", () => {
     expect(res.headers.get("X-Frame-Options")).toBe("DENY");
     expect(res.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
     expect(res.headers.get("Strict-Transport-Security")).toBe("max-age=31536000; includeSubDomains");
-    expect(res.headers.get("Permissions-Policy")).toBe("camera=(), microphone=(), geolocation=()");
+    expect(res.headers.get("Permissions-Policy")).toBe("accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), browsing-topics=()");
+    expect(res.headers.get("X-Permitted-Cross-Domain-Policies")).toBe("none");
 
     // CSP Check
     const csp = res.headers.get("Content-Security-Policy");
