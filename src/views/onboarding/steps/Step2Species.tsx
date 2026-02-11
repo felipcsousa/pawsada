@@ -209,7 +209,7 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
                 placeholder="Ex: Não aceitamos fêmeas no cio"
                 className="min-h-[100px] resize-none"
                 maxLength={240}
-                aria-describedby="notes-count notes-error"
+                aria-describedby={errors.notes ? "notes-count notes-error" : "notes-count"}
                 {...field}
               />
             )}
