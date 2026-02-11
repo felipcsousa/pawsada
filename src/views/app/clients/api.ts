@@ -42,7 +42,7 @@ export async function fetchClients({
     const petIds = (petTutors ?? []).map((pt: PetTutor) => pt.pet_id);
 
     // Fetch pets
-    let petsMap = new Map<string, Pet>();
+    const petsMap = new Map<string, Pet>();
     if (petIds.length > 0) {
         const { data: pets, error: petsError } = await supabase
             .from("hotel_pets")

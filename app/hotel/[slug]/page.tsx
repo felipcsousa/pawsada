@@ -77,8 +77,9 @@ async function fetchReservations(
 const formatWhatsapp = (whatsapp: string) =>
   whatsapp.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
 
-const PublicHotelPage = async ({ params }: { params: { slug: string } }) => {
-  const data = await fetchHotel(params.slug);
+const PublicHotelPage = async ({ params }: { params: Promise<{ slug: string }> }) => {
+  const { slug } = await params;
+  const data = await fetchHotel(slug);
 
   if (!data) {
     notFound();
