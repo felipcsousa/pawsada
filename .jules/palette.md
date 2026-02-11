@@ -9,3 +9,7 @@
 ## 2024-05-24 - Language Consistency in ARIA Labels
 **Learning:** Hardcoded English `aria-label` attributes in a non-English application (e.g., "Open menu" vs. "Abrir menu") create a jarring experience for screen reader users, breaking the "Language of Parts" principle.
 **Action:** Always verify that `aria-label` and `aria-description` text matches the application's primary language or the user's current locale to ensure a seamless and understandable experience.
+
+## 2024-05-24 - Loading States with Radix Slot
+**Learning:** When adding features like loading spinners to components using Radix UI's `Slot` (via `asChild`), injecting the spinner as a sibling to `{children}` causes a runtime error because `Slot` expects a single React element child.
+**Action:** Conditionally render the spinner only when `asChild` is false, or wrap the content in a single element if possible (though wrapping defeats some `asChild` purposes). For `Button` specifically, disable the loading spinner visualization when `asChild` is true to maintain stability.
