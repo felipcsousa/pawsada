@@ -30,3 +30,8 @@
 **Vulnerability:** Critical security headers (like `Permissions-Policy`) defined in `next.config.mjs` were being overridden and effectively removed by `middleware.ts` for matched routes because the middleware was setting its own set of headers without merging.
 **Learning:** Next.js Middleware responses (when returning `NextResponse.next()` or redirects) completely replace headers set in `next.config.mjs` for the same keys. Defense-in-depth requires explicit parity or merging strategies in middleware.
 **Prevention:** When using middleware for security headers, treat it as the single source of truth for those headers on matched routes. Explicitly define all required policies (Permissions-Policy, CSP, HSTS) in `middleware.ts`.
+
+## 2026-02-09 - Race Condition in Rate Limiting
+**Vulnerability:** A race condition was identified in the `checkRateLimit` function where `kv.get` and `kv.set` were used non-atomically. This allowed concurrent requests to bypass the rate limit counter.
+**Learning:** When using key-value stores like Redis/Vercel KV for counters, always use atomic operations (`incr`) instead of read-modify-write patterns.
+**Prevention:** Use `kv.incr` for counters and handle expiration atomically or immediately after creation. Ensure unit tests mock the KV store to simulate concurrent behavior or verify atomic calls.

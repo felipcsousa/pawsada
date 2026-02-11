@@ -8,11 +8,6 @@
 
 import { kv } from "@vercel/kv";
 
-type RateLimitEntry = {
-    count: number;
-    resetAt: number;
-};
-
 export type RateLimitConfig = {
     /** Maximum number of requests allowed in the window */
     maxRequests: number;
@@ -39,45 +34,45 @@ export async function checkRateLimit(
     identifier: string,
     config: RateLimitConfig
 ): Promise<RateLimitResult> {
-    const now = Date.now();
-    const key = `ratelimit:${config.keyPrefix}:${identifier}`;
+    // v2 prefix ensures new format (atomic counter) doesn't conflict with old JSON entries
+    const key = `ratelimit:v2:${config.keyPrefix}:${identifier}`;
+    const windowSeconds = Math.ceil(config.windowMs / 1000);
 
     try {
-        const entry = await kv.get<RateLimitEntry>(key);
+        // Atomic increment. Returns the new value.
+        const count = await kv.incr(key);
 
-        // No existing entry or window expired - allow and start new window
-        if (!entry || entry.resetAt <= now) {
-            const newEntry: RateLimitEntry = {
-                count: 1,
-                resetAt: now + config.windowMs,
-            };
-            // Set with TTL equal to window duration (in seconds)
-            await kv.set(key, newEntry, { px: config.windowMs });
-            return {
-                success: true,
-                remaining: config.maxRequests - 1,
-                resetAt: newEntry.resetAt,
-            };
+        // If this is the first request in the window (or key expired), set expiration.
+        // Race condition note: If parallel requests hit count=1, both might call expire.
+        // This is acceptable as it just resets the TTL slightly, ensuring window enforces limit.
+        if (count === 1) {
+            await kv.expire(key, windowSeconds);
         }
 
-        // Window still active
-        if (entry.count >= config.maxRequests) {
+        // Get TTL to calculate accurate reset time
+        const ttl = await kv.ttl(key);
+
+        // If TTL is -1 (no expiration), it means expire failed previously or race condition.
+        // Force expiration to prevent permanent lockout.
+        if (ttl === -1) {
+            await kv.expire(key, windowSeconds);
+        }
+
+        const effectiveTtl = ttl === -1 ? windowSeconds : ttl;
+        const resetAt = Date.now() + (effectiveTtl * 1000);
+
+        if (count > config.maxRequests) {
             return {
                 success: false,
                 remaining: 0,
-                resetAt: entry.resetAt,
+                resetAt,
             };
         }
 
-        // Increment count
-        entry.count += 1;
-        const remainingTtl = entry.resetAt - now;
-        await kv.set(key, entry, { px: remainingTtl > 0 ? remainingTtl : config.windowMs });
-
         return {
             success: true,
-            remaining: config.maxRequests - entry.count,
-            resetAt: entry.resetAt,
+            remaining: Math.max(0, config.maxRequests - count),
+            resetAt,
         };
     } catch (error) {
         // If Vercel KV is unavailable (e.g., during development without KV configured),
@@ -86,7 +81,7 @@ export async function checkRateLimit(
         return {
             success: true,
             remaining: config.maxRequests - 1,
-            resetAt: now + config.windowMs,
+            resetAt: Date.now() + config.windowMs,
         };
     }
 }
