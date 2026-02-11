@@ -6,7 +6,6 @@ import type {
   PricingTierRecord,
   SpecialRateRecord,
   WingRecord,
-  WingWithRelations,
 } from "@/lib/supabase/wings";
 
 export type CapacityStatus = "available" | "limited" | "full" | "blocked";
@@ -75,34 +74,108 @@ export function buildWingCalendar({
   // PERF-02: Pre-filter reservations by wing to avoid O(wings × all_reservations) complexity
   const wingReservations = reservations.filter((r) => r.wing_id === wing.id);
 
-  return intervalDates.map((date) => {
-    let hardReserved = 0;
-    let softReserved = 0;
-    let hasExclusiveOccupancy = false;
+  // PERF-03: Use "painting" algorithm to reduce complexity from O(Days * Reservations) to O(Reservations * AvgLen + Days)
 
-    wingReservations.forEach((reservation) => {
-      if (!isSameWingReservationOnDate(reservation, wing.id, date)) return;
-      if (reservation.status === "confirmed" || reservation.status === "owner_contacted") {
-        hardReserved += reservation.pet_count;
-        if (exclusiveUse) {
-          hasExclusiveOccupancy = true;
-        }
-        return;
+  // Initialize stats aligned with intervalDates
+  const stats = new Array(intervalDates.length);
+  for(let i = 0; i < intervalDates.length; i++) {
+    stats[i] = { hard: 0, soft: 0, exclusive: false, blocked: false, blockedReason: null as string | null };
+  }
+
+  // Create Date -> Index map for O(1) lookup
+  const dateToIndex = new Map<string, number>();
+  intervalDates.forEach((d, i) => dateToIndex.set(d, i));
+
+  // 1. Paint Blocked Periods
+  blockedPeriods.forEach((period) => {
+    // Optimization: Skip if completely outside range
+    if (period.start_date > endDate) return;
+    if (period.end_date < startDate) return;
+
+    let startIdx = 0;
+    if (period.start_date >= startDate) {
+      const idx = dateToIndex.get(period.start_date);
+      // Safety check: if dateToIndex doesn't have it but check above passed, default to 0 is wrong if > start
+      // But intervalDates covers [startDate, endDate] inclusive.
+      if (idx !== undefined) startIdx = idx;
+    }
+
+    let endIdx = intervalDates.length; // Exclusive for loop
+    if (period.end_date <= endDate) {
+      const idx = dateToIndex.get(period.end_date);
+      if (idx !== undefined) {
+        endIdx = idx + 1; // Inclusive end date -> index + 1 for loop limit
       }
+    }
 
-      if (reservation.status === "pending_owner_confirmation") {
-        const holdExpiresAt = reservation.hold_expires_at ? parseISO(reservation.hold_expires_at) : null;
-        const holdActive = holdExpiresAt ? holdExpiresAt.getTime() > now.getTime() : true;
-        if (holdActive) {
-          softReserved += reservation.pet_count;
-          if (exclusiveUse) {
-            hasExclusiveOccupancy = true;
-          }
-        }
+    for (let i = startIdx; i < endIdx; i++) {
+      stats[i].blocked = true;
+      if (!stats[i].blockedReason) {
+        stats[i].blockedReason = period.reason ?? null;
       }
-    });
+    }
+  });
 
-    const blocked = blockedPeriods.find((period) => isDateWithinPeriod(date, period.start_date, period.end_date));
+  // 2. Paint Reservations
+  wingReservations.forEach((reservation) => {
+    if (reservation.check_in_date >= reservation.check_out_date) return;
+    if (reservation.check_out_date <= startDate) return; // Ends before start (exclusive check_out)
+    if (reservation.check_in_date > endDate) return; // Starts after end
+
+    // Determine reservation type
+    let isHard = false;
+    let isSoft = false;
+
+    if (reservation.status === "confirmed" || reservation.status === "owner_contacted") {
+      isHard = true;
+    } else if (reservation.status === "pending_owner_confirmation") {
+      const holdExpiresAt = reservation.hold_expires_at ? parseISO(reservation.hold_expires_at) : null;
+      const holdActive = holdExpiresAt ? holdExpiresAt.getTime() > now.getTime() : true;
+      if (holdActive) {
+        isSoft = true;
+      }
+    }
+
+    if (!isHard && !isSoft) return;
+
+    // Calculate overlap indices
+    let startIdx = 0;
+    let endIdx = intervalDates.length;
+
+    if (reservation.check_in_date >= startDate) {
+      const idx = dateToIndex.get(reservation.check_in_date);
+      if (idx !== undefined) startIdx = idx;
+    }
+
+    if (reservation.check_out_date <= endDate) {
+      const idx = dateToIndex.get(reservation.check_out_date);
+      if (idx !== undefined) {
+        endIdx = idx; // Loop < endIdx, so this excludes idx. Correct for check-out.
+      }
+    } else {
+      // Ends after endDate -> endIdx = length
+    }
+
+    for (let i = startIdx; i < endIdx; i++) {
+      if (isHard) {
+        stats[i].hard += reservation.pet_count;
+        if (exclusiveUse) stats[i].exclusive = true;
+      }
+      if (isSoft) {
+        stats[i].soft += reservation.pet_count;
+        if (exclusiveUse) stats[i].exclusive = true;
+      }
+    }
+  });
+
+  // 3. Map to Result
+  return intervalDates.map((date, i) => {
+    const s = stats[i];
+    const hardReserved = s.hard;
+    const softReserved = s.soft;
+    const hasExclusiveOccupancy = s.exclusive;
+    const blocked = s.blocked;
+
     const exclusiveLock = exclusiveUse && hasExclusiveOccupancy;
     const remaining = blocked || exclusiveLock ? 0 : Math.max(0, wing.max_pets - hardReserved);
     const totalReserved = hardReserved + softReserved;
@@ -133,7 +206,7 @@ export function buildWingCalendar({
       remainingPets: blocked ? 0 : remaining,
       occupancyPercent,
       status,
-      blockedReason: blocked?.reason ?? null,
+      blockedReason: s.blockedReason,
     };
   });
 }
@@ -252,11 +325,6 @@ function resolveNightlyRate(input: {
 
 function findSpecialRate(rates: SpecialRateRecord[], isoDate: string) {
   return rates.find((rate) => isDateWithinPeriod(isoDate, rate.start_date, rate.end_date));
-}
-
-function isSameWingReservationOnDate(reservation: ReservationRecord, wingId: string, isoDate: string) {
-  if (reservation.wing_id !== wingId) return false;
-  return isDateWithinPeriod(isoDate, reservation.check_in_date, reservation.check_out_date, false);
 }
 
 function isDateWithinPeriod(dateIso: string, startIso: string, endIso: string, inclusiveEnd = true) {
