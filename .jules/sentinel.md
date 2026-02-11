@@ -1,4 +1,37 @@
-## 2024-05-22 - [Race Condition in Rate Limiting]
+# Sentinel's Journal
+
+## 2025-02-18 - Leaked Supabase Service Role Key
+**Vulnerability:** Found a hardcoded `SUPABASE_SERVICE_ROLE_KEY` in `.env.example`. This key bypasses Row Level Security (RLS) and grants full administrative access to the database.
+**Learning:** Developers often treat `.env.example` as a safe place for "default" values, but putting real secrets there (even if intended for dev) leaks them to anyone with repo access.
+**Prevention:** Never put real secrets in `.env.example`. Use placeholders like `your-secret-here`. Add pre-commit hooks or CI checks to scan for high-entropy strings or known key formats in non-ignored files.
+
+## 2025-02-24 - Unvalidated API Input in Autosave
+**Vulnerability:** The `onboarding-autosave` API route relied on `JSON.parse` and type assertions without runtime validation. While not exploitable for SQLi (due to Supabase/Postgres typing), it allowed malformed payloads to crash the server (500) and leaked stack traces.
+**Learning:** Frontend-driven validation (strict) conflicts with "save as draft" requirements (permissive). A single shared schema often fails one use case.
+**Prevention:** Create separate Zod schemas: one for frontend form validation (strict rules) and one for backend API validation (structural integrity but permissive on values, e.g., allowing empty strings) to ensure "drafts" can be saved safely without crashing.
+
+## 2026-01-19 - Missing Security Headers in Middleware
+**Vulnerability:** The application lacked standard security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`), leaving it vulnerable to Clickjacking and MIME sniffing.
+**Learning:** In Next.js App Router, `middleware.ts` is the most effective enforcement point for global security headers, as it intercepts all requests including API routes and static assets, unlike per-page layouts.
+**Prevention:** Implement a helper function in `middleware.ts` to wrap all `NextResponse` returns (redirects, rewrites, and next()) with security headers.
+
+## 2026-05-21 - API Input Vulnerabilities (Autosave & Drafts)
+**Vulnerability:** Multiple input validation gaps in draft/autosave endpoints:
+1. Unlimited string inputs without `.max()` constraints - DoS via memory exhaustion
+2. Missing rate limiting on high-frequency endpoints - Authenticated DoS susceptibility
+
+**Learning:** Even authenticated endpoints need protection against abuse. Draft schemas must be permissive (allowing empty/partial data) but enforce upper bounds.
+
+**Prevention:**
+- Always chain `.max()` to `z.string()` in API schemas (generous limits: 100-5000 chars)
+- Enforce rate limiting on all API routes using existing `src/lib/rateLimit.ts` infrastructure
+
+## 2026-05-25 - Security Header Precedence (Middleware vs Config)
+**Vulnerability:** Critical security headers (like `Permissions-Policy`) defined in `next.config.mjs` were being overridden and effectively removed by `middleware.ts` for matched routes because the middleware was setting its own set of headers without merging.
+**Learning:** Next.js Middleware responses (when returning `NextResponse.next()` or redirects) completely replace headers set in `next.config.mjs` for the same keys. Defense-in-depth requires explicit parity or merging strategies in middleware.
+**Prevention:** When using middleware for security headers, treat it as the single source of truth for those headers on matched routes. Explicitly define all required policies (Permissions-Policy, CSP, HSTS) in `middleware.ts`.
+
+## 2026-02-09 - Race Condition in Rate Limiting
 **Vulnerability:** A race condition was identified in the `checkRateLimit` function where `kv.get` and `kv.set` were used non-atomically. This allowed concurrent requests to bypass the rate limit counter.
 **Learning:** When using key-value stores like Redis/Vercel KV for counters, always use atomic operations (`incr`) instead of read-modify-write patterns.
 **Prevention:** Use `kv.incr` for counters and handle expiration atomically or immediately after creation. Ensure unit tests mock the KV store to simulate concurrent behavior or verify atomic calls.

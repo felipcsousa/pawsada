@@ -39,8 +39,8 @@ describe("useOnboardingAutosave", () => {
         (saveHotelDraft as jest.Mock).mockResolvedValue({ id: "hotel-1", slug: "hotel-test" });
 
         // Mock requestIdleCallback
-        (window as any).requestIdleCallback = jest.fn((cb) => setTimeout(cb, 1));
-        (window as any).cancelIdleCallback = jest.fn((id) => clearTimeout(id));
+        (window as unknown as { requestIdleCallback: jest.Mock }).requestIdleCallback = jest.fn((cb) => setTimeout(cb, 1));
+        (window as unknown as { cancelIdleCallback: jest.Mock }).cancelIdleCallback = jest.fn((id) => clearTimeout(id));
     });
 
     afterEach(() => {
@@ -97,7 +97,7 @@ describe("useOnboardingAutosave", () => {
 
     it("uses navigator.sendBeacon on pagehide", () => {
         const sendBeaconMock = jest.fn();
-        (navigator as any).sendBeacon = sendBeaconMock;
+        (navigator as unknown as { sendBeacon: jest.Mock }).sendBeacon = sendBeaconMock;
 
         renderHook(() => useOnboardingAutosave());
 

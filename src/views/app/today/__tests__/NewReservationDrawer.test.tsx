@@ -47,7 +47,7 @@ jest.mock("@/components/ui/drawer", () => ({
 }));
 
 jest.mock("@/components/tutors/TutorCombobox", () => ({
-  TutorCombobox: ({ onCreateNew }: any) => (
+  TutorCombobox: ({ onCreateNew }: { onCreateNew: (name: string) => void }) => (
     <button onClick={() => onCreateNew("Maria")}>Criar Maria</button>
   ),
 }));

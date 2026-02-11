@@ -92,7 +92,7 @@ export function ReservationDetailsDrawer({
     () => reservation
       ? getTemplatesForReservation({ status: reservation.status, stayStatus: effectiveStayStatus })
       : [],
-    [reservation?.status, effectiveStayStatus, reservation],
+    [effectiveStayStatus, reservation],
   );
   const [selectedTemplateId, setSelectedTemplateId] = useState<MessageTemplateId | null>(null);
 
