@@ -27,7 +27,7 @@ const dogSizeSchema = z.enum(["small", "medium", "large"]);
 const step2DraftSchema = z.object({
   acceptsDogs: z.boolean(),
   acceptsCats: z.boolean(),
-  dogSizes: z.array(dogSizeSchema).optional().default([]),
+  dogSizes: z.array(dogSizeSchema).max(10).optional().default([]),
   notes: z.string().max(1000).optional(),
 });
 
@@ -35,7 +35,15 @@ const step3DraftSchema = z.object({
   requiresVaccination: z.boolean(),
   description: z.string().max(5000),
   showDescriptionPublic: z.boolean(),
-  coverImageUrl: z.string().url().max(2048).nullable().optional(),
+  coverImageUrl: z
+    .string()
+    .url()
+    .max(2048)
+    .refine((val) => val.startsWith("http:") || val.startsWith("https:"), {
+      message: "URL deve começar com http:// ou https://",
+    })
+    .nullable()
+    .optional(),
 });
 
 // Regex para validar slugs: apenas letras minúsculas, números e hífens

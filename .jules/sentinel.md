@@ -35,3 +35,8 @@
 **Vulnerability:** A race condition was identified in the `checkRateLimit` function where `kv.get` and `kv.set` were used non-atomically. This allowed concurrent requests to bypass the rate limit counter.
 **Learning:** When using key-value stores like Redis/Vercel KV for counters, always use atomic operations (`incr`) instead of read-modify-write patterns.
 **Prevention:** Use `kv.incr` for counters and handle expiration atomically or immediately after creation. Ensure unit tests mock the KV store to simulate concurrent behavior or verify atomic calls.
+
+## 2026-05-26 - XSS Risk via Zod URL Validation
+**Vulnerability:** The `z.string().url()` validator in Zod accepts `javascript:` protocol URLs (e.g., `javascript:alert(1)`), which can lead to Cross-Site Scripting (XSS) if the URL is rendered in an `href` or `src` attribute.
+**Learning:** Standard URL validation often focuses on RFC compliance where `javascript:` is a valid scheme, rather than security context.
+**Prevention:** Always combine `.url()` with `.refine()` to explicitly whitelist safe protocols (e.g., `http:`, `https:`) for any user-provided URL fields.
