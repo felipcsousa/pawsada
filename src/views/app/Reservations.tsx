@@ -40,7 +40,7 @@ import { ReservationDatesDialog } from "./reservations/ReservationDatesDialog";
 import { ReservationPetsDialog } from "./reservations/ReservationPetsDialog";
 import { ReservationWindowSelector } from "./reservations/ReservationWindowSelector";
 import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
-import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
+import { buildWingCalendar, createCapacityContext } from "@/lib/capacity/capacityEngine";
 
 const NewReservationDrawer = dynamic(() =>
   import("@/views/app/today/NewReservationDrawer").then((mod) => mod.NewReservationDrawer)
@@ -72,6 +72,11 @@ export default function ReservationsPage() {
   const availabilityWindow = useMemo(() => getAvailabilityWindow(), []);
   const availabilityStartIso = availabilityWindow.startIso;
   const availabilityEndIso = availabilityWindow.endIso;
+
+  const capacityContext = useMemo(
+    () => createCapacityContext(availabilityStartIso, availabilityEndIso),
+    [availabilityStartIso, availabilityEndIso],
+  );
 
   const { data: hotel, isLoading: loadingHotel } = useQuery({
     queryKey: ["hotel:owner", user?.id],
@@ -116,20 +121,39 @@ export default function ReservationsPage() {
     return map;
   }, [wings]);
 
+  const reservationsByWing = useMemo(() => {
+    const map = new Map<string, ReservationRecord[]>();
+    availabilityReservations.forEach((r) => {
+      if (!r.wing_id) return;
+      const list = map.get(r.wing_id) ?? [];
+      list.push(r);
+      map.set(r.wing_id, list);
+    });
+    return map;
+  }, [availabilityReservations]);
+
   const wingsWithAvailability = useMemo<WingAvailabilityPayload[]>(() => {
     if (!wings.length) return [];
     return wings.map((wing) => ({
       ...wing,
       availability: buildWingCalendar({
         wing,
-        reservations: availabilityReservations,
+        reservations: reservationsByWing.get(wing.id) ?? [],
         blockedPeriods: wing.blocked_periods ?? [],
         startDate: availabilityStartIso,
         endDate: availabilityEndIso,
         alertThreshold: hotel?.capacity_alert_threshold ?? 80,
+        context: capacityContext,
       }),
     }));
-  }, [wings, availabilityReservations, availabilityStartIso, availabilityEndIso, hotel?.capacity_alert_threshold]);
+  }, [
+    wings,
+    reservationsByWing,
+    availabilityStartIso,
+    availabilityEndIso,
+    hotel?.capacity_alert_threshold,
+    capacityContext,
+  ]);
 
   const filterDefinition = RESERVATION_FILTERS.find((filter) => filter.key === statusFilter) ?? RESERVATION_FILTERS[0];
 

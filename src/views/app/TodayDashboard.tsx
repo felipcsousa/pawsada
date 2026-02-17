@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchWingsByHotel } from "@/lib/supabase/wings";
 import { fetchHotelActivity, fetchReservations, updateReservationStay, type ReservationRecord } from "@/lib/supabase/reservations";
-import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
+import { buildWingCalendar, createCapacityContext } from "@/lib/capacity/capacityEngine";
 import { type WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
 import { NewReservationDrawer } from "./today/NewReservationDrawer";
 import { QuickCheckinDialog } from "./today/QuickCheckinDialog";
@@ -56,6 +56,12 @@ const TodayDashboard = () => {
     () => (weekStartIso < availabilityStartIso ? weekStartIso : availabilityStartIso),
     [weekStartIso, availabilityStartIso],
   );
+
+  const capacityContext = useMemo(
+    () => createCapacityContext(reservationRangeStartIso, availabilityEndIso),
+    [reservationRangeStartIso, availabilityEndIso],
+  );
+
   const {
     hotel: onboardingHotel,
     hasDraft,
@@ -120,20 +126,39 @@ const TodayDashboard = () => {
     enabled: Boolean(hotelRecord?.id),
   });
 
+  const reservationsByWing = useMemo(() => {
+    const map = new Map<string, ReservationRecord[]>();
+    reservations.forEach((r) => {
+      if (!r.wing_id) return;
+      const list = map.get(r.wing_id) ?? [];
+      list.push(r);
+      map.set(r.wing_id, list);
+    });
+    return map;
+  }, [reservations]);
+
   const wingsWithAvailability = useMemo<WingAvailabilityPayload[]>(() => {
     if (!wings.length) return [];
     return wings.map((wing) => ({
       ...wing,
       availability: buildWingCalendar({
         wing,
-        reservations,
+        reservations: reservationsByWing.get(wing.id) ?? [],
         blockedPeriods: wing.blocked_periods ?? [],
         startDate: reservationRangeStartIso,
         endDate: availabilityEndIso,
         alertThreshold: hotelRecord?.capacity_alert_threshold ?? 80,
+        context: capacityContext,
       }),
     }));
-  }, [wings, reservations, reservationRangeStartIso, availabilityEndIso, hotelRecord?.capacity_alert_threshold]);
+  }, [
+    wings,
+    reservationsByWing,
+    reservationRangeStartIso,
+    availabilityEndIso,
+    hotelRecord?.capacity_alert_threshold,
+    capacityContext,
+  ]);
 
   // Check if ALL wings are in simplified mode (no capacity control)
   // When true, hide occupancy-related metrics as they don't apply

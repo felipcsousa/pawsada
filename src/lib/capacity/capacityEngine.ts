@@ -21,6 +21,20 @@ export type WingAvailabilityDay = {
   blockedReason?: string | null;
 };
 
+export type CapacityContext = {
+  intervalDates: string[];
+  dateToIndex: Map<string, number>;
+  startDate: string;
+  endDate: string;
+};
+
+export function createCapacityContext(startDate: string, endDate: string): CapacityContext {
+  const intervalDates = eachDayInclusive(startDate, endDate);
+  const dateToIndex = new Map<string, number>();
+  intervalDates.forEach((d, i) => dateToIndex.set(d, i));
+  return { intervalDates, dateToIndex, startDate, endDate };
+}
+
 export type StayQuote = {
   totalNights: number;
   totalAmount: number;
@@ -40,6 +54,7 @@ type BuildCalendarInput = {
   startDate: string;
   endDate: string;
   alertThreshold: number;
+  context?: CapacityContext;
 };
 
 export function buildWingCalendar({
@@ -49,8 +64,20 @@ export function buildWingCalendar({
   startDate,
   endDate,
   alertThreshold,
+  context,
 }: BuildCalendarInput): WingAvailabilityDay[] {
-  const intervalDates = eachDayInclusive(startDate, endDate);
+  let intervalDates: string[];
+  let dateToIndex: Map<string, number>;
+
+  if (context && context.startDate === startDate && context.endDate === endDate) {
+    intervalDates = context.intervalDates;
+    dateToIndex = context.dateToIndex;
+  } else {
+    intervalDates = eachDayInclusive(startDate, endDate);
+    dateToIndex = new Map<string, number>();
+    intervalDates.forEach((d, i) => dateToIndex.set(d, i));
+  }
+
   const now = new Date();
   const exclusiveUse = wing.sharing_policy !== "mixed";
 
@@ -78,13 +105,9 @@ export function buildWingCalendar({
 
   // Initialize stats aligned with intervalDates
   const stats = new Array(intervalDates.length);
-  for(let i = 0; i < intervalDates.length; i++) {
+  for (let i = 0; i < intervalDates.length; i++) {
     stats[i] = { hard: 0, soft: 0, exclusive: false, blocked: false, blockedReason: null as string | null };
   }
-
-  // Create Date -> Index map for O(1) lookup
-  const dateToIndex = new Map<string, number>();
-  intervalDates.forEach((d, i) => dateToIndex.set(d, i));
 
   // 1. Paint Blocked Periods
   blockedPeriods.forEach((period) => {
