@@ -36,6 +36,12 @@
 **Learning:** When using key-value stores like Redis/Vercel KV for counters, always use atomic operations (`incr`) instead of read-modify-write patterns.
 **Prevention:** Use `kv.incr` for counters and handle expiration atomically or immediately after creation. Ensure unit tests mock the KV store to simulate concurrent behavior or verify atomic calls.
 
+<<<<<<< HEAD
+## 2026-06-25 - DoS via Unbounded Array in Zod Schemas
+**Vulnerability:** The API schema for hotel drafts allowed an unbounded array of strings (`dogSizes`) and a URL field (`coverImageUrl`) susceptible to XSS (`javascript:`), which could be exploited for Denial of Service (DoS) and Stored XSS respectively.
+**Learning:** Zod's `z.array()` defaults to no length limit, and `z.string().url()` allows unsafe protocols like `javascript:`.
+**Prevention:** Always add `.max()` to `z.array()` schemas. Use `.refine()` or regex to enforce `http` or `https` protocols for URL fields to prevent XSS.
+
 ## 2026-06-01 - Unbounded Date Range DoS
 **Vulnerability:** The reservation validation logic included a `buildNightRange` function that iterated day-by-day from `checkInDate` to `checkOutDate`. Without an upper bound on the reservation duration, an attacker could submit a reservation spanning thousands of years, causing a Denial of Service via CPU/Memory exhaustion.
 **Learning:** Logic that iterates over user-controlled ranges (like dates or numbers) must always have strict upper bounds enforced at the schema level before reaching the business logic.

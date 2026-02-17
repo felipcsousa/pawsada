@@ -110,3 +110,4 @@ describe("hotelDraftSchema", () => {
     const result = hotelDraftSchema.safeParse(payload);
     expect(result.success).toBe(false);
   });
+});
