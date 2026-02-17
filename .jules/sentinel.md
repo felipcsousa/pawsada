@@ -30,3 +30,13 @@
 **Vulnerability:** Critical security headers (like `Permissions-Policy`) defined in `next.config.mjs` were being overridden and effectively removed by `middleware.ts` for matched routes because the middleware was setting its own set of headers without merging.
 **Learning:** Next.js Middleware responses (when returning `NextResponse.next()` or redirects) completely replace headers set in `next.config.mjs` for the same keys. Defense-in-depth requires explicit parity or merging strategies in middleware.
 **Prevention:** When using middleware for security headers, treat it as the single source of truth for those headers on matched routes. Explicitly define all required policies (Permissions-Policy, CSP, HSTS) in `middleware.ts`.
+
+## 2026-02-09 - Race Condition in Rate Limiting
+**Vulnerability:** A race condition was identified in the `checkRateLimit` function where `kv.get` and `kv.set` were used non-atomically. This allowed concurrent requests to bypass the rate limit counter.
+**Learning:** When using key-value stores like Redis/Vercel KV for counters, always use atomic operations (`incr`) instead of read-modify-write patterns.
+**Prevention:** Use `kv.incr` for counters and handle expiration atomically or immediately after creation. Ensure unit tests mock the KV store to simulate concurrent behavior or verify atomic calls.
+
+## 2026-05-26 - XSS Risk via Zod URL Validation
+**Vulnerability:** The `z.string().url()` validator in Zod accepts `javascript:` protocol URLs (e.g., `javascript:alert(1)`), which can lead to Cross-Site Scripting (XSS) if the URL is rendered in an `href` or `src` attribute.
+**Learning:** Standard URL validation often focuses on RFC compliance where `javascript:` is a valid scheme, rather than security context.
+**Prevention:** Always combine `.url()` with `.refine()` to explicitly whitelist safe protocols (e.g., `http:`, `https:`) for any user-provided URL fields.

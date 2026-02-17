@@ -82,4 +82,16 @@ describe("hotelDraftSchema", () => {
       expect(result.error.issues[0].validation).toBe("url");
     }
   });
+
+  it("should fail when coverImageUrl uses javascript: protocol (XSS attempt)", () => {
+    const payload = {
+      ...validPayload,
+      step3: {
+        ...validPayload.step3,
+        coverImageUrl: "javascript:alert(1)",
+      },
+    };
+    const result = hotelDraftSchema.safeParse(payload);
+    expect(result.success).toBe(false);
+  });
 });

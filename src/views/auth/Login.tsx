@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Calendar, Loader2 } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -127,16 +127,9 @@ export default function Login() {
           type="submit"
           size="lg"
           className="w-full"
-          disabled={isLoading}
+          isLoading={isLoading}
         >
-          {isLoading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Entrando...
-            </>
-          ) : (
-            "Entrar"
-          )}
+          {isLoading ? "Entrando..." : "Entrar"}
         </Button>
 
         {/* Sign up link */}
