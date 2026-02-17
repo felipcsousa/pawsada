@@ -14,6 +14,10 @@
 **Learning:** When adding features like loading spinners to components using Radix UI's `Slot` (via `asChild`), injecting the spinner as a sibling to `{children}` causes a runtime error because `Slot` expects a single React element child.
 **Action:** Conditionally render the spinner only when `asChild` is false, or wrap the content in a single element if possible (though wrapping defeats some `asChild` purposes). For `Button` specifically, disable the loading spinner visualization when `asChild` is true to maintain stability.
 
+## 2024-05-24 - Semantic Selection with Buttons
+**Learning:** Groups of buttons acting as a single-selection control (like species or wing selection) should use `aria-pressed` to indicate the active state, rather than relying solely on visual cues like border colors.
+**Action:** Add `aria-pressed={isSelected}` to buttons in selection groups and ensure icon-only buttons (like counters) always have a descriptive `aria-label`.
+
 ## 2024-05-25 - Custom Inputs and Standard Attributes
 **Learning:** Custom input components (`AuthField`) often forget to forward crucial standard attributes like `autoComplete`, breaking password manager integration.
 **Action:** Always ensure custom input wrappers expose `autoComplete` (and other standard attributes) in their prop interface to support browser autofill and accessibility tools.
