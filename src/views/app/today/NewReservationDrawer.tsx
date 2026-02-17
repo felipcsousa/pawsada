@@ -249,6 +249,7 @@ export function NewReservationDrawer({
                     size="sm"
                     onClick={handleClearTutor}
                     className="text-xs"
+                    aria-label="Voltar para busca de tutor"
                   >
                     ← Voltar para busca
                   </Button>
@@ -359,7 +360,7 @@ export function NewReservationDrawer({
                 className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => setPetCount((current) => Math.max(1, current - 1))}
                 disabled={petCount <= 1}
-                aria-label="Diminuir quantidade"
+                aria-label="Diminuir quantidade de pets"
               >
                 -
               </button>
@@ -368,7 +369,7 @@ export function NewReservationDrawer({
                 type="button"
                 className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900"
                 onClick={() => setPetCount((current) => current + 1)}
-                aria-label="Aumentar quantidade"
+aria-label="Aumentar quantidade de pets"
               >
                 +
               </button>
