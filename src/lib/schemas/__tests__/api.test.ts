@@ -84,7 +84,7 @@ describe("hotelDraftSchema", () => {
   });
 
   it("should fail when dogSizes array is too large", () => {
-    const hugeArray = Array(100).fill("small");
+    const hugeArray = Array(11).fill("small");
     const payload = {
       ...validPayload,
       step2: {
@@ -110,4 +110,3 @@ describe("hotelDraftSchema", () => {
     const result = hotelDraftSchema.safeParse(payload);
     expect(result.success).toBe(false);
   });
-});

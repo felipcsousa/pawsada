@@ -753,6 +753,110 @@ export type Database = {
         }
         Relationships: []
       }
+      support_tickets: {
+        Row: {
+          id: string
+          user_id: string | null
+          name: string
+          email: string
+          description: string
+          status: "open" | "in_progress" | "resolved" | "closed"
+          priority: "low" | "medium" | "high" | "urgent"
+          url: string | null
+          user_agent: string | null
+          metadata: Json
+          created_at: string
+          updated_at: string
+          resolved_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          name: string
+          email: string
+          description: string
+          status?: "open" | "in_progress" | "resolved" | "closed"
+          priority?: "low" | "medium" | "high" | "urgent"
+          url?: string | null
+          user_agent?: string | null
+          metadata?: Json
+          created_at?: string
+          updated_at?: string
+          resolved_at?: string | null
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          name?: string
+          email?: string
+          description?: string
+          status?: "open" | "in_progress" | "resolved" | "closed"
+          priority?: "low" | "medium" | "high" | "urgent"
+          url?: string | null
+          user_agent?: string | null
+          metadata?: Json
+          created_at?: string
+          updated_at?: string
+          resolved_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_ticket_comments: {
+        Row: {
+          id: string
+          ticket_id: string
+          user_id: string | null
+          author_name: string
+          author_email: string
+          is_internal: boolean
+          content: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          ticket_id: string
+          user_id?: string | null
+          author_name: string
+          author_email: string
+          is_internal?: boolean
+          content: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          ticket_id?: string
+          user_id?: string | null
+          author_name?: string
+          author_email?: string
+          is_internal?: boolean
+          content?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_ticket_comments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_ticket_comments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       hotel_wing_availability: {
