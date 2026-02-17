@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import { Circle, CheckCircle2 } from "lucide-react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { DashboardHeader } from "./dashboard/DashboardHeader";
@@ -17,8 +18,6 @@ import { fetchWingsByHotel } from "@/lib/supabase/wings";
 import { fetchHotelActivity, fetchReservations, updateReservationStay, type ReservationRecord } from "@/lib/supabase/reservations";
 import { buildWingCalendar, createCapacityContext } from "@/lib/capacity/capacityEngine";
 import { type WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
-import { NewReservationDrawer } from "./today/NewReservationDrawer";
-import { QuickCheckinDialog } from "./today/QuickCheckinDialog";
 import { getAvailabilityWindow } from "@/lib/reservations/availabilityWindow";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext";
@@ -29,6 +28,14 @@ import { PendingStayAction } from "./reservations/types";
 import { StayActionDialog } from "./reservations/StayActionDialog";
 import { trackEvent } from "@/lib/analytics";
 import { format } from "date-fns";
+
+// Optimize: Lazy load heavy interactive components to reduce initial bundle size
+const NewReservationDrawer = dynamic(() =>
+  import("./today/NewReservationDrawer").then((mod) => mod.NewReservationDrawer)
+);
+const QuickCheckinDialog = dynamic(() =>
+  import("./today/QuickCheckinDialog").then((mod) => mod.QuickCheckinDialog)
+);
 
 // MOCK DATA - Substituir por dados reais da API depois
 const MOCK_TIMELINE = [
@@ -43,9 +50,24 @@ const TodayDashboard = () => {
   const { toast: hookToast } = useToast();
   const queryClient = useQueryClient();
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
+  const [hasNewBookingOpened, setHasNewBookingOpened] = useState(false);
   const [isQuickCheckinOpen, setIsQuickCheckinOpen] = useState(false);
+  const [hasQuickCheckinOpened, setHasQuickCheckinOpened] = useState(false);
   const [pendingStayAction, setPendingStayAction] = useState<PendingStayAction | null>(null);
   const { startIso: weekStartIso, endIso: weekEndIso } = useMemo(() => getWeekRangeForToday(), []);
+
+  // Keep components mounted after first open to preserve exit animations and state
+  useEffect(() => {
+    if (isNewBookingOpen && !hasNewBookingOpened) {
+      setHasNewBookingOpened(true);
+    }
+  }, [isNewBookingOpen, hasNewBookingOpened]);
+
+  useEffect(() => {
+    if (isQuickCheckinOpen && !hasQuickCheckinOpened) {
+      setHasQuickCheckinOpened(true);
+    }
+  }, [isQuickCheckinOpen, hasQuickCheckinOpened]);
   const activitySinceIso = useMemo(() => getActivitySinceIso(), []);
   const todayIso = useMemo(() => format(new Date(), "yyyy-MM-dd"), []);
 
@@ -494,24 +516,28 @@ const TodayDashboard = () => {
         </div>
       </section>
 
-      <NewReservationDrawer
-        open={isNewBookingOpen}
-        onOpenChange={setIsNewBookingOpen}
-        hotel={hotelRecord}
-        wings={wingsWithAvailability}
-        availabilityStart={availabilityStartIso}
-        availabilityEnd={availabilityEndIso}
-        onCreated={handleBookingCreated}
-      />
+      {(isNewBookingOpen || hasNewBookingOpened) && (
+        <NewReservationDrawer
+          open={isNewBookingOpen}
+          onOpenChange={setIsNewBookingOpen}
+          hotel={hotelRecord}
+          wings={wingsWithAvailability}
+          availabilityStart={availabilityStartIso}
+          availabilityEnd={availabilityEndIso}
+          onCreated={handleBookingCreated}
+        />
+      )}
 
-      <QuickCheckinDialog
-        open={isQuickCheckinOpen}
-        onOpenChange={setIsQuickCheckinOpen}
-        reservations={reservations}
-        wings={wings}
-        isLoading={loadingReservations}
-        onSelectReservation={handleQuickCheckinSelection}
-      />
+      {(isQuickCheckinOpen || hasQuickCheckinOpened) && (
+        <QuickCheckinDialog
+          open={isQuickCheckinOpen}
+          onOpenChange={setIsQuickCheckinOpen}
+          reservations={reservations}
+          wings={wings}
+          isLoading={loadingReservations}
+          onSelectReservation={handleQuickCheckinSelection}
+        />
+      )}
 
       <StayActionDialog
         pendingAction={pendingStayAction}
