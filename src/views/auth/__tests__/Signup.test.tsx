@@ -87,6 +87,15 @@ describe("Signup Component", () => {
     expect(screen.getByRole("button", { name: /criar conta grátis/i })).toBeInTheDocument();
   });
 
+  it("renders inputs with correct autocomplete attributes", () => {
+    renderSignup();
+
+    expect(screen.getByLabelText(/nome completo/i)).toHaveAttribute("autocomplete", "name");
+    expect(screen.getByLabelText(/e-mail/i)).toHaveAttribute("autocomplete", "email");
+    expect(screen.getByLabelText(/^senha$/i)).toHaveAttribute("autocomplete", "new-password");
+    expect(screen.getByLabelText(/confirmar senha/i)).toHaveAttribute("autocomplete", "new-password");
+  });
+
   it("shows validation errors for empty fields", async () => {
     renderSignup();
 

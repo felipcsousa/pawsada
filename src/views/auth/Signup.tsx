@@ -116,6 +116,7 @@ export default function Signup() {
           id="name"
           label="Nome completo"
           placeholder="Seu nome"
+          autoComplete="name"
           error={errors.name?.message}
           register={register("name")}
         />
@@ -125,6 +126,7 @@ export default function Signup() {
           label="E-mail"
           type="email"
           placeholder="seu@email.com"
+          autoComplete="email"
           error={errors.email?.message}
           register={register("email")}
         />
@@ -134,6 +136,7 @@ export default function Signup() {
           label="Senha"
           type="password"
           placeholder="••••••••"
+          autoComplete="new-password"
           error={errors.password?.message}
           register={register("password")}
         >
@@ -145,6 +148,7 @@ export default function Signup() {
           label="Confirmar senha"
           type="password"
           placeholder="••••••••"
+          autoComplete="new-password"
           error={errors.confirmPassword?.message}
           register={register("confirmPassword")}
         />

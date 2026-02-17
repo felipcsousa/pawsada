@@ -89,6 +89,7 @@ export default function ForgotPassword() {
               id="email"
               type="email"
               placeholder="seu@email.com"
+              autoComplete="email"
               className={errors.email ? "border-red-500 focus-visible:ring-red-500" : ""}
               {...register("email")}
             />

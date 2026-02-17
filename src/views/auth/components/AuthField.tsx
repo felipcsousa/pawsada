@@ -13,6 +13,7 @@ interface AuthFieldProps {
     register: UseFormRegisterReturn;
     className?: string;
     children?: React.ReactNode;
+    autoComplete?: string;
 }
 
 export function AuthField({
@@ -24,6 +25,7 @@ export function AuthField({
     register,
     className = "",
     children,
+    autoComplete,
 }: AuthFieldProps) {
     const [showPassword, setShowPassword] = useState(false);
     const isPasswordType = type === "password";
@@ -43,6 +45,7 @@ export function AuthField({
                     className={`${error ? "border-red-500 focus-visible:ring-red-500" : ""} ${isPasswordType ? "pr-10" : ""}`}
                     aria-invalid={!!error}
                     aria-describedby={error ? `${id}-error` : undefined}
+                    autoComplete={autoComplete}
                     {...register}
                 />
                 {isPasswordType && (

@@ -89,6 +89,16 @@ describe("Login Component", () => {
     expect(screen.getByRole("button", { name: /entrar/i })).toBeInTheDocument();
   });
 
+  it("renders inputs with correct autocomplete attributes", () => {
+    renderLogin();
+
+    const emailInput = screen.getByLabelText(/e-mail/i);
+    const passwordInput = screen.getByLabelText("Senha");
+
+    expect(emailInput).toHaveAttribute("autocomplete", "email");
+    expect(passwordInput).toHaveAttribute("autocomplete", "current-password");
+  });
+
   it("shows validation errors for empty fields", async () => {
     const { user } = renderLogin();
 

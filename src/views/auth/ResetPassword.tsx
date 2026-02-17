@@ -130,6 +130,7 @@ const ResetPassword = () => {
             label="Nova senha"
             type="password"
             placeholder="••••••••"
+            autoComplete="new-password"
             error={errors.password?.message}
             register={register("password")}
           >
@@ -141,6 +142,7 @@ const ResetPassword = () => {
             label="Confirmar nova senha"
             type="password"
             placeholder="••••••••"
+            autoComplete="new-password"
             error={errors.confirmPassword?.message}
             register={register("confirmPassword")}
           />
