@@ -83,6 +83,22 @@ describe("hotelDraftSchema", () => {
     }
   });
 
+  it("should fail when dogSizes array is too large", () => {
+    const hugeArray = Array(100).fill("small");
+    const payload = {
+      ...validPayload,
+      step2: {
+        ...validPayload.step2,
+        dogSizes: hugeArray,
+      },
+    };
+    const result = hotelDraftSchema.safeParse(payload);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0].code).toBe("too_big");
+    }
+  });
+
   it("should fail when coverImageUrl uses javascript: protocol (XSS attempt)", () => {
     const payload = {
       ...validPayload,

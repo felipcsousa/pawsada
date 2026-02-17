@@ -45,7 +45,7 @@ export const step2Schema = z.object({
   acceptsDogs: z.boolean().default(false),
   acceptsCats: z.boolean().default(false),
   
-  dogSizes: z.array(z.enum(['small', 'medium', 'large'])).optional(),
+  dogSizes: z.array(z.enum(['small', 'medium', 'large'])).max(10).optional(),
   
   notes: z.string().max(240, "Máximo 240 caracteres").optional()
 })

@@ -1,4 +1,4 @@
-import { step1Schema } from "../onboardingSchemas";
+import { step1Schema, step2Schema } from "../onboardingSchemas";
 
 describe("onboardingSchemas - step1Schema", () => {
   const validAddress = {
@@ -104,5 +104,34 @@ describe("onboardingSchemas - step1Schema", () => {
     const result = step1Schema.safeParse(payload);
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].code).toBe("too_big");
+  });
+});
+
+describe("onboardingSchemas - step2Schema", () => {
+  const validPayload = {
+    acceptsDogs: true,
+    acceptsCats: false,
+    dogSizes: ["small", "medium"],
+    notes: "Notes",
+  };
+
+  it("should validate a correct payload", () => {
+    // @ts-expect-error - enum array issues in test
+    const result = step2Schema.safeParse(validPayload);
+    expect(result.success).toBe(true);
+  });
+
+  it("should fail when dogSizes array is too large", () => {
+    const hugeArray = Array(100).fill("small");
+    const payload = {
+      ...validPayload,
+      dogSizes: hugeArray,
+    };
+    // @ts-expect-error - enum array issues in test
+    const result = step2Schema.safeParse(payload);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0].code).toBe("too_big");
+    }
   });
 });
