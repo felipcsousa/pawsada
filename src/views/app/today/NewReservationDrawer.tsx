@@ -342,6 +342,7 @@ export function NewReservationDrawer({
                 key={value}
                 type="button"
                 onClick={() => setSpecies(value)}
+                aria-pressed={species === value}
                 className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition ${species === value ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-500 hover:border-ink-300"
                   }`}
               >
@@ -358,6 +359,7 @@ export function NewReservationDrawer({
                 className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => setPetCount((current) => Math.max(1, current - 1))}
                 disabled={petCount <= 1}
+                aria-label="Diminuir quantidade"
               >
                 -
               </button>
@@ -366,6 +368,7 @@ export function NewReservationDrawer({
                 type="button"
                 className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900"
                 onClick={() => setPetCount((current) => current + 1)}
+                aria-label="Aumentar quantidade"
               >
                 +
               </button>
@@ -411,6 +414,7 @@ export function NewReservationDrawer({
                   key={wing.id}
                   type="button"
                   onClick={() => setSelectedWingId(wing.id)}
+                  aria-pressed={selectedWingId === wing.id}
                   className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${selectedWingId === wing.id
                     ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
                     : "border-ink-200 hover:border-ink-300"
