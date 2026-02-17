@@ -36,6 +36,11 @@
 **Learning:** When using key-value stores like Redis/Vercel KV for counters, always use atomic operations (`incr`) instead of read-modify-write patterns.
 **Prevention:** Use `kv.incr` for counters and handle expiration atomically or immediately after creation. Ensure unit tests mock the KV store to simulate concurrent behavior or verify atomic calls.
 
+## 2026-06-01 - Unbounded Date Range DoS
+**Vulnerability:** The reservation validation logic included a `buildNightRange` function that iterated day-by-day from `checkInDate` to `checkOutDate`. Without an upper bound on the reservation duration, an attacker could submit a reservation spanning thousands of years, causing a Denial of Service via CPU/Memory exhaustion.
+**Learning:** Logic that iterates over user-controlled ranges (like dates or numbers) must always have strict upper bounds enforced at the schema level before reaching the business logic.
+**Prevention:** Use Zod refinements to enforce maximum duration (e.g., 90 days) on date ranges: `differenceInCalendarDays(end, start) <= MAX`.
+
 ## 2026-05-26 - XSS Risk via Zod URL Validation
 **Vulnerability:** The `z.string().url()` validator in Zod accepts `javascript:` protocol URLs (e.g., `javascript:alert(1)`), which can lead to Cross-Site Scripting (XSS) if the URL is rendered in an `href` or `src` attribute.
 **Learning:** Standard URL validation often focuses on RFC compliance where `javascript:` is a valid scheme, rather than security context.

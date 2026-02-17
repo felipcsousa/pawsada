@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { differenceInCalendarDays, parseISO } from "date-fns";
+
+const MAX_RESERVATION_DAYS = 90;
 
 const speciesValues = ["dog", "cat"] as const;
 const speciesEnum = z.enum(speciesValues);
@@ -46,13 +49,32 @@ const reservationBaseObject = z.object({
 
 /**
  * SCHEMA-02: Validates checkOutDate > checkInDate at schema level.
+ * Also enforces MAX_RESERVATION_DAYS to prevent DoS.
  */
 const dateRangeRefine = <T extends { checkInDate: string; checkOutDate: string }>(
     schema: z.ZodType<T>
 ) =>
-    schema.refine((data) => data.checkOutDate > data.checkInDate, {
-        message: "Data de saída deve ser posterior à data de entrada",
-        path: ["checkOutDate"],
+    schema.superRefine((data, ctx) => {
+        if (data.checkOutDate <= data.checkInDate) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "Data de saída deve ser posterior à data de entrada",
+                path: ["checkOutDate"],
+            });
+            return;
+        }
+
+        const start = parseISO(data.checkInDate);
+        const end = parseISO(data.checkOutDate);
+        const days = differenceInCalendarDays(end, start);
+
+        if (days > MAX_RESERVATION_DAYS) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: `A reserva não pode exceder ${MAX_RESERVATION_DAYS} dias`,
+                path: ["checkOutDate"],
+            });
+        }
     });
 
 const reservationBaseSchema = dateRangeRefine(reservationBaseObject);
