@@ -32,18 +32,31 @@ import {
 import { ReservationKpiSection } from "./reservations/ReservationKpiSection";
 import { ReservationFilterSection } from "./reservations/ReservationFilterSection";
 import { ReservationListSection } from "./reservations/ReservationListSection";
-import { ReservationDetailsDrawer } from "./reservations/ReservationDetailsDrawer";
-import { StatusChangeDialog } from "./reservations/StatusChangeDialog";
-import { StayActionDialog } from "./reservations/StayActionDialog";
-import { ReservationWingDialog } from "./reservations/ReservationWingDialog";
-import { ReservationDatesDialog } from "./reservations/ReservationDatesDialog";
-import { ReservationPetsDialog } from "./reservations/ReservationPetsDialog";
 import { ReservationWindowSelector } from "./reservations/ReservationWindowSelector";
 import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
 import { buildWingCalendar, createCapacityContext } from "@/lib/capacity/capacityEngine";
 
 const NewReservationDrawer = dynamic(() =>
   import("@/views/app/today/NewReservationDrawer").then((mod) => mod.NewReservationDrawer)
+);
+
+const ReservationDetailsDrawer = dynamic(() =>
+  import("./reservations/ReservationDetailsDrawer").then((mod) => mod.ReservationDetailsDrawer)
+);
+const StatusChangeDialog = dynamic(() =>
+  import("./reservations/StatusChangeDialog").then((mod) => mod.StatusChangeDialog)
+);
+const StayActionDialog = dynamic(() =>
+  import("./reservations/StayActionDialog").then((mod) => mod.StayActionDialog)
+);
+const ReservationWingDialog = dynamic(() =>
+  import("./reservations/ReservationWingDialog").then((mod) => mod.ReservationWingDialog)
+);
+const ReservationDatesDialog = dynamic(() =>
+  import("./reservations/ReservationDatesDialog").then((mod) => mod.ReservationDatesDialog)
+);
+const ReservationPetsDialog = dynamic(() =>
+  import("./reservations/ReservationPetsDialog").then((mod) => mod.ReservationPetsDialog)
 );
 
 export default function ReservationsPage() {
@@ -61,11 +74,37 @@ export default function ReservationsPage() {
   const [isNewReservationOpen, setIsNewReservationOpen] = useState(false);
   const [hasNewReservationOpened, setHasNewReservationOpened] = useState(false);
 
+  const [hasDetailsOpened, setHasDetailsOpened] = useState(false);
+  const [hasStatusDialogOpened, setHasStatusDialogOpened] = useState(false);
+  const [hasStayActionOpened, setHasStayActionOpened] = useState(false);
+  const [hasWingUpdateOpened, setHasWingUpdateOpened] = useState(false);
+  const [hasDatesUpdateOpened, setHasDatesUpdateOpened] = useState(false);
+  const [hasPetsUpdateOpened, setHasPetsUpdateOpened] = useState(false);
+
   useEffect(() => {
-    if (isNewReservationOpen && !hasNewReservationOpened) {
-      setHasNewReservationOpened(true);
-    }
-  }, [isNewReservationOpen, hasNewReservationOpened]);
+    if (isNewReservationOpen && !hasNewReservationOpened) setHasNewReservationOpened(true);
+    if (selectedReservation && !hasDetailsOpened) setHasDetailsOpened(true);
+    if (pendingAction && !hasStatusDialogOpened) setHasStatusDialogOpened(true);
+    if (pendingStayAction && !hasStayActionOpened) setHasStayActionOpened(true);
+    if (pendingWingUpdate && !hasWingUpdateOpened) setHasWingUpdateOpened(true);
+    if (pendingDatesUpdate && !hasDatesUpdateOpened) setHasDatesUpdateOpened(true);
+    if (pendingPetsUpdate && !hasPetsUpdateOpened) setHasPetsUpdateOpened(true);
+  }, [
+    isNewReservationOpen,
+    hasNewReservationOpened,
+    selectedReservation,
+    hasDetailsOpened,
+    pendingAction,
+    hasStatusDialogOpened,
+    pendingStayAction,
+    hasStayActionOpened,
+    pendingWingUpdate,
+    hasWingUpdateOpened,
+    pendingDatesUpdate,
+    hasDatesUpdateOpened,
+    pendingPetsUpdate,
+    hasPetsUpdateOpened,
+  ]);
 
   const today = useMemo(() => new Date(), []);
   const { startIso, endIso, setWindow } = useReservationWindow({ userId: user?.id });
@@ -683,54 +722,69 @@ export default function ReservationsPage() {
         <Plus className="h-6 w-6" />
       </Button>
 
-      <ReservationDetailsDrawer
-        reservation={selectedReservation}
-        wing={selectedReservation?.wing_id ? wingMap.get(selectedReservation.wing_id) : undefined}
-        hotel={hotel ?? null}
-        onClose={() => setSelectedReservation(null)}
-        onActionSelect={handleActionSelection}
-        onStayActionSelect={handleStayActionSelection}
-        onEditWing={(reservation) => setPendingWingUpdate(reservation)}
-        onEditDates={(reservation) => setPendingDatesUpdate(reservation)}
-        onEditPets={(reservation) => setPendingPetsUpdate(reservation)}
-        isUpdating={statusMutation.isPending}
-        isStayUpdating={stayMutation.isPending}
-        isEditingDetails={wingMutation.isPending || datesMutation.isPending || petsMutation.isPending}
-      />
+      {(selectedReservation || hasDetailsOpened) && (
+        <ReservationDetailsDrawer
+          reservation={selectedReservation}
+          wing={selectedReservation?.wing_id ? wingMap.get(selectedReservation.wing_id) : undefined}
+          hotel={hotel ?? null}
+          onClose={() => setSelectedReservation(null)}
+          onActionSelect={handleActionSelection}
+          onStayActionSelect={handleStayActionSelection}
+          onEditWing={(reservation) => setPendingWingUpdate(reservation)}
+          onEditDates={(reservation) => setPendingDatesUpdate(reservation)}
+          onEditPets={(reservation) => setPendingPetsUpdate(reservation)}
+          isUpdating={statusMutation.isPending}
+          isStayUpdating={stayMutation.isPending}
+          isEditingDetails={wingMutation.isPending || datesMutation.isPending || petsMutation.isPending}
+        />
+      )}
 
-      <StatusChangeDialog
-        pendingAction={pendingAction}
-        onClose={() => setPendingAction(null)}
-        onConfirm={handleConfirmStatusChange}
-        isSubmitting={statusMutation.isPending}
-      />
+      {(pendingAction || hasStatusDialogOpened) && (
+        <StatusChangeDialog
+          pendingAction={pendingAction}
+          onClose={() => setPendingAction(null)}
+          onConfirm={handleConfirmStatusChange}
+          isSubmitting={statusMutation.isPending}
+        />
+      )}
 
-      <StayActionDialog
-        pendingAction={pendingStayAction}
-        onClose={() => setPendingStayAction(null)}
-        onConfirm={handleConfirmStayChange}
-        isSubmitting={stayMutation.isPending}
-      />
-      <ReservationWingDialog
-        reservation={pendingWingUpdate}
-        wings={wings}
-        isSubmitting={wingMutation.isPending}
-        onClose={() => setPendingWingUpdate(null)}
-        onConfirm={(payload) => wingMutation.mutate(payload)}
-      />
-      <ReservationDatesDialog
-        reservation={pendingDatesUpdate}
-        wing={pendingDatesUpdate?.wing_id ? wingMap.get(pendingDatesUpdate.wing_id) : undefined}
-        isSubmitting={datesMutation.isPending}
-        onClose={() => setPendingDatesUpdate(null)}
-        onConfirm={(payload) => datesMutation.mutate(payload)}
-      />
-      <ReservationPetsDialog
-        reservation={pendingPetsUpdate}
-        isSubmitting={petsMutation.isPending}
-        onClose={() => setPendingPetsUpdate(null)}
-        onConfirm={(payload) => petsMutation.mutate(payload)}
-      />
+      {(pendingStayAction || hasStayActionOpened) && (
+        <StayActionDialog
+          pendingAction={pendingStayAction}
+          onClose={() => setPendingStayAction(null)}
+          onConfirm={handleConfirmStayChange}
+          isSubmitting={stayMutation.isPending}
+        />
+      )}
+
+      {(pendingWingUpdate || hasWingUpdateOpened) && (
+        <ReservationWingDialog
+          reservation={pendingWingUpdate}
+          wings={wings}
+          isSubmitting={wingMutation.isPending}
+          onClose={() => setPendingWingUpdate(null)}
+          onConfirm={(payload) => wingMutation.mutate(payload)}
+        />
+      )}
+
+      {(pendingDatesUpdate || hasDatesUpdateOpened) && (
+        <ReservationDatesDialog
+          reservation={pendingDatesUpdate}
+          wing={pendingDatesUpdate?.wing_id ? wingMap.get(pendingDatesUpdate.wing_id) : undefined}
+          isSubmitting={datesMutation.isPending}
+          onClose={() => setPendingDatesUpdate(null)}
+          onConfirm={(payload) => datesMutation.mutate(payload)}
+        />
+      )}
+
+      {(pendingPetsUpdate || hasPetsUpdateOpened) && (
+        <ReservationPetsDialog
+          reservation={pendingPetsUpdate}
+          isSubmitting={petsMutation.isPending}
+          onClose={() => setPendingPetsUpdate(null)}
+          onConfirm={(payload) => petsMutation.mutate(payload)}
+        />
+      )}
 
       {(isNewReservationOpen || hasNewReservationOpened) && (
         <NewReservationDrawer
