@@ -96,6 +96,12 @@ export const getSafeRedirectPath = (nextParam?: string | null, fallback = APP_HO
     }
 
     const url = new URL(decoded.startsWith("/") ? `http://app.local${decoded}` : decoded, "http://app.local");
+
+    // Ensure protocol is http/https to avoid javascript: attacks
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return normalizeAppPath(fallback);
+    }
+
     const pathOnly = url.pathname;
 
     if (!isAppAreaPath(pathOnly)) {

@@ -28,3 +28,41 @@ describe("appDomain env resolution", () => {
     expect(mod.isAppHostConfigured).toBe(true);
   });
 });
+
+describe("getSafeRedirectPath", () => {
+  beforeEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it("returns normalized path for valid app path", async () => {
+    const { getSafeRedirectPath } = await reloadModule();
+    expect(getSafeRedirectPath("/today")).toBe("/today");
+  });
+
+  it("returns fallback for invalid paths", async () => {
+    const { getSafeRedirectPath } = await reloadModule();
+    // /invalid is not in APP_AREA_PREFIXES
+    expect(getSafeRedirectPath("/invalid")).toBe("/today");
+  });
+
+  it("blocks javascript: protocol even if path looks valid", async () => {
+    const { getSafeRedirectPath } = await reloadModule();
+    // javascript:/app/alert(1) -> currently vulnerable, might return /alert(1)
+    // We expect it to return fallback (/today) after fix
+    expect(getSafeRedirectPath("javascript:/app/alert(1)")).toBe("/today");
+  });
+
+  it("blocks data: protocol", async () => {
+    const { getSafeRedirectPath } = await reloadModule();
+    expect(getSafeRedirectPath("data:text/html,<script>alert(1)</script>")).toBe("/today");
+  });
+
+  it("blocks file: protocol", async () => {
+    const { getSafeRedirectPath } = await reloadModule();
+    expect(getSafeRedirectPath("file:///etc/passwd")).toBe("/today");
+  });
+});
