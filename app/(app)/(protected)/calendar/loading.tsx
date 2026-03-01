@@ -29,9 +29,9 @@ export default function CalendarLoading() {
             ))}
           </div>
 
-          {/* 35 day cells (5 rows x 7 cols) */}
+          {/* 42 day cells (6 rows x 7 cols) */}
           <div className="grid grid-cols-7 gap-1 md:gap-2">
-            {Array.from({ length: 35 }).map((_, i) => (
+            {Array.from({ length: 42 }).map((_, i) => (
               <Skeleton
                 key={`day-${i}`}
                 data-testid="calendar-loading-day"

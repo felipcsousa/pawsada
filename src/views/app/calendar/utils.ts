@@ -70,7 +70,7 @@ export function buildCalendarMonthModel(params: BuildCalendarMonthModelParams): 
   const monthDate = new Date(year, month - 1, 1);
   const monthStart = startOfMonth(monthDate);
   const gridStart = startOfWeek(monthStart, { weekStartsOn: 0 });
-  
+
   // Always create a 6-week (42 day) grid
   const gridEnd = addDays(gridStart, 41);
 
@@ -95,6 +95,9 @@ export function buildCalendarMonthModel(params: BuildCalendarMonthModelParams): 
       isCheckinDay(r, dayDate)
     ).length;
 
+    // Note: checkouts use filteredReservations (not dayReservations) because
+    // reservationCoversDay uses checkIn <= day < checkOut, so the checkout day
+    // itself is excluded from dayReservations. This is intentional.
     const checkouts = filteredReservations.filter((r) =>
       isCheckoutDay(r, dayDate)
     ).length;

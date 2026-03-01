@@ -13,10 +13,10 @@ describe("CalendarLoading", () => {
     expect(weekdaySkeletons).toHaveLength(7);
   });
 
-  it("renders 35 day cell skeletons", () => {
+  it("renders 42 day cell skeletons", () => {
     render(<CalendarLoading />);
     const daySkeletons = screen.getAllByTestId("calendar-loading-day");
-    expect(daySkeletons).toHaveLength(35);
+    expect(daySkeletons).toHaveLength(42);
   });
 
   it("renders agenda panel skeleton on desktop", () => {
