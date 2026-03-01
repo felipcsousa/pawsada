@@ -26,7 +26,7 @@ import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import { buildActivityFeedItems, buildWeeklyOccupancyChartData, getActivitySinceIso, getWeekRangeForToday } from "./today/utils";
 import { PendingStayAction } from "./reservations/types";
 import { StayActionDialog } from "./reservations/StayActionDialog";
-import { trackEvent } from "@/lib/analytics";
+import Analytics from "@/lib/analytics";
 import { format } from "date-fns";
 
 // Optimize: Lazy load heavy interactive components to reduce initial bundle size
@@ -258,7 +258,7 @@ const TodayDashboard = () => {
   };
 
   const handleQuickCheckin = () => {
-    trackEvent("quick_checkin_opened");
+    Analytics.track("quick_checkin_opened");
     setIsQuickCheckinOpen(true);
   };
 
@@ -291,7 +291,7 @@ const TodayDashboard = () => {
     },
     onSuccess: (updatedReservations) => {
       hookToast({ title: "Check-in registrado", description: "Chegada confirmada com sucesso." });
-      trackEvent("quick_checkin_completed", { reservationCount: updatedReservations.length });
+      Analytics.track("quick_checkin_completed", { reservationCount: updatedReservations.length });
       queryClient.invalidateQueries({ queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso] });
       queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
       queryClient.invalidateQueries({ queryKey: ["today:activity", hotelRecord?.id, activitySinceIso] });
@@ -307,7 +307,7 @@ const TodayDashboard = () => {
         description: error instanceof Error ? error.message : "Tente novamente em instantes.",
         variant: "destructive",
       });
-      trackEvent("quick_checkin_failed");
+      Analytics.track("quick_checkin_failed");
     },
     onSettled: () => {
       setPendingStayAction(null);
