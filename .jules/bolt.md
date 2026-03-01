@@ -9,3 +9,7 @@
 ## 2024-05-24 - [Lazy Loading Dialogs with Animation]
 **Learning:** To lazy load heavy dialogs (like Drawers/Sheets) while preserving closing animations, use a `hasOpened` state. Load the component when it first opens, and keep it mounted (but hidden via `open={false}`) afterwards.
 **Action:** Use `dynamic` import + `(isOpen || hasOpened) && <Dialog open={isOpen} ... />` pattern for heavy interactive components.
+
+## 2026-02-24 - [Responsive Rendering Optimization]
+**Learning:** Rendering both mobile and desktop components and hiding one with CSS (`md:hidden`) bloats the DOM, increasing initial load and reconciliation time.
+**Action:** Use a `useIsMobileNullable` hook that returns `undefined` during SSR (rendering both hidden to ensure hydration matches) and `true/false` after hydration (rendering only the active component).

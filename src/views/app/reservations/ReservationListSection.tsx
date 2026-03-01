@@ -4,6 +4,7 @@ import { CompactReservationCard } from "./CompactReservationCard";
 import { ReservationTable } from "./ReservationTable";
 import { ClipboardList } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIsMobileNullable } from "@/hooks/use-mobile";
 
 interface ReservationListSectionProps {
     items: ReservationListItem[];
@@ -18,6 +19,8 @@ export const ReservationListSection = memo(function ReservationListSection({
     onOpenDetails,
     filterLabel,
 }: ReservationListSectionProps) {
+    const isMobile = useIsMobileNullable();
+
     const tableRows = useMemo(() => items.flatMap((item) => {
         if (item.type === "group") {
             return item.reservations.map((reservation, index) => ({
@@ -55,44 +58,48 @@ export const ReservationListSection = memo(function ReservationListSection({
     return (
         <section>
             {/* Mobile: Cards */}
-            <div className="flex flex-col gap-3 md:hidden">
-                {/*
+            {(isMobile === undefined || isMobile) && (
+                <div className="flex flex-col gap-3 md:hidden">
+                    {/*
                   Performance Note: We pass the handler directly to allow React.memo
                   in CompactReservationCard to work effectively. Do not wrap in inline functions.
                 */}
-                {items.map((item) =>
-                    item.type === "group" ? (
-                        <div key={item.groupId} className="rounded-2xl border border-brand-100 bg-brand-50/30 p-3 space-y-3">
-                            <div className="text-xs font-semibold uppercase tracking-wider text-brand-700">
-                                Pedido com {item.reservations.length} alas
+                    {items.map((item) =>
+                        item.type === "group" ? (
+                            <div key={item.groupId} className="rounded-2xl border border-brand-100 bg-brand-50/30 p-3 space-y-3">
+                                <div className="text-xs font-semibold uppercase tracking-wider text-brand-700">
+                                    Pedido com {item.reservations.length} alas
+                                </div>
+                                <div className="space-y-2">
+                                    {item.reservations.map((res) => (
+                                        <CompactReservationCard
+                                            key={res.id}
+                                            reservation={res}
+                                            onOpenDetails={onOpenDetails}
+                                        />
+                                    ))}
+                                </div>
                             </div>
-                            <div className="space-y-2">
-                                {item.reservations.map((res) => (
-                                    <CompactReservationCard
-                                        key={res.id}
-                                        reservation={res}
-                                        onOpenDetails={onOpenDetails}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    ) : (
-                        <CompactReservationCard
-                            key={item.reservation.id}
-                            reservation={item.reservation}
-                            onOpenDetails={onOpenDetails}
-                        />
-                    ),
-                )}
-            </div>
+                        ) : (
+                            <CompactReservationCard
+                                key={item.reservation.id}
+                                reservation={item.reservation}
+                                onOpenDetails={onOpenDetails}
+                            />
+                        ),
+                    )}
+                </div>
+            )}
 
             {/* Desktop: Table */}
-            <div className="hidden md:block">
-                <ReservationTable
-                    rows={tableRows}
-                    onOpenDetails={onOpenDetails}
-                />
-            </div>
+            {(isMobile === undefined || !isMobile) && (
+                <div className="hidden md:block">
+                    <ReservationTable
+                        rows={tableRows}
+                        onOpenDetails={onOpenDetails}
+                    />
+                </div>
+            )}
         </section>
     );
 });
