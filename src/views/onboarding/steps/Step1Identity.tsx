@@ -356,7 +356,7 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
         <div className="pt-4 border-t border-ink-200">
           <h3 className="text-lg font-semibold text-ink-900 mb-4">Horários padrão</h3>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="checkInTime" className="text-sm font-medium text-ink-900">
                 Check-in

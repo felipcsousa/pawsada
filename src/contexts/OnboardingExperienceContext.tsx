@@ -82,7 +82,7 @@ export function OnboardingExperienceProvider({ children }: { children: ReactNode
     <OnboardingExperienceContext.Provider value={contextValue}>
       {children}
       <Dialog open={isModalOpen} onOpenChange={(open) => (open ? setIsModalOpen(true) : handleModalClose())}>
-        <DialogContent className="max-w-fit w-auto border-none bg-transparent p-0 shadow-none">
+        <DialogContent className="max-w-full w-full h-full md:max-w-fit md:w-auto md:h-auto border-none bg-transparent p-0 shadow-none overflow-hidden">
           <Onboarding variant="modal" />
         </DialogContent>
       </Dialog>
