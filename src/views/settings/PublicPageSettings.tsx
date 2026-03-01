@@ -415,13 +415,16 @@ const PublicPageSettings = () => {
                 {/* Accent Color */}
                 <div className="grid sm:grid-cols-[1fr_auto] gap-4 items-start">
                   <div className="space-y-1">
-                    <label className="text-sm font-medium text-ink-900">Cor de Destaque</label>
+                    <label htmlFor="hotel-accent-color" className="text-sm font-medium text-ink-900">
+                      Cor de Destaque
+                    </label>
                     <p className="text-xs text-ink-500 max-w-sm">Esta cor será aplicada em botões principais, ícones e elementos de destaque na sua página pública.</p>
                   </div>
                   <div className="flex items-center gap-3 bg-ink-50 px-3 py-2 rounded-lg ring-1 ring-ink-200/50">
                     <div className="relative">
                       <div className="w-8 h-8 rounded-full shadow-sm ring-1 ring-black/10" style={{ backgroundColor: formState.accent_color || "#7C3AED" }} />
                       <Input
+                        id="hotel-accent-color"
                         type="color"
                         value={formState.accent_color || "#7C3AED"}
                         onChange={(e) => setFormState(curr => curr ? ({ ...curr, accent_color: e.target.value }) : curr)}
@@ -451,7 +454,9 @@ const PublicPageSettings = () => {
                 {/* Description */}
                 <div className="space-y-3">
                   <div className="flex justify-between items-center">
-                    <label className="text-sm font-medium text-ink-900">Bio / Descrição</label>
+                    <label htmlFor="hotel-description" className="text-sm font-medium text-ink-900">
+                      Bio / Descrição
+                    </label>
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] uppercase tracking-wider font-semibold text-ink-400">{formState.show_description_public ? "Visível" : "Oculto"}</span>
                       <Switch checked={formState.show_description_public} onCheckedChange={() => handleToggle("show_description_public")} />
@@ -459,6 +464,8 @@ const PublicPageSettings = () => {
                   </div>
                   <div className="relative">
                     <Textarea
+                      id="hotel-description"
+                      aria-describedby="hotel-description-counter"
                       value={formState.description}
                       onChange={(e) => setFormState(curr => curr ? ({ ...curr, description: e.target.value }) : curr)}
                       onBlur={(e) => handleBlurField("description", e.target.value)}
@@ -466,7 +473,10 @@ const PublicPageSettings = () => {
                       placeholder="Ex: No Pet Paradise, seu melhor amigo é tratado como realeza..."
                       maxLength={500}
                     />
-                    <div className="absolute bottom-3 right-3 text-xs text-ink-400 font-mono bg-white/50 px-1 rounded-md">
+                    <div
+                      id="hotel-description-counter"
+                      className="absolute bottom-3 right-3 text-xs text-ink-400 font-mono bg-white/50 px-1 rounded-md"
+                    >
                       {formState.description.length}/500
                     </div>
                   </div>
