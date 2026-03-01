@@ -71,14 +71,21 @@ export default function Onboarding({ variant = "page" }: OnboardingProps) {
 
   const cardClasses = cn(
     "bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col md:flex-row w-full transition-all",
-    isModalVariant ? "w-[90vw] max-w-5xl h-[600px] md:h-[650px]" : "max-w-5xl md:min-h-[600px]"
+    isModalVariant 
+      ? "w-full md:w-[90vw] max-w-5xl h-full md:h-[650px] max-h-[90dvh] md:max-h-[calc(100dvh-4rem)]" 
+      : "max-w-5xl md:min-h-[600px]"
   );
 
-  // Sidebar width
-  const sidebarClasses = "w-full md:w-[320px] lg:w-[360px] flex-shrink-0";
+  // Sidebar width - hidden on mobile for modal to save space
+  const sidebarClasses = cn(
+    "flex-shrink-0",
+    isModalVariant 
+      ? "hidden md:block md:w-[320px] lg:w-[360px]" 
+      : "w-full md:w-[320px] lg:w-[360px]"
+  );
 
-  // Content area
-  const contentClasses = "flex-1 overflow-y-auto p-6 md:p-10 relative";
+  // Content area - ensure scrollable on mobile with keyboard
+  const contentClasses = "flex-1 overflow-y-auto overscroll-contain p-4 md:p-6 lg:p-10 relative min-h-0";
 
   return (
     <div className={outerWrapperClasses}>

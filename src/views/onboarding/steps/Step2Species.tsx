@@ -86,7 +86,7 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
             Espécies aceitas <span className="text-destructive">*</span>
           </legend>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <Controller
               name="acceptsDogs"
               control={control}
@@ -135,7 +135,7 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
               name="dogSizes"
               control={control}
               render={({ field }) => (
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {[
                     { value: 'small' as const, label: 'Pequeno', description: 'Até 10kg' },
                     { value: 'medium' as const, label: 'Médio', description: '10-25kg' },
