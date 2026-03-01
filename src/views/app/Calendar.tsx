@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { format, startOfMonth, endOfMonth, addMonths, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, CalendarDays, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,16 +19,28 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchWingsByHotel } from "@/lib/supabase/wings";
-import { fetchReservations, type ReservationRecord } from "@/lib/supabase/reservations";
+import { 
+  fetchReservations, 
+  updateReservationStatus,
+  updateReservationStay,
+  type ReservationRecord,
+  type ReservationStatus,
+} from "@/lib/supabase/reservations";
 import { buildCalendarMonthModel } from "./calendar/utils";
 import type { CalendarStatusFilter } from "./calendar/types";
 import { CalendarMonthGrid } from "./calendar/components/CalendarMonthGrid";
 import { CalendarDayAgenda } from "./calendar/components/CalendarDayAgenda";
+import type { PendingAction, PendingStayAction } from "./reservations/types";
+import { StatusChangeDialog } from "./reservations/StatusChangeDialog";
+import { StayActionDialog } from "./reservations/StayActionDialog";
+import { ReservationDetailsDrawer } from "./reservations/ReservationDetailsDrawer";
+import { getCalendarQuickAction } from "./calendar/actionRules";
 
 export default function CalendarPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const isMobile = useIsMobile();
+  const queryClient = useQueryClient();
 
   const [visibleMonth, setVisibleMonth] = useState(new Date());
   const [selectedDateIso, setSelectedDateIso] = useState(format(new Date(), "yyyy-MM-dd"));
@@ -36,6 +48,8 @@ export default function CalendarPage() {
   const [statusFilter, setStatusFilter] = useState<CalendarStatusFilter>("all");
   const [openMobileAgenda, setOpenMobileAgenda] = useState(false);
   const [selectedReservation, setSelectedReservation] = useState<ReservationRecord | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [pendingStayAction, setPendingStayAction] = useState<PendingStayAction | null>(null);
 
   const { data: hotel, isLoading: loadingHotel } = useQuery({
     queryKey: ["hotel:owner", user?.id],
@@ -74,6 +88,126 @@ export default function CalendarPage() {
     });
   }, [visibleMonth, reservations, selectedDateIso, wingFilter, statusFilter]);
 
+  // Status Mutation
+  const statusMutation = useMutation({
+    mutationFn: async ({ id, target, note }: { id: string; target: ReservationStatus; note?: string | null }) => {
+      return updateReservationStatus({
+        id,
+        status: target,
+        note: note ?? undefined,
+        actorId: user?.id ?? null,
+        actorName: user?.user_metadata?.full_name ?? user?.email ?? null,
+        actorEmail: user?.email ?? null,
+      });
+    },
+    onSuccess: (_, variables) => {
+      toast({ title: "Status atualizado", description: "Reserva atualizada com sucesso." });
+      queryClient.invalidateQueries({ queryKey: ["calendar:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
+      setSelectedReservation((current) =>
+        current && current.id === variables.id ? { ...current, status: variables.target } : current,
+      );
+    },
+    onError: (error) => {
+      toast({
+        title: "Não foi possível atualizar",
+        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      setPendingAction(null);
+    },
+  });
+
+  // Stay Mutation
+  const stayMutation = useMutation({
+    mutationFn: async (payload: {
+      reservations: ReservationRecord[];
+      action: "check_in" | "check_out" | "no_show" | "revert_no_show";
+      timestampIso: string;
+      note?: string | null;
+      checkOutDate?: string;
+      finalTotalAmount?: number | null;
+    }) => {
+      const updates = await Promise.all(
+        payload.reservations.map((reservation) =>
+          updateReservationStay({
+            id: reservation.id,
+            stayStatus:
+              payload.action === "check_in"
+                ? "checked_in"
+                : payload.action === "check_out"
+                ? "checked_out"
+                : payload.action === "no_show"
+                ? "no_show"
+                : "not_arrived",
+            actualCheckInAt: payload.action === "check_in" ? payload.timestampIso : undefined,
+            actualCheckOutAt: payload.action === "check_out" ? payload.timestampIso : undefined,
+            checkedInBy: payload.action === "check_in" ? user?.id ?? null : undefined,
+            checkedOutBy: payload.action === "check_out" ? user?.id ?? null : undefined,
+            checkInNote: payload.action === "check_in" ? payload.note ?? null : undefined,
+            checkOutNote: payload.action === "check_out" ? payload.note ?? null : undefined,
+            noShowNote: payload.action === "no_show" ? payload.note ?? null : undefined,
+            checkOutDate: payload.action === "check_out" ? payload.checkOutDate : undefined,
+            finalTotalAmount: payload.action === "check_out" ? payload.finalTotalAmount : undefined,
+          }),
+        ),
+      );
+      return updates.filter(Boolean);
+    },
+    onSuccess: (updatedReservations) => {
+      toast({ title: "Estadia atualizada", description: "Check-in/check-out registrado com sucesso." });
+      queryClient.invalidateQueries({ queryKey: ["calendar:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
+      updatedReservations.forEach((updated) => {
+        if (updated?.id) {
+          queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
+        }
+      });
+      setSelectedReservation((current) => {
+        if (!current) return current;
+        const updated = updatedReservations.find((item) => item?.id === current.id);
+        return updated ? { ...current, ...updated } : current;
+      });
+    },
+    onError: (error) => {
+      let title = "Não foi possível atualizar";
+      let description = "Tente novamente em instantes.";
+
+      if (error instanceof Error) {
+        if (error.message.includes("Transição inválida")) {
+          title = "⚠️ Ação não disponível";
+          if (error.message.includes("checked_out") && error.message.includes("not_arrived")) {
+            description = "Este hóspede ainda não fez check-in. Faça o check-in primeiro.";
+          } else if (error.message.includes("no_show") && error.message.includes("checked_in")) {
+            description = "Este hóspede já fez check-in. Use 'check-out' para finalizar a estadia.";
+          } else if (error.message.includes("checked_in") && error.message.includes("checked_out")) {
+            description = "Esta estadia já foi encerrada e não pode ser reaberta.";
+          } else {
+            description = error.message;
+          }
+        } else {
+          description = error.message;
+        }
+      }
+
+      toast({
+        title,
+        description,
+        variant: "destructive",
+        duration: 6000,
+      });
+    },
+    onSettled: () => {
+      setPendingStayAction(null);
+    },
+  });
+
   const handlePrevMonth = () => {
     setVisibleMonth((prev) => subMonths(prev, 1));
   };
@@ -97,18 +231,55 @@ export default function CalendarPage() {
 
   const handleOpenDetails = (reservation: ReservationRecord) => {
     setSelectedReservation(reservation);
-    // TODO: Open details drawer/dialog
-    toast({
-      title: "Detalhes da reserva",
-      description: `${reservation.tutor_name} - ${reservation.pet_count} pets`,
-    });
   };
 
   const handleQuickAction = (reservationId: string) => {
-    // TODO: Implement quick actions (check-in/check-out)
-    toast({
-      title: "Ação rápida",
-      description: `Reserva ${reservationId}`,
+    const reservation = reservations.find((r) => r.id === reservationId);
+    if (!reservation) return;
+
+    const quickAction = getCalendarQuickAction(reservation, selectedDateIso);
+    if (!quickAction) return;
+
+    if (quickAction.kind === "stay") {
+      setPendingStayAction({
+        reservation,
+        action: quickAction.stayAction,
+      });
+    } else {
+      setPendingAction({ reservation, action: quickAction.statusAction });
+    }
+  };
+
+  const handleConfirmStatusChange = (note?: string | null) => {
+    if (!pendingAction) return;
+    statusMutation.mutate({
+      id: pendingAction.reservation.id,
+      target: pendingAction.action.target,
+      note: note ?? undefined,
+    });
+  };
+
+  const handleConfirmStayChange = (payload: {
+    action: PendingStayAction["action"];
+    timestampIso: string;
+    checkOutDate?: string;
+    finalTotalAmount?: number | null;
+    note?: string | null;
+    applyToGroup?: boolean;
+  }) => {
+    if (!pendingStayAction) return;
+    const groupReservations = pendingStayAction.groupReservations ?? [];
+    const targets =
+      payload.applyToGroup && groupReservations.length > 1
+        ? groupReservations
+        : [pendingStayAction.reservation];
+    stayMutation.mutate({
+      reservations: targets,
+      action: payload.action,
+      timestampIso: payload.timestampIso,
+      checkOutDate: payload.checkOutDate,
+      finalTotalAmount: payload.finalTotalAmount,
+      note: payload.note,
     });
   };
 
@@ -248,6 +419,34 @@ export default function CalendarPage() {
           )}
         </section>
       )}
+
+      {/* Dialogs */}
+      <ReservationDetailsDrawer
+        reservation={selectedReservation}
+        onClose={() => setSelectedReservation(null)}
+        onActionSelect={(reservation, action) => setPendingAction({ reservation, action })}
+        onStayActionSelect={(reservation, action) => setPendingStayAction({ reservation, action })}
+        onEditWing={() => { /* Calendar view doesn't support wing editing */ }}
+        onEditDates={() => { /* Calendar view doesn't support date editing */ }}
+        onEditPets={() => { /* Calendar view doesn't support pet editing */ }}
+        isUpdating={statusMutation.isPending}
+        isStayUpdating={stayMutation.isPending}
+        isEditingDetails={false}
+      />
+
+      <StatusChangeDialog
+        pendingAction={pendingAction}
+        onClose={() => setPendingAction(null)}
+        onConfirm={handleConfirmStatusChange}
+        isSubmitting={statusMutation.isPending}
+      />
+
+      <StayActionDialog
+        pendingAction={pendingStayAction}
+        onClose={() => setPendingStayAction(null)}
+        onConfirm={handleConfirmStayChange}
+        isSubmitting={stayMutation.isPending}
+      />
     </main>
   );
 }

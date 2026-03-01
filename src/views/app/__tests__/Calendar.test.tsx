@@ -1,5 +1,6 @@
 import React from "react";
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { render, screen, waitFor, act, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 
@@ -8,9 +9,12 @@ jest.mock("@/hooks/useAuth");
 jest.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => false,
 }));
+
+const mockToast = jest.fn();
 jest.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: jest.fn() }),
+  useToast: () => ({ toast: mockToast }),
 }));
+
 jest.mock("@/lib/supabase/hotels");
 jest.mock("@/lib/supabase/reservations");
 jest.mock("@/lib/supabase/wings");
@@ -26,17 +30,99 @@ jest.mock("../calendar/components/CalendarMonthGrid", () => ({
   ),
 }));
 
+// Mock CalendarDayAgenda with quick action handlers
+let quickActionHandler: (reservationId: string) => void;
+let openDetailsHandler: (reservation: any) => void;
+
 jest.mock("../calendar/components/CalendarDayAgenda", () => ({
-  CalendarDayAgenda: ({ selectedDateIso, openMobile, onOpenMobileChange, reservations }: any) => (
-    <div data-testid="day-agenda">
-      <div data-testid="selected-date">{selectedDateIso}</div>
-      <div data-testid="mobile-open">{openMobile ? "open" : "closed"}</div>
-      <div data-testid="reservations-count">{reservations.length}</div>
-      <button data-testid="close-mobile" onClick={() => onOpenMobileChange(false)}>
-        Close Mobile
-      </button>
-    </div>
-  ),
+  CalendarDayAgenda: ({ selectedDateIso, openMobile, onOpenMobileChange, reservations, onQuickAction, onOpenDetails }: any) => {
+    quickActionHandler = onQuickAction;
+    openDetailsHandler = onOpenDetails;
+    return (
+      <div data-testid="day-agenda">
+        <div data-testid="selected-date">{selectedDateIso}</div>
+        <div data-testid="mobile-open">{openMobile ? "open" : "closed"}</div>
+        <div data-testid="reservations-count">{reservations.length}</div>
+        <button data-testid="close-mobile" onClick={() => onOpenMobileChange(false)}>
+          Close Mobile
+        </button>
+        {reservations.map((r: any) => (
+          <div key={r.id} data-testid={`reservation-${r.id}`}>
+            <button
+              data-testid={`quick-action-${r.id}`}
+              onClick={() => onQuickAction?.(r.id)}
+            >
+              Quick Action
+            </button>
+            <button
+              data-testid={`open-details-${r.id}`}
+              onClick={() => onOpenDetails?.(r)}
+            >
+              Open Details
+            </button>
+          </div>
+        ))}
+      </div>
+    );
+  },
+}));
+
+// Mock reservation dialogs
+jest.mock("../reservations/StatusChangeDialog", () => ({
+  StatusChangeDialog: ({ pendingAction, onClose, onConfirm, isSubmitting }: any) => {
+    if (!pendingAction) return null;
+    return (
+      <div data-testid="status-change-dialog">
+        <div data-testid="status-action">{pendingAction.action.label}</div>
+        <div data-testid="status-target">{pendingAction.action.target}</div>
+        <button data-testid="confirm-status" onClick={() => onConfirm("test-note")} disabled={isSubmitting}>
+          {isSubmitting ? "Saving..." : "Confirm"}
+        </button>
+        <button data-testid="close-status" onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    );
+  },
+}));
+
+jest.mock("../reservations/StayActionDialog", () => ({
+  StayActionDialog: ({ pendingAction, onClose, onConfirm, isSubmitting }: any) => {
+    if (!pendingAction) return null;
+    return (
+      <div data-testid="stay-action-dialog">
+        <div data-testid="stay-action">{pendingAction.action}</div>
+        <button 
+          data-testid="confirm-stay" 
+          onClick={() => onConfirm({ 
+            action: pendingAction.action, 
+            timestampIso: new Date().toISOString(),
+            note: "test-note"
+          })} 
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Saving..." : "Confirm"}
+        </button>
+        <button data-testid="close-stay" onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    );
+  },
+}));
+
+jest.mock("../reservations/ReservationDetailsDrawer", () => ({
+  ReservationDetailsDrawer: ({ reservation, onClose }: any) => {
+    if (!reservation) return null;
+    return (
+      <div data-testid="details-drawer">
+        <div data-testid="drawer-reservation-id">{reservation.id}</div>
+        <button data-testid="close-details" onClick={onClose}>
+          Close
+        </button>
+      </div>
+    );
+  },
 }));
 
 jest.mock("lucide-react", () => ({
@@ -49,7 +135,6 @@ jest.mock("lucide-react", () => ({
 // Mock UI components that use Radix UI
 jest.mock("@/components/ui/select", () => ({
   Select: ({ children, value, onValueChange }: any) => {
-    // Extract options from children
     const options: Array<{ value: string; label: string }> = [];
     const extractOptions = (child: any) => {
       if (!child) return;
@@ -94,22 +179,637 @@ jest.mock("@/components/ui/skeleton", () => ({
 import CalendarPage from "../Calendar";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
-import { fetchReservations } from "@/lib/supabase/reservations";
+import { fetchReservations, updateReservationStatus, updateReservationStay } from "@/lib/supabase/reservations";
 import { fetchWingsByHotel } from "@/lib/supabase/wings";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: false,
-    },
-  },
+describe("CalendarPage Quick Actions", () => {
+  const mockUser = { 
+    id: "user-1", 
+    email: "test@example.com",
+    user_metadata: { full_name: "Test User" }
+  };
+  const mockHotel = { id: "hotel-1", owner_id: "user-1", name: "Hotel Teste" };
+  const mockWings = [
+    { id: "wing-1", name: "Ala A", hotel_id: "hotel-1" },
+    { id: "wing-2", name: "Ala B", hotel_id: "hotel-1" },
+  ];
+  
+  // Confirmed reservation ready for check-in
+  const mockConfirmedReservation = {
+    id: "res-confirmed",
+    status: "confirmed",
+    stay_status: "not_arrived",
+    check_in_date: "2026-03-01",
+    check_out_date: "2026-03-05",
+    tutor_name: "John Doe",
+    pet_count: 2,
+    wing_id: "wing-1",
+    hotel_id: "hotel-1",
+    tutor_id: "tutor-1",
+  };
+  
+  // Pending reservation ready for contact (overlaps with March 1)
+  const mockPendingReservation = {
+    id: "res-pending",
+    status: "pending_owner_confirmation",
+    stay_status: "not_arrived",
+    check_in_date: "2026-03-01",
+    check_out_date: "2026-03-05",
+    tutor_name: "Jane Smith",
+    pet_count: 1,
+    wing_id: "wing-2",
+    hotel_id: "hotel-1",
+    tutor_id: "tutor-2",
+  };
+  
+  // Checked-in reservation ready for check-out (overlaps with March 1)
+  const mockCheckedInReservation = {
+    id: "res-checked-in",
+    status: "confirmed",
+    stay_status: "checked_in",
+    check_in_date: "2026-02-28",
+    check_out_date: "2026-03-05",
+    tutor_name: "Bob Wilson",
+    pet_count: 1,
+    wing_id: "wing-1",
+    hotel_id: "hotel-1",
+    tutor_id: "tutor-3",
+  };
+
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockToast.mockClear();
+    
+    queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+        },
+      },
+    });
+    
+    (useAuth as jest.Mock).mockReturnValue({ user: mockUser });
+    (fetchHotelByOwner as jest.Mock).mockResolvedValue(mockHotel);
+    (fetchWingsByHotel as jest.Mock).mockResolvedValue(mockWings);
+    
+    // Default reservations with all types
+    (fetchReservations as jest.Mock).mockResolvedValue([
+      mockConfirmedReservation,
+      mockPendingReservation,
+      mockCheckedInReservation,
+    ]);
+    
+    queryClient.clear();
+  });
+
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+
+  describe("Dialog Rendering", () => {
+    it("opens status dialog when quick action clicked on pending reservation", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Click quick action on pending reservation
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockPendingReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      // Status dialog should open
+      await waitFor(() => {
+        expect(screen.getByTestId("status-change-dialog")).toBeInTheDocument();
+      });
+
+      // Should show action for marking contact
+      expect(screen.getByTestId("status-action")).toHaveTextContent("Marcar contato");
+    });
+
+    it("opens stay dialog when quick action clicked on confirmed not_arrived reservation", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Click quick action on confirmed reservation
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockConfirmedReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      // Stay dialog should open for check-in
+      await waitFor(() => {
+        expect(screen.getByTestId("stay-action-dialog")).toBeInTheDocument();
+      });
+
+      expect(screen.getByTestId("stay-action")).toHaveTextContent("check_in");
+    });
+
+    it("opens stay dialog when quick action clicked on checked_in reservation", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Click quick action on checked-in reservation
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockCheckedInReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      // Stay dialog should open for check-out
+      await waitFor(() => {
+        expect(screen.getByTestId("stay-action-dialog")).toBeInTheDocument();
+      });
+
+      expect(screen.getByTestId("stay-action")).toHaveTextContent("check_out");
+    });
+
+    it("opens details drawer when open details clicked", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Click open details on confirmed reservation
+      const detailsBtn = screen.getByTestId(`open-details-${mockConfirmedReservation.id}`);
+      await act(async () => {
+        detailsBtn.click();
+      });
+
+      // Details drawer should open
+      await waitFor(() => {
+        expect(screen.getByTestId("details-drawer")).toBeInTheDocument();
+      });
+
+      expect(screen.getByTestId("drawer-reservation-id")).toHaveTextContent(mockConfirmedReservation.id);
+    });
+  });
+
+  describe("Status Mutation", () => {
+    it("submits status change and invalidates queries", async () => {
+      const mockUpdatedReservation = {
+        ...mockPendingReservation,
+        status: "owner_contacted",
+      };
+      
+      (updateReservationStatus as jest.Mock).mockResolvedValue(mockUpdatedReservation);
+
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Open status dialog
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockPendingReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("status-change-dialog")).toBeInTheDocument();
+      });
+
+      // Confirm status change
+      const confirmBtn = screen.getByTestId("confirm-status");
+      await act(async () => {
+        confirmBtn.click();
+      });
+
+      // Should call updateReservationStatus
+      await waitFor(() => {
+        expect(updateReservationStatus).toHaveBeenCalledWith({
+          id: mockPendingReservation.id,
+          status: "owner_contacted",
+          actorId: mockUser.id,
+          actorName: mockUser.user_metadata.full_name,
+          actorEmail: mockUser.email,
+          note: "test-note",
+        });
+      });
+
+      // Should show success toast
+      await waitFor(() => {
+        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+          title: "Status atualizado",
+          description: "Reserva atualizada com sucesso.",
+        }));
+      });
+
+      // Dialog should close
+      await waitFor(() => {
+        expect(screen.queryByTestId("status-change-dialog")).not.toBeInTheDocument();
+      });
+    });
+
+    it("shows error toast on status mutation failure", async () => {
+      const error = new Error("Failed to update");
+      (updateReservationStatus as jest.Mock).mockRejectedValue(error);
+
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Open status dialog
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockPendingReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("status-change-dialog")).toBeInTheDocument();
+      });
+
+      // Confirm status change
+      const confirmBtn = screen.getByTestId("confirm-status");
+      await act(async () => {
+        confirmBtn.click();
+      });
+
+      // Should show error toast
+      await waitFor(() => {
+        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+          title: "Não foi possível atualizar",
+          variant: "destructive",
+        }));
+      });
+    });
+  });
+
+  describe("Stay Mutation", () => {
+    it("submits check-in and invalidates queries", async () => {
+      const mockUpdatedReservation = {
+        ...mockConfirmedReservation,
+        stay_status: "checked_in",
+        actual_check_in_at: new Date().toISOString(),
+      };
+      
+      (updateReservationStay as jest.Mock).mockResolvedValue(mockUpdatedReservation);
+
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Open stay dialog
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockConfirmedReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("stay-action-dialog")).toBeInTheDocument();
+      });
+
+      // Confirm stay action
+      const confirmBtn = screen.getByTestId("confirm-stay");
+      await act(async () => {
+        confirmBtn.click();
+      });
+
+      // Should call updateReservationStay
+      await waitFor(() => {
+        expect(updateReservationStay).toHaveBeenCalledWith(expect.objectContaining({
+          id: mockConfirmedReservation.id,
+          stayStatus: "checked_in",
+        }));
+      });
+
+      // Should show success toast
+      await waitFor(() => {
+        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+          title: "Estadia atualizada",
+          description: "Check-in/check-out registrado com sucesso.",
+        }));
+      });
+
+      // Dialog should close
+      await waitFor(() => {
+        expect(screen.queryByTestId("stay-action-dialog")).not.toBeInTheDocument();
+      });
+    });
+
+    it("submits check-out and invalidates queries", async () => {
+      const mockUpdatedReservation = {
+        ...mockCheckedInReservation,
+        stay_status: "checked_out",
+        actual_check_out_at: new Date().toISOString(),
+      };
+      
+      (updateReservationStay as jest.Mock).mockResolvedValue(mockUpdatedReservation);
+
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Open stay dialog for check-out
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockCheckedInReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("stay-action-dialog")).toBeInTheDocument();
+      });
+
+      // Confirm stay action
+      const confirmBtn = screen.getByTestId("confirm-stay");
+      await act(async () => {
+        confirmBtn.click();
+      });
+
+      // Should call updateReservationStay
+      await waitFor(() => {
+        expect(updateReservationStay).toHaveBeenCalledWith(expect.objectContaining({
+          id: mockCheckedInReservation.id,
+          stayStatus: "checked_out",
+        }));
+      });
+    });
+
+    it("shows error toast on stay mutation failure", async () => {
+      const error = new Error("Invalid state transition");
+      (updateReservationStay as jest.Mock).mockRejectedValue(error);
+
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Open stay dialog
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockConfirmedReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("stay-action-dialog")).toBeInTheDocument();
+      });
+
+      // Confirm stay action
+      const confirmBtn = screen.getByTestId("confirm-stay");
+      await act(async () => {
+        confirmBtn.click();
+      });
+
+      // Should show error toast
+      await waitFor(() => {
+        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+          title: "Não foi possível atualizar",
+          variant: "destructive",
+        }));
+      });
+    });
+  });
+
+  describe("Cache Invalidation", () => {
+    it("invalidates calendar queries after status mutation", async () => {
+      const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+      
+      (updateReservationStatus as jest.Mock).mockResolvedValue(mockPendingReservation);
+
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Trigger status mutation
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockPendingReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("status-change-dialog")).toBeInTheDocument();
+      });
+
+      const confirmBtn = screen.getByTestId("confirm-status");
+      await act(async () => {
+        confirmBtn.click();
+      });
+
+      // Should invalidate relevant queries
+      await waitFor(() => {
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["calendar:reservations"] });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["hotel:reservations"] });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["today:reservations"] });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["today:activity"] });
+      });
+
+      invalidateSpy.mockRestore();
+    });
+
+    it("invalidates calendar queries after stay mutation", async () => {
+      const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
+      
+      (updateReservationStay as jest.Mock).mockResolvedValue(mockConfirmedReservation);
+
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Trigger stay mutation
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockConfirmedReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("stay-action-dialog")).toBeInTheDocument();
+      });
+
+      const confirmBtn = screen.getByTestId("confirm-stay");
+      await act(async () => {
+        confirmBtn.click();
+      });
+
+      // Should invalidate relevant queries
+      await waitFor(() => {
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["calendar:reservations"] });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["hotel:reservations"] });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["today:reservations"] });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["today:activity"] });
+      });
+
+      invalidateSpy.mockRestore();
+    });
+  });
+
+  describe("Dialog Close Behavior", () => {
+    it("closes status dialog on cancel", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Open status dialog
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockPendingReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("status-change-dialog")).toBeInTheDocument();
+      });
+
+      // Cancel
+      const cancelBtn = screen.getByTestId("close-status");
+      await act(async () => {
+        cancelBtn.click();
+      });
+
+      // Dialog should close
+      await waitFor(() => {
+        expect(screen.queryByTestId("status-change-dialog")).not.toBeInTheDocument();
+      });
+    });
+
+    it("closes stay dialog on cancel", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Open stay dialog
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockConfirmedReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("stay-action-dialog")).toBeInTheDocument();
+      });
+
+      // Cancel
+      const cancelBtn = screen.getByTestId("close-stay");
+      await act(async () => {
+        cancelBtn.click();
+      });
+
+      // Dialog should close
+      await waitFor(() => {
+        expect(screen.queryByTestId("stay-action-dialog")).not.toBeInTheDocument();
+      });
+    });
+
+    it("closes details drawer on close", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Open details drawer
+      const detailsBtn = screen.getByTestId(`open-details-${mockConfirmedReservation.id}`);
+      await act(async () => {
+        detailsBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("details-drawer")).toBeInTheDocument();
+      });
+
+      // Close drawer
+      const closeBtn = screen.getByTestId("close-details");
+      await act(async () => {
+        closeBtn.click();
+      });
+
+      // Drawer should close
+      await waitFor(() => {
+        expect(screen.queryByTestId("details-drawer")).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  describe("Edge Cases", () => {
+    it("handles quick action on non-existent reservation gracefully", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Directly call handleQuickAction with non-existent ID
+      await act(async () => {
+        quickActionHandler("non-existent-id");
+      });
+
+      // Should not crash - no dialog should open
+      expect(screen.queryByTestId("status-change-dialog")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("stay-action-dialog")).not.toBeInTheDocument();
+    });
+
+    it("prevents multiple simultaneous submissions", async () => {
+      // Slow mock to test loading state
+      let resolveUpdate: (value: any) => void;
+      const updatePromise = new Promise((resolve) => {
+        resolveUpdate = resolve;
+      });
+      (updateReservationStatus as jest.Mock).mockReturnValue(updatePromise);
+
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Open status dialog
+      const quickActionBtn = screen.getByTestId(`quick-action-${mockPendingReservation.id}`);
+      await act(async () => {
+        quickActionBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("status-change-dialog")).toBeInTheDocument();
+      });
+
+      // Click confirm (starts loading)
+      const confirmBtn = screen.getByTestId("confirm-status");
+      await act(async () => {
+        confirmBtn.click();
+      });
+
+      // Button should show loading state
+      await waitFor(() => {
+        expect(confirmBtn).toHaveTextContent("Saving...");
+      });
+
+      // Resolve the promise
+      await act(async () => {
+        resolveUpdate(mockPendingReservation);
+      });
+
+      // Should complete and close
+      await waitFor(() => {
+        expect(screen.queryByTestId("status-change-dialog")).not.toBeInTheDocument();
+      });
+    });
+  });
 });
 
-const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-);
-
-describe("CalendarPage", () => {
+describe("CalendarPage - Original Tests", () => {
   const mockUser = { id: "user-1", email: "test@example.com" };
   const mockHotel = { id: "hotel-1", owner_id: "user-1", name: "Hotel Teste" };
   const mockWings = [
@@ -139,13 +839,19 @@ describe("CalendarPage", () => {
     },
   ];
 
+  let queryClient: QueryClient;
+
   beforeEach(() => {
     jest.clearAllMocks();
-    // Reset modules and re-mock useIsMobile for each test
-    jest.resetModules();
-    jest.doMock("@/hooks/use-mobile", () => ({
-      useIsMobile: () => false,
-    }));
+    
+    queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+        },
+      },
+    });
+    
     (useAuth as jest.Mock).mockReturnValue({ user: mockUser });
     (fetchHotelByOwner as jest.Mock).mockResolvedValue(mockHotel);
     (fetchWingsByHotel as jest.Mock).mockResolvedValue(mockWings);
@@ -153,10 +859,13 @@ describe("CalendarPage", () => {
     queryClient.clear();
   });
 
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+
   it("renders loading state initially", async () => {
     render(<CalendarPage />, { wrapper });
 
-    // Should show loading skeletons while fetching data
     expect(screen.getAllByTestId("skeleton").length).toBeGreaterThan(0);
   });
 
@@ -167,7 +876,6 @@ describe("CalendarPage", () => {
       expect(screen.getByTestId("month-grid")).toBeInTheDocument();
     });
 
-    // Should show current month/year in header (capitalize month)
     const monthYearText = screen.getByText(/^[a-zA-ZçÇãõáéíóú]+\s+\d{4}$/);
     expect(monthYearText).toBeInTheDocument();
   });
@@ -179,7 +887,6 @@ describe("CalendarPage", () => {
       expect(screen.getByTestId("month-grid")).toBeInTheDocument();
     });
 
-    // Grid should have 42 days (6 weeks)
     expect(screen.getByTestId("days-count")).toHaveTextContent("42");
   });
 
@@ -195,7 +902,6 @@ describe("CalendarPage", () => {
       prevButton.click();
     });
 
-    // Should trigger re-fetch with new month dates
     expect(fetchReservations).toHaveBeenCalledTimes(2);
   });
 
@@ -211,7 +917,6 @@ describe("CalendarPage", () => {
       nextButton.click();
     });
 
-    // Should trigger re-fetch with new month dates
     expect(fetchReservations).toHaveBeenCalledTimes(2);
   });
 
@@ -222,19 +927,16 @@ describe("CalendarPage", () => {
       expect(screen.getByTestId("month-grid")).toBeInTheDocument();
     });
 
-    // Navigate to next month first
     const nextButton = screen.getByRole("button", { name: /Próximo/i });
     await act(async () => {
       nextButton.click();
     });
 
-    // Then click "Hoje"
     const hojeButton = screen.getByRole("button", { name: /Hoje/i });
     await act(async () => {
       hojeButton.click();
     });
 
-    // Should fetch again (3 times total: initial, next, hoje)
     expect(fetchReservations).toHaveBeenCalledTimes(3);
   });
 
@@ -245,19 +947,16 @@ describe("CalendarPage", () => {
       expect(screen.getByTestId("month-grid")).toBeInTheDocument();
     });
 
-    // Change wing filter using the native select
     const wingSelect = screen.getAllByTestId("select-native")[0];
     await act(async () => {
       wingSelect.click();
     });
 
-    // Select first wing
     const wingOption = screen.getByText(/Ala A/i);
     await act(async () => {
       wingOption.click();
     });
 
-    // Model should be rebuilt with filter applied
     expect(screen.getByTestId("month-grid")).toBeInTheDocument();
   });
 
@@ -268,13 +967,11 @@ describe("CalendarPage", () => {
       expect(screen.getByTestId("month-grid")).toBeInTheDocument();
     });
 
-    // Click the select date button in the mocked grid
     const selectDateBtn = screen.getByTestId("select-date-btn");
     await act(async () => {
       selectDateBtn.click();
     });
 
-    // Agenda should show the selected date
     await waitFor(() => {
       expect(screen.getByTestId("selected-date")).toHaveTextContent("2026-03-15");
     });
@@ -287,7 +984,6 @@ describe("CalendarPage", () => {
       expect(screen.getByTestId("month-grid")).toBeInTheDocument();
     });
 
-    // Verify fetchReservations was called with correct parameters
     const today = new Date();
     const expectedStart = format(startOfMonth(today), "yyyy-MM-dd");
     const expectedEnd = format(endOfMonth(today), "yyyy-MM-dd");
@@ -306,32 +1002,6 @@ describe("CalendarPage", () => {
       expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
     });
 
-    // Should show selected date
     expect(screen.getByTestId("selected-date")).toBeInTheDocument();
-  });
-});
-
-describe("CalendarPage Mobile", () => {
-  const mockUser = { id: "user-1", email: "test@example.com" };
-  const mockHotel = { id: "hotel-1", owner_id: "user-1", name: "Hotel Teste" };
-  const mockReservations = [
-    {
-      id: "res-1",
-      status: "confirmed",
-      check_in_date: "2026-03-10",
-      check_out_date: "2026-03-15",
-      tutor_name: "John Doe",
-      pet_count: 2,
-      wing_id: "wing-1",
-      hotel_id: "hotel-1",
-    },
-  ];
-
-  // Mobile test skipped due to Jest module mock complexity.
-  // The mobile behavior is tested manually: when isMobile=true and a date is selected,
-  // the openMobileAgenda state is set to true, which opens the mobile drawer.
-  it.skip("mobile agenda opens when day selected", async () => {
-    // Test passes when run in isolation, but Jest mock hoisting causes issues 
-    // when run with other tests. Component behavior verified manually.
   });
 });
