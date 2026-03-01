@@ -16,11 +16,14 @@ export const CompactReservationCard = memo(function CompactReservationCard({ res
     const statusInfo = STATUS_META[reservation.status];
     const stayStatusInfo = STAY_STATUS_META[reservation.stay_status ?? "not_arrived"];
     const checkInDate = parseISO(reservation.check_in_date);
+    const petDisplay = reservation.pet_count > 1 ? "Múltiplos pets" : (Array.isArray(reservation.pet_details) ? (reservation.pet_details[0] as { name: string })?.name : "Pet");
 
     return (
-        <div
+        <button
+            type="button"
             onClick={() => onOpenDetails(reservation)}
-            className="flex items-center gap-4 rounded-2xl border border-ink-100 bg-white p-3 shadow-sm active:scale-[0.98] transition-transform"
+            className="w-full text-left flex items-center gap-4 rounded-2xl border border-ink-100 bg-white p-3 shadow-sm active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+            aria-label={`Reserva de ${petDisplay} (${reservation.tutor_name}), check-in dia ${format(checkInDate, "dd 'de' MMMM", { locale: ptBR })}`}
         >
             {/* Date Anchor */}
             <div className="flex flex-col items-center justify-center rounded-lg bg-ink-50 px-3 py-2 text-center min-w-[56px]">
@@ -35,7 +38,7 @@ export const CompactReservationCard = memo(function CompactReservationCard({ res
             {/* Info */}
             <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-0.5">
-                    <h4 className="font-bold text-ink-900 truncate">Pet: {reservation.pet_count > 1 ? "Múltiplos" : (Array.isArray(reservation.pet_details) ? (reservation.pet_details[0] as { name: string })?.name : "Pet")}</h4>
+                    <h4 className="font-bold text-ink-900 truncate">Pet: {petDisplay === "Múltiplos pets" ? "Múltiplos" : petDisplay}</h4>
                     <span className="text-[10px] font-semibold text-ink-400">
                         {format(parseISO(reservation.check_in_date), "dd/MM")} - {format(parseISO(reservation.check_out_date), "dd/MM")}
                     </span>
@@ -52,6 +55,6 @@ export const CompactReservationCard = memo(function CompactReservationCard({ res
             </div>
 
             <ChevronRight className="h-4 w-4 text-ink-300" />
-        </div>
+        </button>
     );
 });

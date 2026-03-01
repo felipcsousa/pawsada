@@ -25,3 +25,7 @@
 ## 2024-05-25 - Custom Inputs and Standard Attributes
 **Learning:** Custom input components (`AuthField`) often forget to forward crucial standard attributes like `autoComplete`, breaking password manager integration.
 **Action:** Always ensure custom input wrappers expose `autoComplete` (and other standard attributes) in their prop interface to support browser autofill and accessibility tools.
+
+## 2026-02-26 - Accessible Card Interactions
+**Learning:** Interactive list items implemented as `div`s with `onClick` are inaccessible to keyboard and screen reader users, violating fundamental accessibility principles.
+**Action:** Always implement interactive cards as `<button>` elements (or `<a>` if navigation), ensuring proper focus management and semantic roles, and provide descriptive `aria-label` content for context.
