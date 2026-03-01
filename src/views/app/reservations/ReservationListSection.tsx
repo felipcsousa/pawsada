@@ -1,5 +1,6 @@
 import { memo, useMemo } from "react";
-import { ReservationRecord, ReservationListItem } from "./types";
+import type { ReservationRecord } from "./types";
+import { ReservationListItem } from "./types";
 import { CompactReservationCard } from "./CompactReservationCard";
 import { ReservationTable } from "./ReservationTable";
 import { ClipboardList } from "lucide-react";

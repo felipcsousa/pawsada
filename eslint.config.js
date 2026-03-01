@@ -18,6 +18,14 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       "@typescript-eslint/no-unused-vars": "off",
+      // Prevent importing useAuth from wrong location
+      "no-restricted-imports": ["error", {
+        "paths": [{
+          "name": "@/contexts/AuthContext",
+          "importNames": ["useAuth"],
+          "message": "useAuth should be imported from '@/hooks/useAuth', not from the context directly"
+        }]
+      }]
     },
   },
 );
