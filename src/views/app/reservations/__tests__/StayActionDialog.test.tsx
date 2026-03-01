@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { StayActionDialog } from "../StayActionDialog";
-import { PendingStayAction, ReservationRecord } from "../types";
+import type { ReservationRecord } from "../types";
+import { PendingStayAction } from "../types";
 
 // Mock resize observer
 global.ResizeObserver = class ResizeObserver {
