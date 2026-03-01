@@ -720,7 +720,7 @@ export default function ReservationsPage() {
 
       {/* FAB Mobile */}
       <Button
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-e3 md:hidden z-10"
+        className="fixed bottom-24 right-6 h-14 w-14 rounded-full shadow-e3 md:hidden z-40"
         size="icon"
         onClick={() => setIsNewReservationOpen(true)}
         aria-label="Nova reserva"

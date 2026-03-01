@@ -275,7 +275,7 @@ export function ReservationDetailsDrawer({
       </div>
 
       {/* Inline Summary - Período, Ala, Pets em grid compacto */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-xl border border-ink-100 p-3 text-center">
           <CalendarDays className="h-4 w-4 text-brand-500 mx-auto mb-1" aria-hidden="true" />
           <p className="text-xs font-bold text-ink-900">{formatDateRange(reservation.check_in_date, reservation.check_out_date)}</p>
