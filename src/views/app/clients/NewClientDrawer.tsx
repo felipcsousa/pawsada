@@ -291,20 +291,22 @@ function NewClientForm({
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1.5">
-                                    <Label>Nome *</Label>
+                                    <Label htmlFor={`pet-name-${index}`}>Nome *</Label>
                                     <Input
+                                        id={`pet-name-${index}`}
                                         value={pet.name}
                                         onChange={(e) => handlePetChange(index, "name", e.target.value)}
                                         placeholder="Nome do pet"
+                                        aria-label={`Nome do pet ${index + 1}`}
                                     />
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label>Espécie</Label>
+                                    <Label htmlFor={`pet-species-${index}`}>Espécie</Label>
                                     <Select
                                         value={pet.species}
                                         onValueChange={(v) => handlePetChange(index, "species", v)}
                                     >
-                                        <SelectTrigger>
+                                        <SelectTrigger id={`pet-species-${index}`} aria-label={`Espécie do pet ${index + 1}`}>
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -316,11 +318,13 @@ function NewClientForm({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label>Observações</Label>
+                                <Label htmlFor={`pet-notes-${index}`}>Observações</Label>
                                 <Input
+                                    id={`pet-notes-${index}`}
                                     value={pet.notes}
                                     onChange={(e) => handlePetChange(index, "notes", e.target.value)}
                                     placeholder="Raça, cor, comportamento..."
+                                    aria-label={`Observações do pet ${index + 1}`}
                                 />
                             </div>
                         </div>
