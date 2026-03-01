@@ -33,6 +33,7 @@ type DrawerProps = {
   availabilityStart: string;
   availabilityEnd: string;
   onCreated: () => void;
+  isLoading?: boolean;
 };
 
 const whatsappMask = (value: string) => value.replace(/\D/g, "");
@@ -48,6 +49,7 @@ export function NewReservationDrawer({
   availabilityStart,
   availabilityEnd,
   onCreated,
+  isLoading,
 }: DrawerProps) {
   const { toast } = useToast();
 
@@ -216,7 +218,12 @@ export function NewReservationDrawer({
   const isMobile = useIsMobile();
 
   // Shared form content for both Drawer and Sheet
-  const formContent = (
+  const formContent = isLoading ? (
+    <div className="flex h-full min-h-[400px] w-full items-center justify-center gap-3">
+      <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
+      <p className="text-sm font-medium text-ink-500">Carregando disponibilidade...</p>
+    </div>
+  ) : (
     <div className="grid gap-6 px-6 py-6 md:grid-cols-2">
       <section className="space-y-4">
         {/* 1. TUTOR - Primary block */}

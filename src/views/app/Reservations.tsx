@@ -143,7 +143,12 @@ export default function ReservationsPage() {
     enabled: Boolean(hotel?.id),
   });
 
-  const { data: availabilityReservations = [] } = useQuery({
+  const shouldFetchAvailability = isNewReservationOpen || hasNewReservationOpened;
+
+  const {
+    data: availabilityReservations = [],
+    isLoading: loadingAvailability,
+  } = useQuery({
     queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
     queryFn: () =>
       fetchReservations({
@@ -151,7 +156,7 @@ export default function ReservationsPage() {
         startDate: availabilityStartIso,
         endDate: availabilityEndIso,
       }),
-    enabled: Boolean(hotel?.id),
+    enabled: Boolean(hotel?.id) && shouldFetchAvailability,
   });
 
   const wingMap = useMemo(() => {
@@ -172,7 +177,7 @@ export default function ReservationsPage() {
   }, [availabilityReservations]);
 
   const wingsWithAvailability = useMemo<WingAvailabilityPayload[]>(() => {
-    if (!wings.length) return [];
+    if (!wings.length || !shouldFetchAvailability) return [];
     return wings.map((wing) => ({
       ...wing,
       availability: buildWingCalendar({
@@ -192,6 +197,7 @@ export default function ReservationsPage() {
     availabilityEndIso,
     hotel?.capacity_alert_threshold,
     capacityContext,
+    shouldFetchAvailability,
   ]);
 
   const filterDefinition = RESERVATION_FILTERS.find((filter) => filter.key === statusFilter) ?? RESERVATION_FILTERS[0];
@@ -798,6 +804,7 @@ export default function ReservationsPage() {
             handleReservationCreated();
             setIsNewReservationOpen(false);
           }}
+          isLoading={loadingAvailability}
         />
       )}
     </main>

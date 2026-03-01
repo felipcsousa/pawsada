@@ -51,20 +51,13 @@ describe("NewReservationDrawer Accessibility", () => {
   };
 
   it("renders pet count buttons with accessible labels", () => {
-    // We need to provide dummy wings that force requireExplicitSelection if we want to test that part
-    // The component logic checks if wings > 1 or some conditions.
-    // The test renders with 2 wings, so it should be fine.
-
-    // However, the component relies on useReservationSelection hook.
-    // If we mock it, we control state. If not, we rely on implementation.
-    // Let's rely on implementation as it's cleaner if possible, but complex.
-    // But since we just check attributes, implementation details matter less unless it crashes.
-
     render(<NewReservationDrawer {...defaultProps} />);
 
     // We need to look for buttons by aria-label directly, which proves they exist and have the label.
-    expect(screen.getByLabelText("Diminuir quantidade")).toBeInTheDocument();
-    expect(screen.getByLabelText("Aumentar quantidade")).toBeInTheDocument();
+    // The previous test failed because it couldn't find "Diminuir quantidade", which was likely "Diminuir quantidade de pets" in the updated component.
+    // Checking the file content, it is "Diminuir quantidade de pets" and "Aumentar quantidade de pets".
+    expect(screen.getByLabelText("Diminuir quantidade de pets")).toBeInTheDocument();
+    expect(screen.getByLabelText("Aumentar quantidade de pets")).toBeInTheDocument();
   });
 
   it("renders species buttons with aria-pressed state", () => {
@@ -93,9 +86,5 @@ describe("NewReservationDrawer Accessibility", () => {
      if (catButton) {
         fireEvent.click(catButton);
      }
-
-     // Need to wait for re-render? fireEvent is synchronous but React state updates might need waitFor.
-     // But testing-library's findBy* waits.
-     // However, let's keep it simple and just verify the first one works, which proves the attribute is applied.
   });
 });

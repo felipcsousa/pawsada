@@ -525,6 +525,7 @@ const TodayDashboard = () => {
           availabilityStart={availabilityStartIso}
           availabilityEnd={availabilityEndIso}
           onCreated={handleBookingCreated}
+          isLoading={loadingReservations || loadingWings}
         />
       )}
 
