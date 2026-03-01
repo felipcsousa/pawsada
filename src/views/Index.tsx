@@ -367,7 +367,7 @@ const Index = () => {
             </Card>
 
             {/* Pro Plan (Best Value) */}
-            <Card className="p-8 rounded-3xl border-brand-200 hover:shadow-xl transition-shadow bg-white relative ring-2 ring-brand-400 transform scale-105 z-10">
+            <Card className="p-8 rounded-3xl border-brand-200 hover:shadow-xl transition-shadow bg-white relative ring-2 ring-brand-400 md:transform md:scale-105 z-10">
               <div className="absolute top-0 right-0 bg-brand-600 text-white text-xs font-bold px-4 py-1.5 rounded-bl-xl rounded-tr-2xl">
                 MAIS POPULAR
               </div>

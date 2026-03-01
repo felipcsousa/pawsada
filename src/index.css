@@ -125,10 +125,17 @@
     scroll-behavior: smooth;
   }
 
+  /* Support for safe area insets on iOS */
+  html {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
     font-family: "Inter", system-ui, -apple-system, sans-serif;
+    /* Prevent horizontal overflow on mobile */
+    overflow-x: hidden;
   }
 
   h1,
