@@ -80,7 +80,14 @@ export const step3Schema = z.object({
       if (!file) return true;
       return ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
     }, "Formato inválido (use JPG, PNG ou WebP)"),
-  coverImageUrl: z.string().url().optional().nullable()
+  coverImageUrl: z.string()
+    .url()
+    .max(2048)
+    .refine((val) => val.startsWith("http:") || val.startsWith("https:"), {
+      message: "URL deve começar com http:// ou https://",
+    })
+    .optional()
+    .nullable()
 });
 
 export type Step1Data = z.infer<typeof step1Schema>;
