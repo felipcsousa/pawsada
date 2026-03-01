@@ -3,6 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { QuickCheckinDialog } from "../QuickCheckinDialog";
 import type { ReservationRecord } from "@/lib/supabase/reservations";
 
+// Mock analytics to avoid window access issues and side effects
+jest.mock("@/lib/analytics", () => ({
+  Analytics: {
+    featureUsed: jest.fn(),
+  },
+}));
+
 const baseReservation = (overrides: Partial<ReservationRecord> = {}): ReservationRecord => ({
   id: "res-1",
   hotel_id: "hotel-1",

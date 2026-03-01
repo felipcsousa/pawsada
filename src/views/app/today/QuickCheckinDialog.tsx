@@ -6,13 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, CalendarDays, PawPrint, Users } from "lucide-react";
+import { Search, CalendarDays, PawPrint, Users, X } from "lucide-react";
 import { ReservationRecord } from "@/lib/supabase/reservations";
 import { formatDateRange, formatPetSummary, formatWhatsapp } from "../reservations/utils";
 import { STATUS_META, STAY_STATUS_META } from "../reservations/constants";
 import { cn } from "@/lib/utils";
 import { WingRecord } from "@/lib/supabase/wings";
-import { trackEvent } from "@/lib/analytics";
+import { Analytics } from "@/lib/analytics";
 
 type QuickCheckinDialogProps = {
   open: boolean;
@@ -48,6 +48,7 @@ export function QuickCheckinDialog({
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const wingMap = useMemo(() => new Map(wings.map((wing) => [wing.id, wing])), [wings]);
   const lastTrackedTerm = useRef("");
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Debounce search term update
   useEffect(() => {
@@ -74,7 +75,7 @@ export function QuickCheckinDialog({
     if (!normalized) return;
     if (normalized === lastTrackedTerm.current) return;
     lastTrackedTerm.current = normalized;
-    trackEvent("quick_checkin_searched", { termLength: normalized.length });
+    Analytics.featureUsed("quick_checkin", { action: "search", termLength: normalized.length });
   }, [open, debouncedSearchTerm]);
 
   const eligibleReservations = useMemo(
@@ -127,11 +128,26 @@ export function QuickCheckinDialog({
         <div className="flex items-center gap-2 rounded-2xl border border-ink-200 bg-white px-3 py-2">
           <Search className="h-4 w-4 text-ink-400" />
           <Input
+            ref={inputRef}
             className="border-0 p-0 text-sm focus-visible:ring-0"
             placeholder="Nome do tutor, pet ou WhatsApp"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
+            aria-label="Buscar reserva por nome, pet ou WhatsApp"
           />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm("");
+                inputRef.current?.focus();
+              }}
+              className="rounded-full p-0.5 text-ink-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 hover:text-ink-600"
+              aria-label="Limpar busca"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
         {debouncedSearchTerm ? (
           <div className="space-y-3">
@@ -281,7 +297,7 @@ function QuickCheckinRow({
       <Button
         className="rounded-full"
         onClick={() => {
-          trackEvent("quick_checkin_selected", { reservationId: reservation.id });
+          Analytics.featureUsed("quick_checkin", { action: "select", reservationId: reservation.id });
           onSelect(groupEligible);
         }}
       >
