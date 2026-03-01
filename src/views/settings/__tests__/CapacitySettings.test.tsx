@@ -29,11 +29,15 @@ jest.mock("lucide-react", () => ({
   Info: () => <div data-testid="info" />,
 }));
 
-// Mock UI components if necessary (usually not needed if they are simple, but if they cause issues...)
-// But let's try without mocking them first, assuming they work.
-// If valid imports fail, it might be due to barrel files?
-// src/components/ui/card.tsx -> usually exports { Card ... }
-// src/components/ui/button.tsx -> { Button ... }
+// Mock Dialog component
+jest.mock("@/components/ui/dialog", () => ({
+  Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div data-testid="dialog">{children}</div> : null),
+  DialogContent: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-content">{children}</div>,
+  DialogHeader: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-header">{children}</div>,
+  DialogTitle: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-title">{children}</div>,
+  DialogDescription: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-description">{children}</div>,
+  DialogFooter: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-footer">{children}</div>,
+}));
 
 describe("CapacitySettings", () => {
   const mockUser = { id: "user-1" };
@@ -104,5 +108,21 @@ describe("CapacitySettings", () => {
     const catToggleButton = catButtons.find(btn => btn.getAttribute("aria-pressed") !== null);
 
     expect(catToggleButton).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("opens confirmation dialog when delete button is clicked", async () => {
+    render(<CapacitySettings />);
+
+    const deleteButton = screen.getByLabelText("Remover ala Ala Teste");
+    fireEvent.click(deleteButton);
+
+    const dialogTitle = await screen.findByText("Remover ala");
+    expect(dialogTitle).toBeInTheDocument();
+
+    expect(screen.getByText("Tem certeza que deseja remover esta ala? Esta ação não pode ser desfeita.")).toBeInTheDocument();
+
+    // Check for Cancel and Remove buttons
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remover" })).toBeInTheDocument();
   });
 });

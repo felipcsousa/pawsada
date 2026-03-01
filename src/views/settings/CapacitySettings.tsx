@@ -22,6 +22,14 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Loader2, PawPrint, Trash2, CheckCircle2, Info } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import type { Database } from "@/integrations/supabase/types";
 
 const speciesValues = ["dog", "cat"] as const;
@@ -111,6 +119,8 @@ export default function CapacitySettings() {
   const queryClient = useQueryClient();
   const [selectedWing, setSelectedWing] = useState<WingWithRelations | null>(null);
   const [isCreatingNewWing, setIsCreatingNewWing] = useState(false);
+  const [wingToDelete, setWingToDelete] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const { data: hotel } = useQuery({
     queryKey: ["hotel:owner", user?.id],
@@ -210,22 +220,30 @@ export default function CapacitySettings() {
     },
   });
 
-  const handleDeleteWing = async (wingId: string) => {
-    if (!confirm("Tem certeza que deseja remover esta ala?")) return;
+  const handleDeleteWing = (wingId: string) => {
+    setWingToDelete(wingId);
+  };
+
+  const confirmDelete = async () => {
+    if (!wingToDelete) return;
+    setIsDeleting(true);
     try {
-      await deleteWing(wingId);
+      await deleteWing(wingToDelete);
       toast({ title: "Ala removida" });
       queryClient.invalidateQueries({ queryKey: ["hotel:wings", hotel?.id] });
-      if (selectedWing?.id === wingId) {
+      if (selectedWing?.id === wingToDelete) {
         setIsCreatingNewWing(false);
         setSelectedWing(null);
       }
+      setWingToDelete(null);
     } catch (error) {
       toast({
         title: "Erro ao remover",
         description: error instanceof Error ? error.message : "Tente novamente",
         variant: "destructive",
       });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -586,6 +604,25 @@ export default function CapacitySettings() {
           preparando uma experiência centralizada para configurar feriados e promoções sem repetir informações em cada ala.
         </Card>
       )}
+
+      <Dialog open={!!wingToDelete} onOpenChange={(open) => !open && setWingToDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remover ala</DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja remover esta ala? Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setWingToDelete(null)} disabled={isDeleting}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" onClick={confirmDelete} disabled={isDeleting} isLoading={isDeleting}>
+              {isDeleting ? "Removendo..." : "Remover"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
