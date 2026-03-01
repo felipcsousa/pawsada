@@ -262,7 +262,7 @@ export function AnalyticsDashboard({ userId, hotelId }: AnalyticsDashboardProps)
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{npsStats?.avg_score || "-"}</5></div>
+            <div className="text-2xl font-bold">{npsStats?.avg_score || "-"}</div>
             <p className="text-xs text-muted-foreground">
               {npsStats?.total_responses || 0} respostas
             </p>

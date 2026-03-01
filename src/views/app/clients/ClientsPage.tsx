@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Users, Search, Plus } from "lucide-react";
+import { Users, Search, Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,6 +22,14 @@ export default function ClientsPage() {
     const [statusFilter, setStatusFilter] = useState<ClientFilterKey>("all");
     const [selectedClient, setSelectedClient] = useState<ClientWithPets | null>(null);
     const [isNewDrawerOpen, setIsNewDrawerOpen] = useState(false);
+
+    const desktopInputRef = useRef<HTMLInputElement>(null);
+    const mobileInputRef = useRef<HTMLInputElement>(null);
+
+    const handleClear = (ref: React.RefObject<HTMLInputElement>) => {
+        setSearchQuery("");
+        ref.current?.focus();
+    };
 
     const { data: hotel, isLoading: loadingHotel } = useQuery({
         queryKey: ["hotel:owner", user?.id],
@@ -87,14 +95,25 @@ export default function ClientsPage() {
                     {/* Search - Desktop */}
                     <div className="hidden md:flex items-center gap-2">
                         <div className="relative w-64">
-                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
                             <Input
-                                type="text"
+                                ref={desktopInputRef}
+                                type="search"
+                                aria-label="Buscar clientes"
                                 placeholder="Buscar por nome, telefone..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="pl-9 h-9 text-sm"
+                                className="pl-9 pr-9 h-9 text-sm [&::-webkit-search-cancel-button]:hidden"
                             />
+                            {searchQuery && (
+                                <button
+                                    onClick={() => handleClear(desktopInputRef)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full"
+                                    aria-label="Limpar busca"
+                                >
+                                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                            )}
                         </div>
                         <Button onClick={() => setIsNewDrawerOpen(true)}>
                             <Plus className="h-4 w-4 mr-1.5" />
@@ -107,14 +126,25 @@ export default function ClientsPage() {
             {/* Search - Mobile */}
             <div className="md:hidden space-y-3">
                 <div className="relative">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
                     <Input
-                        type="text"
+                        ref={mobileInputRef}
+                        type="search"
+                        aria-label="Buscar clientes"
                         placeholder="Buscar por nome, telefone..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-9 h-10 text-sm"
+                        className="pl-9 pr-9 h-10 text-sm [&::-webkit-search-cancel-button]:hidden"
                     />
+                    {searchQuery && (
+                        <button
+                            onClick={() => handleClear(mobileInputRef)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full"
+                            aria-label="Limpar busca"
+                        >
+                            <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    )}
                 </div>
                 <Button className="w-full" onClick={() => setIsNewDrawerOpen(true)}>
                     <Plus className="h-4 w-4 mr-1.5" />
