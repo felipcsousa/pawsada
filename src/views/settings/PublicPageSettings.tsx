@@ -351,7 +351,7 @@ const PublicPageSettings = () => {
                       </div>
                     )}
 
-                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30 md:bg-transparent opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                       <label className="cursor-pointer">
                         <span className="px-4 py-2 bg-white text-ink-900 text-sm font-semibold rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2">
                           <ImagePlus className="h-4 w-4" />
@@ -393,9 +393,9 @@ const PublicPageSettings = () => {
                       </div>
                     )}
 
-                    {/* Hover Overlay */}
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                      <label className="cursor-pointer opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300">
+                    {/* Hover Overlay - always visible on mobile */}
+                    <div className="absolute inset-0 bg-black/30 md:bg-black/0 md:group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                      <label className="cursor-pointer opacity-100 md:opacity-0 md:group-hover:opacity-100 md:translate-y-2 md:group-hover:translate-y-0 transition-all duration-300">
                         <span className="px-4 py-2 bg-white text-ink-900 text-sm font-semibold rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-2">
                           <ImagePlus className="h-4 w-4" />
                           {formState.cover_image_url ? "Trocar imagem" : "Enviar imagem"}
@@ -504,7 +504,7 @@ const PublicPageSettings = () => {
 
           {/* Sidebar Column */}
           <div className="space-y-6">
-            <Card className="border-none shadow-sm ring-1 ring-ink-100 sticky top-24">
+            <Card className="border-none shadow-sm ring-1 ring-ink-100 md:sticky md:top-24">
               <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-ink-900">Contato & Horários</h3>
                 {mutation.isPending && <Loader2 className="h-3 w-3 animate-spin text-brand-500" />}
