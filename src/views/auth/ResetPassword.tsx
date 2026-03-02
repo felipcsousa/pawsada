@@ -133,7 +133,6 @@ const ResetPassword = () => {
             autoComplete="new-password"
             error={errors.password?.message}
             register={register("password")}
-            autoComplete="new-password"
           >
             <PasswordStrength password={password || ""} />
           </AuthField>
@@ -146,7 +145,6 @@ const ResetPassword = () => {
             autoComplete="new-password"
             error={errors.confirmPassword?.message}
             register={register("confirmPassword")}
-            autoComplete="new-password"
           />
 
           <Button type="submit" size="lg" className="w-full" disabled={isLoading}>

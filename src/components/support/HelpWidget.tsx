@@ -10,6 +10,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { useOnboardingExperience } from '@/contexts/OnboardingExperienceContext';
+import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
+import Analytics from '@/lib/analytics';
 
 interface FAQItem {
   id: string;
@@ -23,6 +26,7 @@ interface ProactiveMessage {
   action?: {
     label: string;
     href: string;
+    action?: 'openOnboarding' | 'openSupport';
   };
   condition: () => boolean;
 }
@@ -55,44 +59,57 @@ const FAQS: FAQItem[] = [
   }
 ];
 
-const PROACTIVE_MESSAGES: ProactiveMessage[] = [
-  {
-    id: 'first-visit',
-    message: '👋 Primeira vez aqui? Veja o tour rápido para conhecer a plataforma!',
-    action: {
-      label: 'Ver tour',
-      href: '/onboarding'
+function useProactiveMessages() {
+  const { requiresOnboarding } = useOnboardingStatus();
+  
+  const messages: ProactiveMessage[] = [
+    {
+      id: 'first-visit',
+      message: '👋 Complete sua configuração inicial para começar a usar o Pawsada!',
+      action: {
+        label: 'Configurar agora',
+        href: '#onboarding',
+        action: 'openOnboarding'
+      },
+      condition: () => {
+        const visits = parseInt(localStorage.getItem('pawsada_visits') || '0');
+        const shown = localStorage.getItem('pawsada_proactive_first-visit_shown');
+        // Só mostra se:
+        // 1. É primeira visita (visits === 1)
+        // 2. Requer onboarding
+        // 3. Ainda não foi mostrada
+        return visits === 1 && requiresOnboarding && !shown;
+      }
     },
-    condition: () => {
-      const visits = parseInt(localStorage.getItem('pawsada_visits') || '0');
-      return visits === 1;
-    }
-  },
-  {
-    id: 'five-pets',
-    message: '🎉 Cadastrou 5 pets! Seu hotel está crescendo!',
-    condition: () => {
-      const petsCount = parseInt(localStorage.getItem('pawsada_pets_count') || '0');
-      const shown = localStorage.getItem('pawsada_proactive_five_pets_shown');
-      return petsCount >= 5 && !shown;
-    }
-  },
-  {
-    id: 'billing-help',
-    message: '💳 Precisa de ajuda com faturamento ou upgrade?',
-    action: {
-      label: 'Falar com suporte',
-      href: '#support'
+    {
+      id: 'five-pets',
+      message: '🎉 Cadastrou 5 pets! Seu hotel está crescendo!',
+      condition: () => {
+        const petsCount = parseInt(localStorage.getItem('pawsada_pets_count') || '0');
+        const shown = localStorage.getItem('pawsada_proactive_five-pets_shown');
+        return petsCount >= 5 && !shown;
+      }
     },
-    condition: () => {
-      const daysSinceSignup = Math.floor(
-        (Date.now() - parseInt(localStorage.getItem('pawsada_signup_date') || Date.now().toString())) / (1000 * 60 * 60 * 24)
-      );
-      const shown = localStorage.getItem('pawsada_proactive_billing_shown');
-      return daysSinceSignup >= 7 && !shown;
+    {
+      id: 'billing-help',
+      message: '💳 Precisa de ajuda com faturamento ou upgrade?',
+      action: {
+        label: 'Falar com suporte',
+        href: '#support',
+        action: 'openSupport'
+      },
+      condition: () => {
+        const daysSinceSignup = Math.floor(
+          (Date.now() - parseInt(localStorage.getItem('pawsada_signup_date') || Date.now().toString())) / (1000 * 60 * 60 * 24)
+        );
+        const shown = localStorage.getItem('pawsada_proactive_billing-help_shown');
+        return daysSinceSignup >= 7 && !shown;
+      }
     }
-  }
-];
+  ];
+
+  return messages;
+}
 
 export function HelpWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -109,6 +126,8 @@ export function HelpWidget() {
   const [proactiveMessage, setProactiveMessage] = useState<ProactiveMessage | null>(null);
   const [showProactive, setShowProactive] = useState(false);
   const { user } = useAuth();
+  const { openOnboardingModal } = useOnboardingExperience();
+  const PROACTIVE_MESSAGES = useProactiveMessages();
 
   // Load user data into form
   useEffect(() => {
@@ -136,7 +155,14 @@ export function HelpWidget() {
       for (const message of PROACTIVE_MESSAGES) {
         if (message.condition()) {
           setProactiveMessage(message);
-          setTimeout(() => setShowProactive(true), 2000);
+          setTimeout(() => {
+            setShowProactive(true);
+            // Track: mensagem proativa exibida
+            Analytics.track('help_proactive_shown', { 
+              message_id: message.id,
+              message_type: message.action?.action || 'info'
+            });
+          }, 2000);
           
           // Mark as shown
           localStorage.setItem(`pawsada_proactive_${message.id}_shown`, 'true');
@@ -148,7 +174,54 @@ export function HelpWidget() {
     // Delay to not be intrusive immediately
     const timer = setTimeout(checkProactiveMessages, 5000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [PROACTIVE_MESSAGES]);
+
+  const handleProactiveAction = () => {
+    if (!proactiveMessage?.action) return;
+
+    const action = proactiveMessage.action.action;
+    
+    // Track: clique na mensagem proativa
+    Analytics.track('help_proactive_clicked', { 
+      message_id: proactiveMessage.id,
+      action: action || 'navigate',
+      href: proactiveMessage.action.href
+    });
+
+    try {
+      if (action === 'openOnboarding') {
+        // Abre modal de onboarding
+        openOnboardingModal();
+      } else if (action === 'openSupport') {
+        // Abre aba de suporte no help widget
+        setIsOpen(true);
+        setActiveTab('support');
+      } else if (proactiveMessage.action.href.startsWith('http')) {
+        // Navegação externa
+        window.open(proactiveMessage.action.href, '_blank');
+      } else if (proactiveMessage.action.href.startsWith('#')) {
+        // Anchor link - não faz nada por enquanto
+        console.warn('Anchor links not supported in proactive messages');
+      } else {
+        // Navegação interna via router
+        window.location.href = proactiveMessage.action.href;
+      }
+    } catch (error) {
+      // Track: erro ao abrir ação
+      Analytics.track('help_proactive_error', { 
+        message_id: proactiveMessage.id,
+        action: action || 'navigate',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+      
+      // Fallback: abre suporte
+      toast.error('Não foi possível abrir. Redirecionando para suporte...');
+      setIsOpen(true);
+      setActiveTab('support');
+    }
+    
+    dismissProactive();
+  };
 
   const filteredFaqs = FAQS.filter(faq =>
     faq.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -174,6 +247,12 @@ export function HelpWidget() {
       if (response.ok) {
         setShowSuccess(true);
         setSupportForm({ name: '', email: '', description: '' });
+        
+        // Track: ticket enviado com sucesso
+        Analytics.track('support_ticket_submitted', {
+          source: 'help_widget'
+        });
+        
         setTimeout(() => {
           setShowSuccess(false);
           setActiveTab('home');
@@ -182,6 +261,11 @@ export function HelpWidget() {
         throw new Error('Failed to submit ticket');
       }
     } catch (error) {
+      // Track: erro ao enviar ticket
+      Analytics.track('support_ticket_error', {
+        source: 'help_widget',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
       toast.error('Erro ao enviar ticket. Tente novamente.');
     } finally {
       setIsSubmitting(false);
@@ -209,15 +293,7 @@ export function HelpWidget() {
                 <p className="text-sm text-ink-800">{proactiveMessage.message}</p>
                 {proactiveMessage.action && (
                   <button
-                    onClick={() => {
-                      if (proactiveMessage.action!.href === '#support') {
-                        setIsOpen(true);
-                        setActiveTab('support');
-                      } else {
-                        window.location.href = proactiveMessage.action!.href;
-                      }
-                      dismissProactive();
-                    }}
+                    onClick={handleProactiveAction}
                     className="mt-2 text-sm font-medium text-brand-600 hover:text-brand-700"
                   >
                     {proactiveMessage.action.label} →
@@ -227,6 +303,7 @@ export function HelpWidget() {
               <button
                 onClick={dismissProactive}
                 className="text-ink-400 hover:text-ink-600"
+                aria-label="Fechar mensagem"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -237,7 +314,13 @@ export function HelpWidget() {
 
       {/* Help Button */}
       <button
-        onClick={() => setIsOpen(true)}
+        onClick={() => {
+          setIsOpen(true);
+          // Track: help widget aberto
+          Analytics.track('help_widget_opened', {
+            source: 'fab_button'
+          });
+        }}
         className={cn(
           "fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-all duration-300",
           "bg-brand-600 text-white hover:bg-brand-700 hover:scale-105 active:scale-95",
@@ -249,7 +332,15 @@ export function HelpWidget() {
       </button>
 
       {/* Help Dialog */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog open={isOpen} onOpenChange={(open) => {
+        setIsOpen(open);
+        if (!open) {
+          // Track: help widget fechado
+          Analytics.track('help_widget_closed', {
+            last_tab: activeTab
+          });
+        }
+      }}>
         <DialogContent className="sm:max-w-md max-h-[85vh] overflow-hidden p-0">
           <DialogHeader className="px-6 pt-6 pb-4 border-b border-ink-200">
             <DialogTitle className="flex items-center gap-2">
@@ -278,7 +369,10 @@ export function HelpWidget() {
                 {activeTab === 'home' && (
                   <div className="space-y-3">
                     <button
-                      onClick={() => setActiveTab('search')}
+                      onClick={() => {
+                        setActiveTab('search');
+                        Analytics.track('help_tab_selected', { tab: 'search' });
+                      }}
                       className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left"
                     >
                       <div className="h-10 w-10 rounded-lg bg-brand-100 flex items-center justify-center">
@@ -292,7 +386,10 @@ export function HelpWidget() {
                     </button>
 
                     <button
-                      onClick={() => setActiveTab('faq')}
+                      onClick={() => {
+                        setActiveTab('faq');
+                        Analytics.track('help_tab_selected', { tab: 'faq' });
+                      }}
                       className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left"
                     >
                       <div className="h-10 w-10 rounded-lg bg-purple-100 flex items-center justify-center">
@@ -306,7 +403,10 @@ export function HelpWidget() {
                     </button>
 
                     <button
-                      onClick={() => setActiveTab('support')}
+                      onClick={() => {
+                        setActiveTab('support');
+                        Analytics.track('help_tab_selected', { tab: 'support' });
+                      }}
                       className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left"
                     >
                       <div className="h-10 w-10 rounded-lg bg-orange-100 flex items-center justify-center">
@@ -350,7 +450,13 @@ export function HelpWidget() {
                       {filteredFaqs.map(faq => (
                         <button
                           key={faq.id}
-                          onClick={() => setSelectedFaq(faq)}
+                          onClick={() => {
+                            setSelectedFaq(faq);
+                            Analytics.track('help_faq_opened', { 
+                              faq_id: faq.id,
+                              faq_question: faq.question 
+                            });
+                          }}
                           className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors"
                         >
                           <p className="font-medium text-ink-900">{faq.question}</p>
@@ -385,7 +491,13 @@ export function HelpWidget() {
                         {FAQS.map(faq => (
                           <button
                             key={faq.id}
-                            onClick={() => setSelectedFaq(faq)}
+                            onClick={() => {
+                              setSelectedFaq(faq);
+                              Analytics.track('help_faq_opened', { 
+                                faq_id: faq.id,
+                                faq_question: faq.question 
+                              });
+                            }}
                             className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors border-b border-ink-100 last:border-0"
                           >
                             <p className="font-medium text-ink-900">{faq.question}</p>

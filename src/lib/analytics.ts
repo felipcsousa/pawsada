@@ -36,7 +36,19 @@ export type ProductEvent =
   | "page_view"
   | "session_started"
   | "session_ended"
-  | "click";
+  | "click"
+  | "quick_checkin_opened"
+  | "quick_checkin_completed"
+  | "quick_checkin_failed"
+  | "help_proactive_shown"
+  | "help_proactive_clicked"
+  | "help_proactive_error"
+  | "help_widget_opened"
+  | "help_widget_closed"
+  | "help_tab_selected"
+  | "help_faq_opened"
+  | "support_ticket_submitted"
+  | "support_ticket_error";
 
 export type AnalyticsEventName = FunnelEvent | ProductEvent;
 

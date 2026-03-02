@@ -105,7 +105,6 @@ export default function Login() {
           autoComplete="email"
           error={errors.email?.message}
           register={register("email")}
-          autoComplete="email"
         />
 
         <AuthField
@@ -116,7 +115,6 @@ export default function Login() {
           autoComplete="current-password"
           error={errors.password?.message}
           register={register("password")}
-          autoComplete="current-password"
         >
           <Link
             href="/auth/forgot-password"

@@ -119,7 +119,6 @@ export default function Signup() {
           autoComplete="name"
           error={errors.name?.message}
           register={register("name")}
-          autoComplete="name"
         />
 
         <AuthField
@@ -130,7 +129,6 @@ export default function Signup() {
           autoComplete="email"
           error={errors.email?.message}
           register={register("email")}
-          autoComplete="email"
         />
 
         <AuthField
@@ -141,7 +139,6 @@ export default function Signup() {
           autoComplete="new-password"
           error={errors.password?.message}
           register={register("password")}
-          autoComplete="new-password"
         >
           <PasswordStrengthIndicator control={control} />
         </AuthField>
@@ -154,7 +151,6 @@ export default function Signup() {
           autoComplete="new-password"
           error={errors.confirmPassword?.message}
           register={register("confirmPassword")}
-          autoComplete="new-password"
         />
 
         {/* Terms checkbox */}

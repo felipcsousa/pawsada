@@ -91,7 +91,6 @@ export default function ForgotPassword() {
               placeholder="seu@email.com"
               autoComplete="email"
               className={errors.email ? "border-red-500 focus-visible:ring-red-500" : ""}
-              autoComplete="email"
               {...register("email")}
             />
             {errors.email && (

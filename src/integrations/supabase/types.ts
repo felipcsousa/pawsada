@@ -857,6 +857,121 @@ export type Database = {
           },
         ]
       }
+      analytics_daily_metrics: {
+        Row: {
+          id: string
+          date: string
+          signups: number
+          daily_active_users: number
+          sessions: number
+          page_views: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          date: string
+          signups?: number
+          daily_active_users?: number
+          sessions?: number
+          page_views?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          date?: string
+          signups?: number
+          daily_active_users?: number
+          sessions?: number
+          page_views?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
+      analytics_nps: {
+        Row: {
+          id: string
+          score: number
+          feedback: string | null
+          context: string | null
+          user_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          score: number
+          feedback?: string | null
+          context?: string | null
+          user_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          score?: number
+          feedback?: string | null
+          context?: string | null
+          user_id?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_nps_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      analytics_events: {
+        Row: {
+          id: string
+          event_name: string
+          event_version: number | null
+          properties: Json | null
+          path: string | null
+          referrer: string | null
+          session_id: string | null
+          user_id: string | null
+          client_event_id: string
+          timestamp: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          event_name: string
+          event_version?: number | null
+          properties?: Json | null
+          path?: string | null
+          referrer?: string | null
+          session_id?: string | null
+          user_id?: string | null
+          client_event_id: string
+          timestamp: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          event_name?: string
+          event_version?: number | null
+          properties?: Json | null
+          path?: string | null
+          referrer?: string | null
+          session_id?: string | null
+          user_id?: string | null
+          client_event_id?: string
+          timestamp?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {
       hotel_wing_availability: {
@@ -878,6 +993,22 @@ export type Database = {
         }[]
       }
       is_hotel_owner: { Args: { hotel_id: string }; Returns: boolean }
+      get_conversion_funnel: {
+        Args: { start_date: string; end_date: string }
+        Returns: {
+          step_name: string
+          unique_users: number
+          conversion_rate: number
+        }[]
+      }
+      get_dau_mau: {
+        Args: { target_date: string }
+        Returns: {
+          dau: number
+          mau: number
+          dau_mau_ratio: number
+        }[]
+      }
     }
     Enums: {
       capacity_mode: "managed" | "simplified"
