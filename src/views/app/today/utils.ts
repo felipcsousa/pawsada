@@ -123,11 +123,13 @@ export function buildActivityFeedItems(params: {
     items.push(mapEventToActivity(event, now));
   });
 
+  // PERF: Replace O(N*M) events.some lookup with O(N+M) Set check
+  const trackedReservationIds = new Set(events.map((e) => e.reservation_id).filter(Boolean));
+
   reservations.forEach((reservation) => {
     const createdAt = parseISO(reservation.created_at);
     if (createdAt < cutoff) return;
-    const alreadyTracked = events.some((event) => event.reservation_id === reservation.id);
-    if (alreadyTracked) return;
+    if (trackedReservationIds.has(reservation.id)) return;
     items.push(mapReservationToActivity(reservation, now));
   });
 
