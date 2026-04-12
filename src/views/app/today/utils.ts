@@ -29,15 +29,30 @@ export function buildWeeklyOccupancyChartData(params: {
 
   const days = eachDayOfInterval({ start, end });
 
+  // PERF: Pre-compute availability lookup to reduce complexity from O(Days * Wings * AvailabilityDays) to O(Days * Wings + Wings * AvailabilityDays)
+  const availabilityMap = new Map<string, Map<string, NonNullable<WingAvailabilityPayload["availability"]>[number]>>();
+  for (const wing of wings) {
+    if (wing.capacity_control === false || !wing.availability?.length) continue;
+    const wingMap = new Map<string, NonNullable<WingAvailabilityPayload["availability"]>[number]>();
+    for (const item of wing.availability) {
+      wingMap.set(item.date, item);
+    }
+    availabilityMap.set(wing.id, wingMap);
+  }
+
   return days.map((date) => {
     const iso = format(date, "yyyy-MM-dd");
     const { ocupacao, total } = wings.reduce(
       (acc, wing) => {
         // Skip simplified wings (no capacity tracking)
         if (wing.capacity_control === false) return acc;
-        if (!wing.availability?.length) return acc;
-        const day = wing.availability.find((item) => item.date === iso);
+
+        const wingMap = availabilityMap.get(wing.id);
+        if (!wingMap) return acc;
+
+        const day = wingMap.get(iso);
         if (!day) return acc;
+
         acc.ocupacao += day.hardReservedPets;
         if (day.status !== "blocked") {
           acc.total += wing.max_pets ?? 0;
