@@ -58,7 +58,9 @@ describe("Middleware Security Headers", () => {
     const csp = res.headers.get("Content-Security-Policy");
     expect(csp).toBeDefined();
     expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("script-src 'self' 'unsafe-eval' 'unsafe-inline'");
+    // Test environment does not run with NODE_ENV="development" by default
+    expect(csp).toContain("script-src 'self' 'unsafe-inline'");
+    expect(csp).not.toContain("'unsafe-eval'");
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
   });

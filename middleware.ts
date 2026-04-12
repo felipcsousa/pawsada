@@ -23,9 +23,10 @@ function addSecurityHeaders(response: NextResponse): NextResponse {
     // Ignore invalid URL
   }
 
+  const isDev = process.env.NODE_ENV === "development";
   const cspHeader = `
     default-src 'self';
-    script-src 'self' 'unsafe-eval' 'unsafe-inline';
+    script-src 'self' ${isDev ? "'unsafe-eval' " : ""}'unsafe-inline';
     style-src 'self' 'unsafe-inline';
     img-src 'self' blob: data: ${supabaseOrigin} https://*.supabase.co https://*.storage.googleapis.com;
     font-src 'self';
