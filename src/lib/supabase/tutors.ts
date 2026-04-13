@@ -168,15 +168,25 @@ export async function searchTutors(params: {
     petCountByTutor.get(link.tutor_id)!.add(link.pet_id);
   });
 
+  // ⚡ Bolt: Pre-compute last reservations map to change O(N*M) lookup inside map loop to O(N+M)
+  const lastResMap = new Map<string, string>();
+  if (lastReservations) {
+    for (const lr of lastReservations) {
+      if (!lastResMap.has(lr.tutor_id)) {
+        lastResMap.set(lr.tutor_id, lr.check_in_date);
+      }
+    }
+  }
+
   // Build the results with unique pet counts and last reservation dates
   const results: TutorSearchResult[] = tutors.map((tutor) => {
     const uniquePets = petCountByTutor.get(tutor.id);
-    const lastRes = lastReservations?.find((lr) => lr.tutor_id === tutor.id);
+    const lastResDate = lastResMap.get(tutor.id);
 
     return {
       ...tutor,
       pet_count: uniquePets?.size ?? 0,
-      last_reservation_date: lastRes?.check_in_date ?? null,
+      last_reservation_date: lastResDate ?? null,
     };
   });
 
