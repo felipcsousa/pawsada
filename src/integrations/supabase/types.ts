@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      beta_interests: {
+        Row: {
+          id: string
+          full_name: string
+          email: string
+          hotel_name: string
+          hotel_size: string
+          whatsapp: string | null
+          message: string | null
+          status: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          full_name: string
+          email: string
+          hotel_name: string
+          hotel_size: string
+          whatsapp?: string | null
+          message?: string | null
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          full_name?: string
+          email?: string
+          hotel_name?: string
+          hotel_size?: string
+          whatsapp?: string | null
+          message?: string | null
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       hotel_pet_tutors: {
         Row: {
           created_at: string

@@ -5,10 +5,6 @@ import type { Database } from "./types";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  throw new Error("Supabase URL/anon key não configurados para uso no servidor.");
-}
-
 /**
  * Factory para criar cliente Supabase com contexto de sessão do usuário.
  * Use em Server Actions e Route Handlers para ter acesso à autenticação.
@@ -17,9 +13,13 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
  * chamada dentro de Server Components, Server Actions ou Route Handlers.
  */
 export async function createSupabaseServerClient() {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new Error("Supabase URL/anon key não configurados para uso no servidor.");
+  }
+  
   const cookieStore = await cookies();
 
-  return createServerClient<Database>(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
+  return createServerClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -46,9 +46,20 @@ export async function createSupabaseServerClient() {
  * Use APENAS para leitura de dados públicos (ex: página de hotel).
  */
 import { createClient } from "@supabase/supabase-js";
-export const supabaseStaticClient = createClient<Database>(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false,
-  },
-});
+
+let _supabaseStaticClient: ReturnType<typeof createClient<Database>> | null = null;
+
+export function getSupabaseStaticClient() {
+  if (!_supabaseStaticClient) {
+    if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+      throw new Error("Supabase URL/anon key não configurados para uso no servidor.");
+    }
+    _supabaseStaticClient = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    });
+  }
+  return _supabaseStaticClient;
+}

@@ -16,10 +16,13 @@ import {
   Clock,
   ArrowRight,
   PlayCircle,
-  Check
+  Check,
+  Zap
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type FaqItem } from "@/views/IndexFaq";
+import { BetaSection } from "@/views/BetaSection";
+import { BETA_FAQS } from "@/views/BetaFaqs";
 import dashboardMockup from "@/assets/dashboard-mockup.png";
 import checkinMockup from "@/assets/checkin-mockup.png";
 
@@ -60,7 +63,10 @@ const Index = () => {
 
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm animate-fade-in">
               <span className="flex h-2 w-2 rounded-full bg-success"></span>
-              <span className="text-sm font-medium text-white/90">Novo: Módulo Financeiro disponível</span>
+              <span className="text-sm font-medium text-white/90">Novo: Programa Beta aberto</span>
+              <a href="#beta" className="text-xs bg-white/20 hover:bg-white/30 text-white px-2 py-0.5 rounded-full transition-colors">
+                Saiba mais →
+              </a>
             </div>
 
             <h1 className="font-display text-4xl md:text-6xl lg:text-7xl font-bold text-white leading-[1.1] tracking-tight animate-fade-in animation-delay-100">
@@ -78,8 +84,8 @@ const Index = () => {
                 className="h-14 px-8 rounded-full bg-white text-brand-600 hover:bg-brand-50 text-base font-semibold shadow-[0_4px_14px_0_rgba(0,0,0,0.1)] transition-transform hover:-translate-y-0.5"
                 asChild
               >
-                <a href="/auth/signup">
-                  Começar Grátis
+                <a href="#beta">
+                  Participar do Beta
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </a>
               </Button>
@@ -87,9 +93,12 @@ const Index = () => {
                 size="lg"
                 variant="outline"
                 className="h-14 px-8 rounded-full border-2 border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white hover:border-white/40 text-base font-semibold backdrop-blur-sm transition-transform hover:-translate-y-0.5"
+                asChild
               >
-                <PlayCircle className="mr-2 w-5 h-5" />
-                Ver Demonstração
+                <a href="/auth/signup">
+                  <PlayCircle className="mr-2 w-5 h-5" />
+                  Começar Grátis
+                </a>
               </Button>
             </div>
           </div>
@@ -284,6 +293,9 @@ const Index = () => {
         </div>
       </section>
 
+      {/* 3.5 Beta Program Section */}
+      <BetaSection />
+
       {/* 4. Stats Section */}
       <section className="py-24 bg-white border-y border-ink-100">
         <div className="container mx-auto px-4">
@@ -410,6 +422,28 @@ const Index = () => {
         </div>
       </section>
 
+      {/* FAQ Beta Section */}
+      <section id="faq-beta" className="py-24 bg-brand-50/50">
+        <div className="container mx-auto px-4">
+          <div className="grid lg:grid-cols-3 gap-12 max-w-6xl mx-auto">
+            <div className="lg:col-span-1">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-100 text-brand-700 rounded-lg text-sm font-medium mb-4">
+                <Zap className="w-4 h-4" />
+                Programa Beta
+              </div>
+              <h2 className="text-3xl font-bold text-ink-900 mb-4 font-display">Dúvidas sobre o Beta</h2>
+              <p className="text-ink-600 mb-6">
+                Tire suas dúvidas sobre como funciona o programa beta do Pawsada.
+              </p>
+            </div>
+
+            <div className="lg:col-span-2">
+              <IndexFaq faqs={BETA_FAQS} />
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* FAQ Section */}
       <section id="faq" className="py-24 bg-white">
         <div className="container mx-auto px-4">
@@ -481,7 +515,9 @@ const Index = () => {
 
           <div className="flex gap-8">
             <a href="#" className="hover:text-brand-600 transition-colors">Recursos</a>
-            <a href="#" className="hover:text-brand-600 transition-colors">Preços</a>
+            <a href="#pricing" className="hover:text-brand-600 transition-colors">Preços</a>
+            <a href="#beta" className="hover:text-brand-600 transition-colors">Programa Beta</a>
+            <a href="/beta-terms" className="hover:text-brand-600 transition-colors">Termos do Beta</a>
             <a href="#" className="hover:text-brand-600 transition-colors">Sobre</a>
           </div>
 

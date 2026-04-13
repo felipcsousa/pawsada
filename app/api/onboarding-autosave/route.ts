@@ -8,11 +8,11 @@ import { checkRateLimit, getClientIp, RATE_LIMITS } from "@/lib/rateLimit";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  throw new Error("Supabase URL/anon key não configurados para o autosave.");
-}
-
 export async function POST(request: NextRequest) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new Error("Supabase URL/anon key não configurados para o autosave.");
+  }
+  
   const ip = getClientIp(request.headers);
   const limit = await checkRateLimit(ip, RATE_LIMITS.autosave);
 

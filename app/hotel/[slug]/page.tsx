@@ -2,7 +2,7 @@ import Image from "next/image";
 import { unstable_cache } from "next/cache";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { supabaseStaticClient } from "@/integrations/supabase/serverClient";
+import { getSupabaseStaticClient } from "@/integrations/supabase/serverClient";
 import type { Tables } from "@/integrations/supabase/types";
 import type { WingWithRelations } from "@/lib/supabase/wings";
 import type { ReservationRecord } from "@/lib/supabase/reservations";
@@ -25,7 +25,7 @@ import { notFound } from "next/navigation";
 export const revalidate = 300;
 
 const fetchHotel = unstable_cache(async (slug: string) => {
-  const { data, error } = await supabaseStaticClient
+  const { data, error } = await getSupabaseStaticClient()
     .from("hotels")
     .select("*")
     .eq("slug", slug)
@@ -40,7 +40,7 @@ const fetchHotel = unstable_cache(async (slug: string) => {
 }, ["hotel-by-slug"], { revalidate });
 
 const fetchWings = unstable_cache(async (hotelId: string) => {
-  const { data, error } = await supabaseStaticClient
+  const { data, error } = await getSupabaseStaticClient()
     .from("hotel_wings")
     .select("*, special_rates:hotel_wing_special_rates(*), pricing_tiers:hotel_wing_pricing_tiers(*), blocked_periods:hotel_wing_blocked_periods(*)")
     .eq("hotel_id", hotelId)
@@ -59,7 +59,7 @@ async function fetchReservations(
   availabilityStartIso: string,
   availabilityEndIso: string,
 ) {
-  const { data, error } = await supabaseStaticClient
+  const { data, error } = await getSupabaseStaticClient()
     .from("hotel_reservations")
     .select("*")
     .eq("hotel_id", hotelId)
