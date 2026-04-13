@@ -51,3 +51,8 @@
 **Vulnerability:** The `z.string().url()` validator in Zod accepts `javascript:` protocol URLs (e.g., `javascript:alert(1)`), which can lead to Cross-Site Scripting (XSS) if the URL is rendered in an `href` or `src` attribute.
 **Learning:** Standard URL validation often focuses on RFC compliance where `javascript:` is a valid scheme, rather than security context.
 **Prevention:** Always combine `.url()` with `.refine()` to explicitly whitelist safe protocols (e.g., `http:`, `https:`) for any user-provided URL fields.
+
+## 2026-07-20 - Unbounded String Input DoS in Server Actions
+**Vulnerability:** The `notes` and `fullName` fields in `CreateClientSchema`, `UpdateClientSchema`, `AddPetSchema`, and `UpdatePetSchema` lacked `.max()` constraints. This allowed attackers to submit extremely large strings, leading to memory exhaustion and Denial of Service (DoS) when parsed and processed by the server.
+**Learning:** Zod string validators default to no maximum length. Even in protected routes, large inputs can exhaust server resources before reaching database limits.
+**Prevention:** Always enforce `.max()` on `z.string()` in API endpoints and Next.js server actions, even for optional fields like notes. Use generous limits (e.g., 1000 or 5000 characters) to prevent abuse without restricting valid use cases.

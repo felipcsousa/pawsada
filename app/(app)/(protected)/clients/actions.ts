@@ -16,30 +16,30 @@ export type PetRecord = Tables<"hotel_pets">;
 // ─────────────────────────────────────────────────────────────────────────────
 
 const CreateClientSchema = z.object({
-    fullName: z.string().min(2, "Nome deve ter ao menos 2 caracteres"),
-    whatsapp: z.string().min(10, "WhatsApp inválido"),
-    email: z.string().email("Email inválido").optional().or(z.literal("")),
-    notes: z.string().optional(),
+    fullName: z.string().min(2, "Nome deve ter ao menos 2 caracteres").max(100, "Nome muito longo"),
+    whatsapp: z.string().min(10, "WhatsApp inválido").max(20, "WhatsApp muito longo"),
+    email: z.string().email("Email inválido").max(255, "Email muito longo").optional().or(z.literal("")),
+    notes: z.string().max(1000, "Observações muito longas").optional(),
 });
 
 const UpdateClientSchema = z.object({
     tutorId: z.string().uuid(),
-    fullName: z.string().min(2, "Nome deve ter ao menos 2 caracteres").optional(),
-    email: z.string().email("Email inválido").optional().nullable(),
-    notes: z.string().optional().nullable(),
+    fullName: z.string().min(2, "Nome deve ter ao menos 2 caracteres").max(100, "Nome muito longo").optional(),
+    email: z.string().email("Email inválido").max(255, "Email muito longo").optional().nullable(),
+    notes: z.string().max(1000, "Observações muito longas").optional().nullable(),
 });
 
 const AddPetSchema = z.object({
     tutorId: z.string().uuid(),
-    name: z.string().min(1, "Nome do pet é obrigatório"),
+    name: z.string().min(1, "Nome do pet é obrigatório").max(100, "Nome do pet muito longo"),
     species: z.enum(["dog", "cat"]),
-    notes: z.string().optional(),
+    notes: z.string().max(1000, "Observações muito longas").optional(),
 });
 
 const UpdatePetSchema = z.object({
     petId: z.string().uuid(),
-    name: z.string().min(1, "Nome do pet é obrigatório").optional(),
-    notes: z.string().optional().nullable(),
+    name: z.string().min(1, "Nome do pet é obrigatório").max(100, "Nome do pet muito longo").optional(),
+    notes: z.string().max(1000, "Observações muito longas").optional().nullable(),
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
