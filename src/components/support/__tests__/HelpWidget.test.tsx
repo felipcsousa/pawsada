@@ -29,6 +29,10 @@ jest.mock('sonner', () => ({
   },
 }));
 
+jest.mock('@/lib/appDomain', () => ({
+  getSafeRedirectPath: jest.fn((path) => path),
+}));
+
 describe('HelpWidget', () => {
   const mockOpenOnboardingModal = jest.fn();
   const mockTrack = Analytics.track as jest.MockedFunction<typeof Analytics.track>;

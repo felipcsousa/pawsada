@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useOnboardingExperience } from '@/contexts/OnboardingExperienceContext';
 import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
 import Analytics from '@/lib/analytics';
+import { getSafeRedirectPath } from '@/lib/appDomain';
 
 interface FAQItem {
   id: string;
@@ -204,7 +205,7 @@ export function HelpWidget() {
         console.warn('Anchor links not supported in proactive messages');
       } else {
         // Navegação interna via router
-        window.location.href = proactiveMessage.action.href;
+        window.location.href = getSafeRedirectPath(proactiveMessage.action.href, '/today');
       }
     } catch (error) {
       // Track: erro ao abrir ação
