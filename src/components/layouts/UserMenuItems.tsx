@@ -18,13 +18,13 @@ export function UserMenuItems({ onItemClick, variant = "drawer" }: UserMenuItems
 
     const linkClass =
         variant === "drawer"
-            ? "flex items-center gap-3 px-3 py-3 text-sm font-medium text-ink-800 hover:bg-ink-50"
-            : "flex items-center gap-2 px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
+            ? "flex items-center gap-3 px-3 py-3 text-sm font-medium text-ink-800 hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+            : "flex items-center gap-2 px-3 py-2 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2";
 
     const buttonClass =
         variant === "drawer"
-            ? "flex items-center gap-3 px-3 py-3 text-left text-sm font-medium text-destructive hover:bg-ink-50"
-            : "flex items-center gap-2 px-3 py-2 text-left text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
+            ? "flex items-center gap-3 px-3 py-3 text-left text-sm font-medium text-destructive hover:bg-ink-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+            : "flex items-center gap-2 px-3 py-2 text-left text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2";
 
     const iconClass = variant === "drawer" ? "h-4 w-4" : "size-4";
 
@@ -54,6 +54,8 @@ export function UserMenuItems({ onItemClick, variant = "drawer" }: UserMenuItems
                     await handleLogout();
                 }}
                 disabled={isLoggingOut}
+                aria-busy={isLoggingOut}
+                aria-label={isLoggingOut ? "Saindo da conta..." : "Sair da conta"}
             >
                 <LogOut className={iconClass} />
                 <span>{isLoggingOut ? "Saindo..." : "Sair"}</span>
