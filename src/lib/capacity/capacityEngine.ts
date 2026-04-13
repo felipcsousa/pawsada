@@ -83,8 +83,32 @@ export function buildWingCalendar({
 
   // Simplified mode: skip occupancy calculations, only check blocked periods
   if (!wing.capacity_control) {
-    return intervalDates.map((date) => {
-      const blocked = blockedPeriods.find((period) => isDateWithinPeriod(date, period.start_date, period.end_date));
+    // PERF-04: Use "painting" algorithm for simplified mode to reduce O(Days * BlockedPeriods) to O(Days + BlockedPeriods)
+    const blockedDays = new Array(intervalDates.length);
+    blockedPeriods.forEach((period) => {
+      if (period.start_date > endDate || period.end_date < startDate) return;
+
+      let startIdx = 0;
+      if (period.start_date >= startDate) {
+        const idx = dateToIndex.get(period.start_date);
+        if (idx !== undefined) startIdx = idx;
+      }
+
+      let endIdx = intervalDates.length;
+      if (period.end_date <= endDate) {
+        const idx = dateToIndex.get(period.end_date);
+        if (idx !== undefined) endIdx = idx + 1;
+      }
+
+      for (let i = startIdx; i < endIdx; i++) {
+        if (!blockedDays[i]) {
+          blockedDays[i] = period;
+        }
+      }
+    });
+
+    return intervalDates.map((date, i) => {
+      const blocked = blockedDays[i];
       return {
         date,
         reservedPets: 0,
