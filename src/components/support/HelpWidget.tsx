@@ -294,19 +294,21 @@ export function HelpWidget() {
                 <p className="text-sm text-ink-800">{proactiveMessage.message}</p>
                 {proactiveMessage.action && (
                   <button
+                    type="button"
                     onClick={handleProactiveAction}
-                    className="mt-2 text-sm font-medium text-brand-600 hover:text-brand-700"
+                    className="mt-2 text-sm font-medium text-brand-600 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm"
                   >
                     {proactiveMessage.action.label} →
                   </button>
                 )}
               </div>
               <button
+                type="button"
                 onClick={dismissProactive}
-                className="text-ink-400 hover:text-ink-600"
+                className="text-ink-400 hover:text-ink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm"
                 aria-label="Fechar mensagem"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -315,6 +317,7 @@ export function HelpWidget() {
 
       {/* Help Button */}
       <button
+        type="button"
         onClick={() => {
           setIsOpen(true);
           // Track: help widget aberto
@@ -324,12 +327,12 @@ export function HelpWidget() {
         }}
         className={cn(
           "fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-all duration-300",
-          "bg-brand-600 text-white hover:bg-brand-700 hover:scale-105 active:scale-95",
+          "bg-brand-600 text-white hover:bg-brand-700 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2",
           isOpen && "scale-0 opacity-0"
         )}
         aria-label="Ajuda"
       >
-        <HelpCircle className="h-6 w-6" />
+        <HelpCircle className="h-6 w-6" aria-hidden="true" />
       </button>
 
       {/* Help Dialog */}
@@ -370,54 +373,57 @@ export function HelpWidget() {
                 {activeTab === 'home' && (
                   <div className="space-y-3">
                     <button
+                      type="button"
                       onClick={() => {
                         setActiveTab('search');
                         Analytics.track('help_tab_selected', { tab: 'search' });
                       }}
-                      className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left"
+                      className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                     >
                       <div className="h-10 w-10 rounded-lg bg-brand-100 flex items-center justify-center">
-                        <Search className="h-5 w-5 text-brand-600" />
+                        <Search className="h-5 w-5 text-brand-600" aria-hidden="true" />
                       </div>
                       <div className="flex-1">
                         <p className="font-medium text-ink-900">Buscar ajuda</p>
                         <p className="text-sm text-ink-500">Encontre respostas rápidas</p>
                       </div>
-                      <ChevronRight className="h-5 w-5 text-ink-400" />
+                      <ChevronRight className="h-5 w-5 text-ink-400" aria-hidden="true" />
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setActiveTab('faq');
                         Analytics.track('help_tab_selected', { tab: 'faq' });
                       }}
-                      className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left"
+                      className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                     >
                       <div className="h-10 w-10 rounded-lg bg-purple-100 flex items-center justify-center">
-                        <FileText className="h-5 w-5 text-purple-600" />
+                        <FileText className="h-5 w-5 text-purple-600" aria-hidden="true" />
                       </div>
                       <div className="flex-1">
                         <p className="font-medium text-ink-900">Perguntas frequentes</p>
                         <p className="text-sm text-ink-500">5 principais dúvidas</p>
                       </div>
-                      <ChevronRight className="h-5 w-5 text-ink-400" />
+                      <ChevronRight className="h-5 w-5 text-ink-400" aria-hidden="true" />
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => {
                         setActiveTab('support');
                         Analytics.track('help_tab_selected', { tab: 'support' });
                       }}
-                      className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left"
+                      className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                     >
                       <div className="h-10 w-10 rounded-lg bg-orange-100 flex items-center justify-center">
-                        <MessageSquare className="h-5 w-5 text-orange-600" />
+                        <MessageSquare className="h-5 w-5 text-orange-600" aria-hidden="true" />
                       </div>
                       <div className="flex-1">
                         <p className="font-medium text-ink-900">Falar com suporte</p>
                         <p className="text-sm text-ink-500">Resposta em até 24h</p>
                       </div>
-                      <ChevronRight className="h-5 w-5 text-ink-400" />
+                      <ChevronRight className="h-5 w-5 text-ink-400" aria-hidden="true" />
                     </button>
 
                     <div className="mt-6 p-4 bg-ink-50 rounded-xl">
@@ -441,8 +447,9 @@ export function HelpWidget() {
                         <p className="text-sm text-ink-500 text-center py-4">
                           Nenhum resultado encontrado.
                           <button
+                            type="button"
                             onClick={() => setActiveTab('support')}
-                            className="block mt-2 text-brand-600 hover:underline"
+                            className="block mt-2 text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm"
                           >
                             Abrir ticket com suporte →
                           </button>
@@ -450,6 +457,7 @@ export function HelpWidget() {
                       )}
                       {filteredFaqs.map(faq => (
                         <button
+                          type="button"
                           key={faq.id}
                           onClick={() => {
                             setSelectedFaq(faq);
@@ -458,7 +466,7 @@ export function HelpWidget() {
                               faq_question: faq.question 
                             });
                           }}
-                          className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors"
+                          className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                         >
                           <p className="font-medium text-ink-900">{faq.question}</p>
                         </button>
@@ -479,8 +487,9 @@ export function HelpWidget() {
                     {selectedFaq ? (
                       <div className="space-y-4">
                         <button
+                          type="button"
                           onClick={() => setSelectedFaq(null)}
-                          className="text-sm text-brand-600 hover:underline"
+                          className="text-sm text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm"
                         >
                           ← Voltar para perguntas
                         </button>
@@ -491,6 +500,7 @@ export function HelpWidget() {
                       <>
                         {FAQS.map(faq => (
                           <button
+                            type="button"
                             key={faq.id}
                             onClick={() => {
                               setSelectedFaq(faq);
@@ -499,7 +509,7 @@ export function HelpWidget() {
                                 faq_question: faq.question 
                               });
                             }}
-                            className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors border-b border-ink-100 last:border-0"
+                            className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors border-b border-ink-100 last:border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                           >
                             <p className="font-medium text-ink-900">{faq.question}</p>
                             <p className="text-sm text-ink-500 line-clamp-1 mt-1">{faq.answer}</p>
