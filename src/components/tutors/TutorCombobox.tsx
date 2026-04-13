@@ -129,19 +129,32 @@ export function TutorCombobox({
                             </div>
                         )}
                         {value && (
-                            <X
-                                className="ml-2 h-4 w-4 shrink-0 opacity-50 hover:opacity-100"
+                            <div
+                                role="button"
+                                tabIndex={0}
+                                aria-label="Limpar tutor selecionado"
+                                className="ml-2 shrink-0 opacity-50 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-sm"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     handleClear();
                                 }}
-                            />
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        handleClear();
+                                    }
+                                }}
+                            >
+                                <X className="h-4 w-4" />
+                            </div>
                         )}
                     </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-full p-0" align="start" portalled={false}>
                     <Command shouldFilter={false}>
                         <CommandInput
+                            aria-label="Buscar tutor..."
                             placeholder="Buscar por nome, WhatsApp ou e-mail..."
                             value={query}
                             onValueChange={setQuery}
