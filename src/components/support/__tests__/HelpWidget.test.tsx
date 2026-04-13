@@ -42,6 +42,7 @@ describe('HelpWidget', () => {
     
     // Reset localStorage
     localStorage.clear();
+    localStorage.removeItem('pawsada_proactive_first-visit_shown');
     
     // Default mocks
     (useOnboardingExperience as jest.Mock).mockReturnValue({
@@ -70,7 +71,7 @@ describe('HelpWidget', () => {
       });
       
       // Simula primeira visita
-      localStorage.setItem('pawsada_visits', '1');
+      localStorage.setItem('pawsada_visits', '0');
       
       render(<HelpWidget />);
       
@@ -88,7 +89,7 @@ describe('HelpWidget', () => {
       });
       
       // Simula primeira visita
-      localStorage.setItem('pawsada_visits', '1');
+      localStorage.setItem('pawsada_visits', '0');
       
       render(<HelpWidget />);
       
@@ -118,7 +119,7 @@ describe('HelpWidget', () => {
         requiresOnboarding: true,
       });
       
-      localStorage.setItem('pawsada_visits', '1');
+      localStorage.setItem('pawsada_visits', '0');
       
       render(<HelpWidget />);
       
@@ -137,7 +138,7 @@ describe('HelpWidget', () => {
         requiresOnboarding: true,
       });
       
-      localStorage.setItem('pawsada_visits', '1');
+      localStorage.setItem('pawsada_visits', '0');
       
       render(<HelpWidget />);
       
@@ -154,7 +155,7 @@ describe('HelpWidget', () => {
         requiresOnboarding: true,
       });
       
-      localStorage.setItem('pawsada_visits', '1');
+      localStorage.setItem('pawsada_visits', '0');
       
       render(<HelpWidget />);
       
@@ -183,7 +184,7 @@ describe('HelpWidget', () => {
         requiresOnboarding: true,
       });
       
-      localStorage.setItem('pawsada_visits', '1');
+      localStorage.setItem('pawsada_visits', '0');
       
       render(<HelpWidget />);
       
