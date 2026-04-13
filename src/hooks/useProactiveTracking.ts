@@ -91,5 +91,5 @@ export function resetTracking() {
   localStorage.removeItem('pawsada_signup_date');
   localStorage.removeItem('pawsada_proactive_first-visit_shown');
   localStorage.removeItem('pawsada_proactive_five-pets_shown');
-  localStorage.removeItem('pawsada_proactive_billing_shown');
+  localStorage.removeItem('pawsada_proactive_billing-help_shown');
 }

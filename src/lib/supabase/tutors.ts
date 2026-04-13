@@ -172,7 +172,7 @@ export async function searchTutors(params: {
   const lastResMap = new Map<string, string>();
   if (lastReservations) {
     for (const lr of lastReservations) {
-      if (!lastResMap.has(lr.tutor_id)) {
+      if (lr.tutor_id && !lastResMap.has(lr.tutor_id)) {
         lastResMap.set(lr.tutor_id, lr.check_in_date);
       }
     }

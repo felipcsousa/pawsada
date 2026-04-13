@@ -13,6 +13,16 @@ export type CalendarDayMetrics = {
   inHousePets: number;
   pendingCount: number;
   reservations: ReservationRecord[];
+  // Action indicator fields - pending
+  actionableReservations: ReservationRecord[];
+  totalActionableCount: number;
+  primaryActionType: 'pending' | 'checkin' | 'checkout' | null;
+  // Historical activity - completed
+  completedActionsCount: number;
+  hasHistoricalActivity: boolean;
+  // Activity reservations - those with completed actions on this day
+  activityReservations: ReservationRecord[];
+  totalActivityCount: number;
 };
 
 export type CalendarMonthModel = {

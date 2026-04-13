@@ -17,6 +17,42 @@ interface CalendarDayAgendaProps {
   onQuickAction: (reservationId: string) => void;
 }
 
+// Helper function to get ISO date string from a Date
+function getIsoDate(date: Date): string {
+  return format(date, "yyyy-MM-dd");
+}
+
+// Categorize reservations into pending and completed
+function categorizeReservations(
+  reservations: ReservationRecord[],
+  selectedDateIso: string
+): {
+  pending: ReservationRecord[];
+  completed: ReservationRecord[];
+} {
+  const pending: ReservationRecord[] = [];
+  const completed: ReservationRecord[] = [];
+
+  reservations.forEach((r) => {
+    const hasQuickAction = getCalendarQuickAction(r, selectedDateIso) !== null;
+    const hasCompletedActivity =
+      (r.actual_check_in_at && getIsoDate(parseISO(r.actual_check_in_at)) === selectedDateIso) ||
+      (r.actual_check_out_at && getIsoDate(parseISO(r.actual_check_out_at)) === selectedDateIso) ||
+      (r.last_status_changed_at && getIsoDate(parseISO(r.last_status_changed_at)) === selectedDateIso);
+
+    if (hasQuickAction) {
+      pending.push(r);
+    } else if (hasCompletedActivity) {
+      completed.push(r);
+    } else {
+      // Default to pending if no clear categorization (reservation covers the day)
+      pending.push(r);
+    }
+  });
+
+  return { pending, completed };
+}
+
 interface ReservationCardProps {
   reservation: ReservationRecord;
   selectedDateIso: string;
@@ -58,6 +94,57 @@ function ReservationCard({ reservation, selectedDateIso, onOpenDetails, onQuickA
   );
 }
 
+// Card for completed historical activities
+function CompletedActivityCard({
+  reservation,
+  selectedDateIso,
+  onOpenDetails,
+}: {
+  reservation: ReservationRecord;
+  selectedDateIso: string;
+  onOpenDetails: (reservation: ReservationRecord) => void;
+}) {
+  // Determine what activity was completed
+  let activityLabel = "Atividade registrada";
+
+  if (reservation.actual_check_in_at &&
+      getIsoDate(parseISO(reservation.actual_check_in_at)) === selectedDateIso) {
+    activityLabel = "Check-in realizado";
+  } else if (reservation.actual_check_out_at &&
+             getIsoDate(parseISO(reservation.actual_check_out_at)) === selectedDateIso) {
+    activityLabel = "Check-out realizado";
+  } else if (reservation.last_status_changed_at &&
+             getIsoDate(parseISO(reservation.last_status_changed_at)) === selectedDateIso) {
+    activityLabel = "Status atualizado";
+  }
+
+  const petText = `${reservation.pet_count} ${reservation.pet_count === 1 ? "pet" : "pets"}`;
+
+  return (
+    <div className="p-4 border rounded-lg bg-ink-50 mb-3 border-ink-200">
+      <div className="flex items-center justify-between mb-2">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-ink-400" aria-hidden="true" />
+            <h4 className="font-semibold text-ink-900">{reservation.tutor_name}</h4>
+          </div>
+          <p className="text-sm text-ink-500">{petText}</p>
+          <p className="text-xs text-ink-400 mt-1">{activityLabel}</p>
+        </div>
+      </div>
+      <div className="flex gap-2 mt-3">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => onOpenDetails(reservation)}
+        >
+          Ver detalhes
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function ReservationList({
   reservations,
   selectedDateIso,
@@ -69,21 +156,48 @@ function ReservationList({
   onOpenDetails: (reservation: ReservationRecord) => void;
   onQuickAction: (reservationId: string) => void;
 }) {
+  const { pending, completed } = categorizeReservations(reservations, selectedDateIso);
+
   if (reservations.length === 0) {
     return <p className="text-ink-500 text-center py-8">Sem reservas para este dia.</p>;
   }
 
   return (
-    <div>
-      {reservations.map((reservation) => (
-        <ReservationCard
-          key={reservation.id}
-          reservation={reservation}
-          selectedDateIso={selectedDateIso}
-          onOpenDetails={onOpenDetails}
-          onQuickAction={onQuickAction}
-        />
-      ))}
+    <div className="space-y-6">
+      {/* Pending Actions Section */}
+      {pending.length > 0 && (
+        <div>
+          <h4 className="text-sm font-medium text-ink-500 uppercase tracking-wider mb-3">
+            Ações pendentes ({pending.length})
+          </h4>
+          {pending.map((reservation) => (
+            <ReservationCard
+              key={reservation.id}
+              reservation={reservation}
+              selectedDateIso={selectedDateIso}
+              onOpenDetails={onOpenDetails}
+              onQuickAction={onQuickAction}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Completed Activities Section */}
+      {completed.length > 0 && (
+        <div>
+          <h4 className="text-sm font-medium text-ink-500 uppercase tracking-wider mb-3">
+            Atividades concluídas ({completed.length})
+          </h4>
+          {completed.map((reservation) => (
+            <CompletedActivityCard
+              key={reservation.id}
+              reservation={reservation}
+              selectedDateIso={selectedDateIso}
+              onOpenDetails={onOpenDetails}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

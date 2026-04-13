@@ -1,3 +1,4 @@
+import { differenceInCalendarDays, parseISO } from "date-fns";
 import type { ReservationStatus, ReservationStayStatus } from "@/lib/supabase/reservations";
 
 export type MessageTemplateId =
@@ -5,19 +6,23 @@ export type MessageTemplateId =
   | "request_contacted"
   | "request_confirmed"
   | "request_declined"
+  | "request_declined_soft"
   | "request_cancelled"
   | "request_date_change"
   | "reminder_check_in"
   | "check_in_confirmed"
   | "check_out_confirmed"
   | "no_show_notice"
-  | "thank_you";
+  | "thank_you"
+  | "invite_return";
 
 type TemplateApplicability = {
   statuses?: ReservationStatus[];
   stayStatuses?: ReservationStayStatus[];
   /** Exclude template if reservation has one of these stay statuses */
   excludeStayStatuses?: ReservationStayStatus[];
+  /** Show template only when check-in is within this many days (inclusive) */
+  daysBeforeCheckIn?: number;
 };
 
 export type MessageTemplate = {
@@ -83,7 +88,8 @@ export const MESSAGE_TEMPLATES: MessageTemplate[] = [
     description: "Confirma a reserva e reforça horários.",
     body:
       "Olá {{tutor_name}}! Sua reserva está confirmada.\n" +
-      "Período: {{check_in_date}} a {{check_out_date}} ({{nights}} noites) · {{pet_count}}.\n" +
+      "Período: {{check_in_date}} a {{check_out_date}} ({{nights}} noites).\n" +
+      "🐾 {{pets_summary}}\n" +
       "Check-in a partir de {{check_in_time}} e check-out até {{check_out_time}}.\n" +
       "Pedido #{{reservation_id_short}}.",
     applicability: {
@@ -95,16 +101,17 @@ export const MESSAGE_TEMPLATES: MessageTemplate[] = [
   {
     id: "reminder_check_in",
     label: "Lembrete de check-in",
-    description: "Lembra o tutor sobre o check-in próximo.",
+    description: "Lembra o tutor sobre o check-in próximo (aparece apenas ≤3 dias antes).",
     body:
       "Olá {{tutor_name}}! Lembrando que sua reserva começa em breve.\n" +
       "📅 Check-in: {{check_in_date}} a partir de {{check_in_time}}\n" +
-      "🐾 {{pet_count}}\n" +
+      "🐾 {{pets_summary}}\n" +
       "📍 {{hotel_name}}\n" +
       "Estamos esperando vocês!",
     applicability: {
       statuses: ["confirmed"],
       excludeStayStatuses: ["checked_in", "checked_out", "no_show"],
+      daysBeforeCheckIn: 3,
     },
     priority: 35,
   },
@@ -117,8 +124,9 @@ export const MESSAGE_TEMPLATES: MessageTemplate[] = [
     label: "Check-in realizado",
     description: "Confirma o check-in no hotel.",
     body:
-      "Olá {{tutor_name}}! Check-in realizado para {{pet_count}}.\n" +
-      "Qualquer necessidade, fale com a gente por aqui.",
+      "Olá {{tutor_name}}! Check-in realizado. 🐾\n" +
+      "{{pets_summary}} já está(ão) com a gente.\n" +
+      "Qualquer novidade, avisamos por aqui!",
     applicability: {
       stayStatuses: ["checked_in"],
     },
@@ -184,6 +192,20 @@ export const MESSAGE_TEMPLATES: MessageTemplate[] = [
     priority: 40,
   },
   {
+    id: "request_declined_soft",
+    label: "Recusa gentil",
+    description: "Versão mais empática para comunicar a recusa.",
+    body:
+      "Olá {{tutor_name}}! 🐾\n" +
+      "Ficamos muito felizes com o seu interesse no {{hotel_name}}.\n" +
+      "Infelizmente não conseguiremos atender {{pets_summary}} no período de {{check_in_date}} a {{check_out_date}}.\n" +
+      "Se quiser tentar outras datas, será um prazer ajudar!",
+    applicability: {
+      statuses: ["declined"],
+    },
+    priority: 45,
+  },
+  {
     id: "request_cancelled",
     label: "Pedido cancelado",
     description: "Confirma o cancelamento solicitado.",
@@ -195,6 +217,20 @@ export const MESSAGE_TEMPLATES: MessageTemplate[] = [
     },
     priority: 50,
   },
+  {
+    id: "invite_return",
+    label: "Convite para retorno",
+    description: "Convida o tutor a agendar uma nova visita.",
+    body:
+      "Olá {{tutor_name}}! 🐾\n" +
+      "Já sentimos falta de {{pets_summary}} por aqui!\n" +
+      "Está pensando em uma nova hospedagem? Temos vagas disponíveis.\n" +
+      "É só chamar — ficaremos felizes em recebê-los de novo!",
+    applicability: {
+      stayStatuses: ["checked_out"],
+    },
+    priority: 100,
+  },
 ];
 
 export function getTemplateById(id: MessageTemplateId) {
@@ -204,15 +240,22 @@ export function getTemplateById(id: MessageTemplateId) {
 export function getTemplatesForReservation(params: {
   status: ReservationStatus;
   stayStatus?: ReservationStayStatus | null;
+  checkInDate?: string | null;
 }) {
-  const { status, stayStatus } = params;
+  const { status, stayStatus, checkInDate } = params;
 
   return MESSAGE_TEMPLATES.filter((template) => {
-    const { statuses, stayStatuses, excludeStayStatuses } = template.applicability;
+    const { statuses, stayStatuses, excludeStayStatuses, daysBeforeCheckIn } = template.applicability;
 
     // Se tiver exclusões e o stayStatus atual estiver na lista de exclusão → não mostra
     if (excludeStayStatuses && stayStatus && excludeStayStatuses.includes(stayStatus)) {
       return false;
+    }
+
+    // Filtro temporal: só exibe se check-in está dentro do intervalo definido
+    if (daysBeforeCheckIn !== undefined && checkInDate) {
+      const daysUntilCheckIn = differenceInCalendarDays(parseISO(checkInDate), new Date());
+      if (daysUntilCheckIn > daysBeforeCheckIn) return false;
     }
 
     // Template sem restrições é sempre aplicável

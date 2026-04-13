@@ -54,7 +54,7 @@ const Navbar = () => {
                         </svg>
                     </div>
                     <span className={`text-xl font-bold tracking-tight transition-colors ${isScrolled ? "text-ink-900" : "text-ink-900 bg-white/50 px-2 py-0.5 rounded-lg backdrop-blur-sm lg:text-white"}`}>
-                        Furry Haven
+                        Pawsada
                     </span>
                 </a>
 

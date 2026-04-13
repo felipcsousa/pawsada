@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, waitFor, act, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { format, startOfMonth, endOfMonth } from "date-fns";
+import { format, startOfMonth, endOfMonth, addDays } from "date-fns";
 
 // Mocks MUST be before component imports
 jest.mock("@/hooks/useAuth");
@@ -194,13 +194,16 @@ describe("CalendarPage Quick Actions", () => {
     { id: "wing-2", name: "Ala B", hotel_id: "hotel-1" },
   ];
   
-  // Confirmed reservation ready for check-in
+  const today = format(new Date(), "yyyy-MM-dd");
+  const tomorrow = format(addDays(new Date(), 1), "yyyy-MM-dd");
+
+  // Confirmed reservation ready for check-in (spans today)
   const mockConfirmedReservation = {
     id: "res-confirmed",
     status: "confirmed",
     stay_status: "not_arrived",
-    check_in_date: "2026-03-01",
-    check_out_date: "2026-03-05",
+    check_in_date: today,
+    check_out_date: tomorrow,
     tutor_name: "John Doe",
     pet_count: 2,
     wing_id: "wing-1",
@@ -208,13 +211,13 @@ describe("CalendarPage Quick Actions", () => {
     tutor_id: "tutor-1",
   };
   
-  // Pending reservation ready for contact (overlaps with March 1)
+  // Pending reservation ready for contact (spans today)
   const mockPendingReservation = {
     id: "res-pending",
     status: "pending_owner_confirmation",
     stay_status: "not_arrived",
-    check_in_date: "2026-03-01",
-    check_out_date: "2026-03-05",
+    check_in_date: today,
+    check_out_date: tomorrow,
     tutor_name: "Jane Smith",
     pet_count: 1,
     wing_id: "wing-2",
@@ -222,13 +225,13 @@ describe("CalendarPage Quick Actions", () => {
     tutor_id: "tutor-2",
   };
   
-  // Checked-in reservation ready for check-out (overlaps with March 1)
+  // Checked-in reservation ready for check-out (spans today)
   const mockCheckedInReservation = {
     id: "res-checked-in",
     status: "confirmed",
     stay_status: "checked_in",
-    check_in_date: "2026-02-28",
-    check_out_date: "2026-03-05",
+    check_in_date: today,
+    check_out_date: tomorrow,
     tutor_name: "Bob Wilson",
     pet_count: 1,
     wing_id: "wing-1",

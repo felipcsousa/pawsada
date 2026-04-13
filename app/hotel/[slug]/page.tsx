@@ -21,8 +21,33 @@ import {
   Star,
 } from "lucide-react";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 
 export const revalidate = 300;
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const data = await fetchHotel(slug);
+  if (!data) return { title: "Hotel não encontrado" };
+  return {
+    title: `${data.name} - Pawsada`,
+    description: data.description?.slice(0, 160) || `Reserve no ${data.name} via Pawsada.`,
+    alternates: {
+      canonical: `/hotel/${slug}`,
+    },
+    openGraph: {
+      title: `${data.name} - Pawsada`,
+      description: data.description?.slice(0, 160) || `Reserve no ${data.name}.`,
+      images: data.cover_image_url ? [{ url: data.cover_image_url }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${data.name} - Pawsada`,
+      description: data.description?.slice(0, 160) || `Reserve no ${data.name}.`,
+      images: data.cover_image_url ? [data.cover_image_url] : undefined,
+    },
+  };
+}
 
 const fetchHotel = unstable_cache(async (slug: string) => {
   const { data, error } = await getSupabaseStaticClient()

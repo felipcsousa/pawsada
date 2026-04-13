@@ -437,13 +437,15 @@ export function HelpWidget() {
 
                 {activeTab === 'search' && (
                   <div className="space-y-4">
+                    <label htmlFor="help-search" className="sr-only">Buscar na ajuda</label>
                     <div className="relative">
                       <Input
+                        id="help-search"
                         ref={searchInputRef}
                         placeholder="Digite sua dúvida..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        aria-label="Buscar dúvida ou tópico de ajuda"
+                        aria-label="Buscar na central de ajuda"
                         className={searchQuery ? "pr-10" : ""}
                         autoFocus
                       />

@@ -465,3 +465,442 @@ describe("buildCalendarMonthModel", () => {
     });
   });
 });
+
+describe("actionable reservations calculation", () => {
+  const createReservation = (
+    id: string,
+    overrides: Partial<ReservationRecord> = {}
+  ): ReservationRecord => ({
+    id,
+    hotel_id: "hotel-1",
+    wing_id: "wing-1",
+    allocation_group_id: null,
+    status: "confirmed",
+    source: "internal",
+    check_in_date: "2026-03-15",
+    check_out_date: "2026-03-18",
+    check_in_window_start: null,
+    check_in_window_end: null,
+    check_out_window_start: null,
+    check_out_window_end: null,
+    pet_count: 2,
+    pet_details: [],
+    nightly_rate: 100,
+    total_amount: 300,
+    final_total_amount: null,
+    tutor_name: "John Doe",
+    tutor_whatsapp: "+5511999999999",
+    tutor_email: null,
+    tutor_id: null,
+    notes: null,
+    hold_expires_at: null,
+    stay_status: null,
+    actual_check_in_at: null,
+    actual_check_out_at: null,
+    checked_in_by: null,
+    checked_out_by: null,
+    check_in_note: null,
+    check_out_note: null,
+    no_show_note: null,
+    last_status_changed_at: null,
+    last_status_note: null,
+    last_status_actor: null,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    ...overrides,
+  });
+
+  it("calculates totalActionableCount for day with pending confirmations", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "pending_owner_confirmation" as ReservationStatus,
+          stay_status: "not_arrived",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-12",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+    
+    expect(day.totalActionableCount).toBe(1);
+    expect(day.primaryActionType).toBe("pending");
+  });
+
+  it("calculates primaryActionType priority: pending > checkin > checkout", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "not_arrived",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-12",
+        }),
+        createReservation("res-2", {
+          status: "pending_owner_confirmation" as ReservationStatus,
+          stay_status: "not_arrived",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-12",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+    
+    expect(day.primaryActionType).toBe("pending");
+    expect(day.totalActionableCount).toBe(2);
+  });
+
+  it("returns zero actionable count when no actions available", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "declined" as ReservationStatus,
+          stay_status: "not_arrived",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-12",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+    
+    expect(day.totalActionableCount).toBe(0);
+    expect(day.primaryActionType).toBeNull();
+  });
+
+  it("calculates checkin as primary when no pending", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "not_arrived",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-12",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+    
+    expect(day.primaryActionType).toBe("checkin");
+    expect(day.totalActionableCount).toBe(1);
+  });
+
+  it("calculates checkout as primary when no pending or checkin", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "checked_in",
+          check_in_date: "2026-03-08",
+          check_out_date: "2026-03-10",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+    
+    expect(day.primaryActionType).toBe("checkout");
+    expect(day.totalActionableCount).toBe(1);
+  });
+
+  it("calculates completedActionsCount for check-in completed on day", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "checked_in",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-15",
+          actual_check_in_at: "2026-03-10T10:30:00Z",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+
+    expect(day.completedActionsCount).toBe(1);
+    expect(day.hasHistoricalActivity).toBe(true);
+    expect(day.totalActionableCount).toBe(0); // No pending actions
+  });
+
+  it("calculates completedActionsCount for check-out completed on day", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "checked_out",
+          check_in_date: "2026-03-08",
+          check_out_date: "2026-03-10",
+          actual_check_in_at: "2026-03-08T10:00:00Z",
+          actual_check_out_at: "2026-03-10T14:00:00Z",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+
+    expect(day.completedActionsCount).toBe(1);
+    expect(day.hasHistoricalActivity).toBe(true);
+  });
+
+  it("calculates completedActionsCount for status change on day (owner_contacted)", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "owner_contacted" as ReservationStatus,
+          stay_status: "not_arrived",
+          check_in_date: "2026-03-15",
+          check_out_date: "2026-03-18",
+          last_status_changed_at: "2026-03-10T09:00:00Z",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+
+    expect(day.completedActionsCount).toBe(1);
+    expect(day.hasHistoricalActivity).toBe(true);
+    expect(day.totalActionableCount).toBe(1); // owner_contacted is still pending action
+    expect(day.primaryActionType).toBe("pending");
+  });
+
+  it("handles day with both pending and completed actions", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "checked_in",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-15",
+          actual_check_in_at: "2026-03-10T10:30:00Z",
+        }),
+        createReservation("res-2", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "not_arrived",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-12",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+
+    expect(day.completedActionsCount).toBe(1); // res-1 check-in completed
+    expect(day.hasHistoricalActivity).toBe(true);
+    expect(day.totalActionableCount).toBe(1); // res-2 still needs check-in
+    expect(day.primaryActionType).toBe("checkin");
+  });
+
+  it("calculates no historical activity when no actions completed on day", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "not_arrived",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-12",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+
+    expect(day.completedActionsCount).toBe(0);
+    expect(day.hasHistoricalActivity).toBe(false);
+    expect(day.totalActionableCount).toBe(1); // Has pending check-in
+  });
+
+  it("treats owner_contacted as pending priority", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "owner_contacted" as ReservationStatus,
+          stay_status: "not_arrived",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-12",
+        }),
+      ],
+      selectedDate: null,
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+
+    expect(day.primaryActionType).toBe("pending");
+    expect(day.totalActionableCount).toBe(1);
+  });
+
+  it("calculates activity reservations for day with completed check-in", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "checked_in",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-15",
+          actual_check_in_at: "2026-03-10T10:30:00Z",
+        }),
+      ],
+      selectedDate: "2026-03-10",
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+
+    // Day should have activity reservations even though it covers the day
+    expect(day.activityReservations).toHaveLength(1);
+    expect(day.totalActivityCount).toBe(1);
+
+    // selectedDayReservations should include activity reservations
+    expect(model.selectedDayReservations).toHaveLength(1);
+  });
+
+  it("calculates activity reservations for day with completed check-out", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "checked_out",
+          check_in_date: "2026-03-08",
+          check_out_date: "2026-03-10",
+          actual_check_in_at: "2026-03-08T10:00:00Z",
+          actual_check_out_at: "2026-03-10T14:00:00Z",
+        }),
+      ],
+      selectedDate: "2026-03-10",
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+
+    expect(day.activityReservations).toHaveLength(1);
+    expect(day.totalActivityCount).toBe(1);
+    expect(model.selectedDayReservations).toHaveLength(1);
+  });
+
+  it("includes both coverage and activity reservations without duplication", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "checked_in",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-15",
+          actual_check_in_at: "2026-03-10T10:30:00Z",
+        }),
+      ],
+      selectedDate: "2026-03-10",
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+
+    // Should have the reservation once, not duplicated
+    expect(model.selectedDayReservations).toHaveLength(1);
+    expect(model.selectedDayReservations[0].id).toBe("res-1");
+  });
+
+  it("calculates activity reservations for status change on day", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "owner_contacted" as ReservationStatus,
+          stay_status: "not_arrived",
+          check_in_date: "2026-03-15",
+          check_out_date: "2026-03-18",
+          last_status_changed_at: "2026-03-10T09:00:00Z",
+        }),
+      ],
+      selectedDate: "2026-03-10",
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const day = model.dayMap["2026-03-10"];
+
+    // Status change happened on day 10, should be in activity reservations
+    expect(day.activityReservations).toHaveLength(1);
+    expect(day.totalActivityCount).toBe(1);
+  });
+});

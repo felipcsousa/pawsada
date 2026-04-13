@@ -17,7 +17,7 @@ type OnboardingProps = {
 };
 
 export default function Onboarding({ variant = "page" }: OnboardingProps) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const {
     currentStep,
     completedSteps,
@@ -31,13 +31,14 @@ export default function Onboarding({ variant = "page" }: OnboardingProps) {
 
   // Sync owner ID with user
   useEffect(() => {
+    if (loading) return;
     syncOwner(user?.id ?? null);
-  }, [user?.id, syncOwner]);
+  }, [loading, user?.id, syncOwner]);
 
   // Hydrate from server if localStorage is empty
   useEffect(() => {
     async function loadDraft() {
-      if (!user?.id || step1Data) return; // Skip if no user or already have data
+      if (loading || !user?.id || step1Data) return; // Skip if auth pending, no user, or already have data
 
       setIsHydrating(true);
       try {
@@ -55,7 +56,7 @@ export default function Onboarding({ variant = "page" }: OnboardingProps) {
       }
     }
     loadDraft();
-  }, [user?.id, step1Data, hydrateFromServer]);
+  }, [loading, user?.id, step1Data, hydrateFromServer]);
 
 
   // Determine layout classes based on variant

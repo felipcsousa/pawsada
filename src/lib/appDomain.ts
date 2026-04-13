@@ -57,6 +57,7 @@ export const APP_AREA_PREFIXES = [
   "/today",
   "/calendar",
   "/reservations",
+  "/clients",
   "/public-page",
   "/settings",
 ];
@@ -69,6 +70,7 @@ export const PROTECTED_APP_PREFIXES = [
   "/today",
   "/calendar",
   "/reservations",
+  "/clients",
   "/public-page",
   "/settings",
   "/onboarding",

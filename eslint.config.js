@@ -4,7 +4,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: [".next", "node_modules"] },
+  { ignores: [".next", "node_modules", "coverage", "next-env.d.ts"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -18,7 +18,7 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       "@typescript-eslint/no-unused-vars": "off",
-      // Prevent importing useAuth from wrong location
+      "@typescript-eslint/no-explicit-any": "warn",
       "no-restricted-imports": ["error", {
         "paths": [{
           "name": "@/contexts/AuthContext",

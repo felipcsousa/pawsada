@@ -147,7 +147,7 @@ const Index = () => {
       </section>
 
       {/* 2. Advantages Grid (Using the logic of 'The Advantages using our service') */}
-      <section className="py-24 bg-surface relative z-10">
+      <section id="features" className="py-24 bg-surface relative z-10">
         <div className="container mx-auto px-4">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <span className="text-brand-600 font-semibold tracking-wider text-sm uppercase">Recursos Principais</span>
@@ -451,7 +451,7 @@ const Index = () => {
             <div className="lg:col-span-1">
               <h2 className="text-3xl font-bold text-ink-900 mb-4 font-display">Dúvidas Comuns</h2>
               <p className="text-ink-600 mb-6">
-                Não encontrou sua resposta? <a href="#" className="text-brand-600 font-semibold hover:underline">Entre em contato</a>.
+                Não encontrou sua resposta? <a href="mailto:suporte@pawsada.com.br" className="text-brand-600 font-semibold hover:underline">Entre em contato</a>.
               </p>
             </div>
 
@@ -514,11 +514,9 @@ const Index = () => {
           </div>
 
           <div className="flex gap-8">
-            <a href="#" className="hover:text-brand-600 transition-colors">Recursos</a>
+            <a href="#features" className="hover:text-brand-600 transition-colors">Recursos</a>
             <a href="#pricing" className="hover:text-brand-600 transition-colors">Preços</a>
-            <a href="#beta" className="hover:text-brand-600 transition-colors">Programa Beta</a>
-            <a href="/beta-terms" className="hover:text-brand-600 transition-colors">Termos do Beta</a>
-            <a href="#" className="hover:text-brand-600 transition-colors">Sobre</a>
+            <a href="#faq" className="hover:text-brand-600 transition-colors">FAQ</a>
           </div>
 
           <div>

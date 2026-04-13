@@ -94,7 +94,7 @@ describe("getTemplatesForReservation", () => {
     });
 
     describe("Exit scenarios", () => {
-        it("Given declined status when filtering then returns request_declined only", () => {
+        it("Given declined status when filtering then returns request_declined and request_declined_soft", () => {
             const templates = getTemplatesForReservation({
                 status: "declined",
                 stayStatus: null,
@@ -102,8 +102,9 @@ describe("getTemplatesForReservation", () => {
 
             const ids = templates.map((t) => t.id);
             expect(ids).toContain("request_declined");
+            expect(ids).toContain("request_declined_soft");
             expect(ids).not.toContain("request_confirmed");
-            expect(ids.length).toBe(1);
+            expect(ids.length).toBe(2);
         });
 
         it("Given cancelled status when filtering then returns request_cancelled only", () => {
@@ -115,6 +116,53 @@ describe("getTemplatesForReservation", () => {
             const ids = templates.map((t) => t.id);
             expect(ids).toContain("request_cancelled");
             expect(ids.length).toBe(1);
+        });
+    });
+
+    describe("Temporal filter (daysBeforeCheckIn)", () => {
+        it("Given confirmed status with check-in 10 days away then reminder_check_in is EXCLUDED", () => {
+            const futureDate = new Date();
+            futureDate.setDate(futureDate.getDate() + 10);
+            const checkInDate = futureDate.toISOString().split("T")[0];
+
+            const templates = getTemplatesForReservation({
+                status: "confirmed",
+                stayStatus: "not_arrived",
+                checkInDate,
+            });
+
+            const ids = templates.map((t) => t.id);
+            expect(ids).not.toContain("reminder_check_in");
+            expect(ids).toContain("request_confirmed");
+        });
+
+        it("Given confirmed status with check-in 1 day away then reminder_check_in is INCLUDED", () => {
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const checkInDate = tomorrow.toISOString().split("T")[0];
+
+            const templates = getTemplatesForReservation({
+                status: "confirmed",
+                stayStatus: "not_arrived",
+                checkInDate,
+            });
+
+            const ids = templates.map((t) => t.id);
+            expect(ids).toContain("reminder_check_in");
+        });
+    });
+
+    describe("Post-stay templates", () => {
+        it("Given checked_out stayStatus when filtering then returns check_out_confirmed, thank_you, and invite_return", () => {
+            const templates = getTemplatesForReservation({
+                status: "confirmed",
+                stayStatus: "checked_out",
+            });
+
+            const ids = templates.map((t) => t.id);
+            expect(ids).toContain("check_out_confirmed");
+            expect(ids).toContain("thank_you");
+            expect(ids).toContain("invite_return");
         });
     });
 
@@ -175,7 +223,7 @@ describe("MESSAGE_TEMPLATES", () => {
     });
 
     it("Given all templates when counted then has expected count", () => {
-        // We now have 11 templates
-        expect(MESSAGE_TEMPLATES.length).toBe(11);
+        // We now have 13 templates
+        expect(MESSAGE_TEMPLATES.length).toBe(13);
     });
 });

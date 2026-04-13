@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { persist, createJSONStorage } from "zustand/middleware";
 import type { Step1Data, Step2Data, Step3Data } from "@/lib/schemas/onboardingSchemas";
 import type { Tables } from "@/integrations/supabase/types";
 import {
@@ -54,6 +54,76 @@ interface OnboardingState extends OnboardingDataState {
   clearSaveError: () => void;
 }
 
+type PersistedOnboardingState = OnboardingDataState & {
+  ownerId: string | null;
+};
+
+const STORAGE_PREFIX = "onboarding-storage";
+const LEGACY_KEY = STORAGE_PREFIX;
+const ANONYMOUS_KEY = `${STORAGE_PREFIX}:anonymous`;
+
+function getStorageKey(ownerId: string | null): string {
+  if (!ownerId) return ANONYMOUS_KEY;
+  return `${STORAGE_PREFIX}:${ownerId}`;
+}
+
+let _ownerIdRef: string | null = null;
+
+export function removeOnboardingKeys() {
+  if (typeof window === "undefined") return;
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(STORAGE_PREFIX)) {
+      keysToRemove.push(key);
+    }
+  }
+  keysToRemove.forEach((key) => localStorage.removeItem(key));
+}
+
+function migrateLegacyKey(newKey: string) {
+  if (typeof window === "undefined") return;
+  const legacy = localStorage.getItem(LEGACY_KEY);
+  if (legacy && !localStorage.getItem(newKey)) {
+    localStorage.setItem(newKey, legacy);
+    localStorage.removeItem(LEGACY_KEY);
+  }
+}
+
+function normalizePersistedStep1Data(step1Data: Partial<Step1Data> | null | undefined): Step1Data | null {
+  if (!step1Data) return null;
+
+  return {
+    whatsapp: "",
+    email: "",
+    ...step1Data,
+  } as Step1Data;
+}
+
+function readPersistedOnboardingState(ownerId: string): PersistedOnboardingState | null {
+  if (typeof window === "undefined") return null;
+
+  const raw = localStorage.getItem(getStorageKey(ownerId));
+  if (!raw) return null;
+
+  try {
+    const parsed = JSON.parse(raw) as {
+      state?: Partial<PersistedOnboardingState>;
+    };
+
+    if (!parsed.state) return null;
+
+    return {
+      ...createDefaultData(),
+      ...parsed.state,
+      ownerId,
+      step1Data: normalizePersistedStep1Data(parsed.state.step1Data),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export const useOnboardingStore = create<OnboardingState>()(
   persist(
     (set) => ({
@@ -90,14 +160,21 @@ export const useOnboardingStore = create<OnboardingState>()(
         }),
 
       resetOnboarding: (options = {}) =>
-        set((state) => ({
-          ...createDefaultData(),
-          ownerId: options.preserveOwnerId === false ? null : state.ownerId,
-        })),
+        set((state) => {
+          const ownerId = options.preserveOwnerId === false ? null : state.ownerId;
+          _ownerIdRef = ownerId;
+
+          return {
+            ...createDefaultData(),
+            ownerId,
+          };
+        }),
 
       syncOwner: (userId) =>
         set((state) => {
           if (!userId) {
+            removeOnboardingKeys();
+            _ownerIdRef = null;
             return {
               ...createDefaultData(),
               ownerId: null,
@@ -108,6 +185,15 @@ export const useOnboardingStore = create<OnboardingState>()(
             return state;
           }
 
+          const newKey = getStorageKey(userId);
+          migrateLegacyKey(newKey);
+          _ownerIdRef = userId;
+          const persistedState = readPersistedOnboardingState(userId);
+
+          if (persistedState) {
+            return persistedState;
+          }
+
           return {
             ...createDefaultData(),
             ownerId: userId,
@@ -116,7 +202,6 @@ export const useOnboardingStore = create<OnboardingState>()(
 
       hydrateFromServer: (hotel) =>
         set((state) => {
-          // Only hydrate if store is empty (no step1 data)
           if (state.step1Data) return state;
 
           return {
@@ -129,7 +214,6 @@ export const useOnboardingStore = create<OnboardingState>()(
             step3Data: mapHotelToStep3(hotel),
             lastSavedAt: hotel.updated_at ? new Date(hotel.updated_at).getTime() : null,
             lastSaveError: null,
-            // Determine current step based on completeness
             completedSteps: hotel.is_published ? [1, 2, 3] : [],
           };
         }),
@@ -137,7 +221,36 @@ export const useOnboardingStore = create<OnboardingState>()(
       clearSaveError: () => set({ lastSaveError: null }),
     }),
     {
-      name: "onboarding-storage",
+      name: STORAGE_PREFIX,
+      storage: createJSONStorage(() => ({
+        getItem: (_name: string): string | null => {
+          const key = _ownerIdRef ? getStorageKey(_ownerIdRef) : _name;
+          if (typeof localStorage === "undefined") return null;
+          return localStorage.getItem(key);
+        },
+        setItem: (_name: string, _value: string): void => {
+          if (!_ownerIdRef) return;
+          const key = getStorageKey(_ownerIdRef);
+          if (typeof localStorage !== "undefined") localStorage.setItem(key, _value);
+        },
+        removeItem: (_name: string): void => {
+          const key = _ownerIdRef ? getStorageKey(_ownerIdRef) : _name;
+          if (typeof localStorage !== "undefined") localStorage.removeItem(key);
+        },
+      })),
+      partialize: (state) => ({
+        currentStep: state.currentStep,
+        completedSteps: state.completedSteps,
+        step1Data: state.step1Data,
+        step2Data: state.step2Data,
+        step3Data: state.step3Data,
+        hotelId: state.hotelId,
+        slug: state.slug,
+        originalSlug: state.originalSlug,
+        lastSavedAt: state.lastSavedAt,
+        lastSaveError: state.lastSaveError,
+        ownerId: state.ownerId,
+      }),
     },
   ),
 );

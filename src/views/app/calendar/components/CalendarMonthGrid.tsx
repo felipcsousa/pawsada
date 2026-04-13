@@ -4,6 +4,7 @@ import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import type { CalendarDayMetrics } from "../types";
+import { ActionIndicator } from "./ActionIndicator";
 
 interface CalendarMonthGridProps {
   days: CalendarDayMetrics[];
@@ -34,6 +35,34 @@ export function CalendarMonthGrid({ days, onSelectDate }: CalendarMonthGridProps
             locale: ptBR,
           });
 
+          // Build accessible label with action info
+          let fullAriaLabel = ariaLabel;
+          if (day.isCurrentMonth) {
+            const parts: string[] = [];
+
+            // Pending actions
+            if (day.totalActionableCount > 0) {
+              const priorityText = day.primaryActionType
+                ? ` ${day.primaryActionType === "pending"
+                  ? "pendência"
+                  : day.primaryActionType === "checkin"
+                    ? "check-in"
+                    : "check-out"
+                }`
+                : "";
+              parts.push(`${day.totalActionableCount} ação${day.totalActionableCount > 1 ? "ões" : ""}${priorityText}`);
+            }
+
+            // Historical activity
+            if (day.hasHistoricalActivity && day.completedActionsCount > 0) {
+              parts.push(`${day.completedActionsCount} ação${day.completedActionsCount > 1 ? "ões" : ""} concluída${day.completedActionsCount > 1 ? "s" : ""}`);
+            }
+
+            if (parts.length > 0) {
+              fullAriaLabel = `${ariaLabel}, ${parts.join(", ")}`;
+            }
+          }
+
           const hasStatusDots =
             day.checkins > 0 || day.checkouts > 0 || day.pendingCount > 0;
 
@@ -42,11 +71,11 @@ export function CalendarMonthGrid({ days, onSelectDate }: CalendarMonthGridProps
               key={day.isoDate}
               type="button"
               onClick={() => onSelectDate(day.isoDate)}
-              aria-label={ariaLabel}
+              aria-label={fullAriaLabel}
               tabIndex={0}
               className={cn(
                 // Base styles - mobile first
-                "flex flex-col items-center justify-start",
+                "relative flex flex-col items-center justify-start",
                 "min-h-16 md:min-h-20",
                 "p-1 md:p-2",
                 "text-xs md:text-sm",
@@ -73,6 +102,15 @@ export function CalendarMonthGrid({ days, onSelectDate }: CalendarMonthGridProps
               >
                 {day.dayNumber}
               </span>
+
+              {/* Action Indicator */}
+              <ActionIndicator
+                count={day.totalActionableCount}
+                primaryType={day.primaryActionType}
+                isCurrentMonth={day.isCurrentMonth}
+                completedCount={day.completedActionsCount}
+                hasHistoricalActivity={day.hasHistoricalActivity}
+              />
 
               {/* Status Dots */}
               {hasStatusDots && (

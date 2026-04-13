@@ -4,6 +4,18 @@ import { signOut } from "@/lib/supabase/auth";
 import { useToast } from "@/hooks/use-toast";
 import { navigateToApp } from "@/lib/appDomain";
 
+function clearOnboardingStorage() {
+  if (typeof window === "undefined") return;
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && (key.startsWith("onboarding-storage") || key.startsWith("onboarding-modal-dismissed"))) {
+      keysToRemove.push(key);
+    }
+  }
+  keysToRemove.forEach((key) => localStorage.removeItem(key));
+}
+
 export function useLogout() {
   const router = useRouter();
   const { toast } = useToast();
@@ -13,6 +25,7 @@ export function useLogout() {
     setIsLoggingOut(true);
     try {
       await signOut();
+      clearOnboardingStorage();
       toast({ title: "Logout realizado com sucesso" });
       navigateToApp("/auth/login", { navigate: router.push, replace: true });
     } catch (error) {

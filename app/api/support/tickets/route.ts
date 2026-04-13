@@ -9,6 +9,9 @@ const ticketSchema = z.object({
   name: z.string().min(1, 'Nome é obrigatório').max(100, 'Nome muito longo'),
   email: z.string().email('Email inválido').max(255, 'Email muito longo'),
   description: z.string().min(1, 'Descrição é obrigatória').max(2000, 'Descrição muito longa'),
+  userId: z.string().optional(),
+  url: z.string().optional(),
+  userAgent: z.string().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -40,7 +43,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { name, email, description } = validation.data;
+    const { name, email, description, userId, url, userAgent } = validation.data;
 
     // Chamar a Edge Function
     const response = await fetch(
@@ -51,7 +54,7 @@ export async function POST(request: NextRequest) {
           'Authorization': `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ name, email, description }),
+        body: JSON.stringify({ name, email, description, userId, url, userAgent }),
       }
     );
 

@@ -77,7 +77,7 @@ export default function Signup() {
         title: "Conta criada com sucesso! 🎉",
         description: requiresEmailConfirmation
           ? "Enviamos um e-mail de confirmação. Verifique sua caixa de entrada para concluir o cadastro."
-          : "Bem-vindo ao Furry Haven HQ. Redirecionando para configuração..."
+          : "Bem-vindo ao Pawsada. Redirecionando para configuração..."
       });
 
       if (requiresEmailConfirmation) {
@@ -106,7 +106,7 @@ export default function Signup() {
       title="Criar conta grátis"
       subtitle="Comece a transformar a gestão do seu hotel pet hoje mesmo"
       heroContent={{
-        title: "Bem-vindo ao Furry Haven HQ",
+        title: "Bem-vindo ao Pawsada",
         description: "Gerencie seu hotel pet com simplicidade e encante seus clientes com uma experiência profissional",
         image: <Heart className="w-24 h-24 text-white" strokeWidth={1.5} />
       }}

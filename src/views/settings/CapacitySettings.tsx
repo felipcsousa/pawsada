@@ -286,11 +286,21 @@ export default function CapacitySettings() {
           ) : wings.length ? (
             <div className="space-y-3">
               {wings.map((wing) => (
-                <button
+                <div
                   key={wing.id}
+                  data-testid="wing-item"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => {
                     setIsCreatingNewWing(false);
                     setSelectedWing(wing);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setIsCreatingNewWing(false);
+                      setSelectedWing(wing);
+                    }
                   }}
                   className={`w-full rounded-2xl border px-4 py-3 text-left transition ${selectedWing?.id === wing.id
                     ? "border-brand-500 bg-brand-50"
@@ -339,7 +349,7 @@ export default function CapacitySettings() {
                       {summarizeWingPricing(wing)}
                     </Badge>
                   </div>
-                </button>
+                </div>
               ))}
             </div>
           ) : (

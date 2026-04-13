@@ -148,7 +148,10 @@ function buildNormalFlowSteps(
 
     return FLOW_LABELS.map((label, index) => {
         let state: FlowStepState;
-        if (index < currentStepIndex) {
+        if (stay_status === "checked_out") {
+            // Se o checkout já foi realizado, tudo está completo
+            state = "completed";
+        } else if (index < currentStepIndex) {
             state = "completed";
         } else if (index === currentStepIndex) {
             state = "current";

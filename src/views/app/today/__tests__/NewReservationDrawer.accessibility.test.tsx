@@ -84,10 +84,8 @@ describe("NewReservationDrawer Accessibility", () => {
       />
     );
 
-    // This should FAIL initially because aria-labels are missing
-    // We try to find by accessible name which won't exist for the icon-only buttons
-    expect(screen.getByRole("button", { name: "Diminuir quantidade" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Aumentar quantidade" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Diminuir quantidade de pets" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aumentar quantidade de pets" })).toBeInTheDocument();
 
     // Check species buttons have aria-pressed
     // Since species="dog" in mock, "Cães" button should be pressed

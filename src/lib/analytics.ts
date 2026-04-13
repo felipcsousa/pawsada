@@ -76,32 +76,7 @@ function generateUUID(): string {
   });
 }
 
-// Gera/Recupera session ID
-function getSessionId(): string {
-  const storageKey = "analytics_session_id";
-  const timestampKey = "analytics_session_timestamp";
-  
-  let sessionId = sessionStorage.getItem(storageKey);
-  const lastActivity = parseInt(sessionStorage.getItem(timestampKey) || "0", 10);
-  const now = Date.now();
-  
-  // Nova sessão se não existir ou expirou
-  if (!sessionId || now - lastActivity > ANALYTICS_CONFIG.sessionTimeout) {
-    sessionId = generateUUID();
-    sessionStorage.setItem(storageKey, sessionId);
-    
-    // Envia evento de início de sessão
-    Analytics.track("session_started", { 
-      referrer: document.referrer,
-      user_agent: navigator.userAgent,
-    });
-  }
-  
-  sessionStorage.setItem(timestampKey, now.toString());
-  return sessionId;
-}
-
-// Queue de eventos
+// Queue de eventos - define ANTES para evitar dependência circular
 class EventQueue {
   private queue: AnalyticsEvent[] = [];
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
@@ -190,7 +165,51 @@ class EventQueue {
   }
 }
 
+// Instancia global da queue - deve estar ANTES de getSessionId
 const eventQueue = new EventQueue();
+
+// Guard to prevent recursive session tracking
+let isTrackingSessionStart = false;
+
+// Gera/Recupera session ID
+function getSessionId(): string {
+  const storageKey = "analytics_session_id";
+  const timestampKey = "analytics_session_timestamp";
+  
+  let sessionId = sessionStorage.getItem(storageKey);
+  const lastActivity = parseInt(sessionStorage.getItem(timestampKey) || "0", 10);
+  const now = Date.now();
+  
+  // Nova sessão se não existir ou expirou
+  if (!sessionId || now - lastActivity > ANALYTICS_CONFIG.sessionTimeout) {
+    sessionId = generateUUID();
+    sessionStorage.setItem(storageKey, sessionId);
+    
+    // Envia evento de início de sessão (com guard para evitar recursão)
+    // Só emite se não estivermos já no meio de emitir outro session_started
+    if (!isTrackingSessionStart && ANALYTICS_CONFIG.enabled) {
+      isTrackingSessionStart = true;
+      // Usar queue direto para evitar chamar getSessionId novamente
+      const event: AnalyticsEvent = {
+        event_name: "session_started",
+        properties: {
+          referrer: document.referrer,
+          user_agent: navigator.userAgent,
+        },
+        path: window.location.pathname,
+        referrer: document.referrer || undefined,
+        session_id: sessionId, // Use sessionId diretamente, não chama getSessionId
+        client_event_id: generateUUID(),
+        timestamp: new Date().toISOString(),
+      };
+      eventQueue.add(event);
+      isTrackingSessionStart = false;
+    }
+  }
+  
+  sessionStorage.setItem(timestampKey, now.toString());
+  return sessionId;
+}
 
 // Analytics API
 export const Analytics = {
@@ -310,7 +329,8 @@ export const Analytics = {
         return;
       }
 
-      await supabase.from("analytics_nps").insert({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (supabase as any).from("analytics_nps").insert({
         score,
         feedback,
         context,

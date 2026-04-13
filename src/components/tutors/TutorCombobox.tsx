@@ -108,49 +108,49 @@ export function TutorCombobox({
     return (
         <div className="space-y-2">
             <Popover open={open} onOpenChange={setOpen}>
+                <div className="flex items-center gap-0">
                 <PopoverTrigger asChild>
                     <Button
                         variant="outline"
                         role="combobox"
                         aria-expanded={open}
                         className={cn(
-                            "w-full justify-between text-left font-normal",
-                            !value && "text-ink-500"
+                            "w-full justify-between text-left font-normal flex-1",
+                            !value && "text-ink-500",
+                            value && "pr-2"
                         )}
                     >
                         {value ? (
-                            <div className="flex items-center gap-2">
-                                <span className="truncate">{value.full_name}</span>
-                            </div>
+                            <span className="truncate">{value.full_name}</span>
                         ) : (
                             <div className="flex items-center gap-2">
                                 <Search className="h-4 w-4" />
                                 <span>Buscar tutor...</span>
                             </div>
                         )}
-                        {value && (
-                            <div
-                                role="button"
-                                tabIndex={0}
-                                aria-label="Limpar tutor selecionado"
-                                className="ml-2 shrink-0 opacity-50 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 rounded-sm"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleClear();
-                                }}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        handleClear();
-                                    }
-                                }}
-                            >
-                                <X className="h-4 w-4" />
-                            </div>
-                        )}
                     </Button>
                 </PopoverTrigger>
+                {value && (
+                    <button
+                        type="button"
+                        aria-label="Limpar tutor selecionado"
+                        className="ml-1 shrink-0 rounded-sm p-1 opacity-50 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            handleClear();
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleClear();
+                            }
+                        }}
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
+                )}
+            </div>
                 <PopoverContent className="w-full p-0" align="start" portalled={false}>
                     <Command shouldFilter={false}>
                         <CommandInput

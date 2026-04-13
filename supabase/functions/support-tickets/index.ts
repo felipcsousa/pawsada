@@ -100,8 +100,8 @@ async function sendConfirmationEmail(ticket: {
             <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;"/>
             <p style="color: #666; font-size: 14px;">
               Enquanto isso, você pode consultar nossa 
-              <a href="https://pawsada.com.br/ajuda">central de ajuda</a> 
-              para respostas rápidas.
+              <a href="https://pawsada.com.br/status">página de status</a> 
+              ou enviar um novo ticket se necessário.
             </p>
             <p style="color: #666; font-size: 14px;">Obrigado por usar o Pawsada! 🐾</p>
           </div>

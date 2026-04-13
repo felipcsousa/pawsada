@@ -42,7 +42,16 @@ export function ClientTable({ clients, onOpenDetails }: ClientTableProps) {
                         return (
                             <TableRow
                                 key={client.id}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={client.full_name}
                                 onClick={() => onOpenDetails(client)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        onOpenDetails(client);
+                                    }
+                                }}
                                 className="cursor-pointer hover:bg-ink-50/50 transition-colors"
                             >
                                 <TableCell>
