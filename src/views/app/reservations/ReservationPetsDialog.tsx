@@ -120,18 +120,20 @@ export function ReservationPetsDialog({
         <div className="inline-flex items-center rounded-full border border-ink-200 bg-white">
           <button
             type="button"
-            className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-l-full"
             onClick={handleRemovePet}
             disabled={petCount <= 1}
+            aria-label="Diminuir quantidade de pets"
           >
-            -
+            <span aria-hidden="true">-</span>
           </button>
           <button
             type="button"
-            className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900"
+            className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-r-full"
             onClick={handleAddPet}
+            aria-label="Aumentar quantidade de pets"
           >
-            +
+            <span aria-hidden="true">+</span>
           </button>
         </div>
       </div>
