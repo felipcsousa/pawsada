@@ -76,8 +76,8 @@ export function CalendarMonthGrid({ days, onSelectDate }: CalendarMonthGridProps
               className={cn(
                 // Base styles - mobile first
                 "relative flex flex-col items-center justify-start",
-                "min-h-16 md:min-h-20",
-                "p-1 md:p-2",
+                "min-h-[56px] md:min-h-20",
+                "p-1.5 md:p-2",
                 "text-xs md:text-sm",
                 "rounded-lg",
                 "border border-transparent",
@@ -120,19 +120,19 @@ export function CalendarMonthGrid({ days, onSelectDate }: CalendarMonthGridProps
                 >
                   {day.checkins > 0 && (
                     <span
-                      className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-success-500"
+                      className="w-2 h-2 md:w-2 md:h-2 rounded-full bg-success-500"
                       aria-label={`${day.checkins} check-ins`}
                     />
                   )}
                   {day.checkouts > 0 && (
                     <span
-                      className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-info-500"
+                      className="w-2 h-2 md:w-2 md:h-2 rounded-full bg-info-500"
                       aria-label={`${day.checkouts} check-outs`}
                     />
                   )}
                   {day.pendingCount > 0 && (
                     <span
-                      className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-warning-500"
+                      className="w-2 h-2 md:w-2 md:h-2 rounded-full bg-warning-500"
                       aria-label={`${day.pendingCount} pendentes`}
                     />
                   )}

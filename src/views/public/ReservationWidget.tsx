@@ -165,7 +165,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
             ))}
             <div className="h-4 w-px bg-ink-200 mx-1" />
             <button
-              className="h-6 w-6 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 disabled:opacity-50 text-ink-500"
+              className="h-11 w-11 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 disabled:opacity-50 text-ink-500"
               onClick={() => setPetCount(Math.max(1, petCount - 1))}
               disabled={petCount <= 1}
               aria-label="Diminuir número de pets"
@@ -173,7 +173,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
               <span className="h-4 w-4 flex items-center justify-center -mt-0.5" aria-hidden="true">-</span>
             </button>
             <button
-              className="h-6 w-6 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 text-ink-500"
+              className="h-11 w-11 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 text-ink-500"
               onClick={() => setPetCount(petCount + 1)}
               aria-label="Aumentar número de pets"
             >
@@ -275,20 +275,17 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
       </div>
 
       {/* Mobile Sticky Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white border-t border-ink-100 p-4 pb-8 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
+      <div className="fixed bottom-0 left-0 right-0 z-10 md:hidden bg-white border-t border-ink-100 p-4 pb-8 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
         <div className="flex items-center gap-4">
-          <div className="flex-1">
-            <span className="block text-sm font-medium text-ink-900">
-              {quote ? (
-                <>
-                  <span className="font-bold text-lg">{formatCurrency(quote.totalAmount)}</span>
-                  <span className="text-ink-500 font-normal text-xs ml-1">/ {quote.totalNights} noites</span>
-                </>
-              ) : (
-                <span className="text-ink-600">Selecione as datas</span>
-              )}
-            </span>
-            <span className="text-xs text-ink-500 underline">Ver detalhes</span>
+          <div className="flex-1 min-w-0">
+            {quote ? (
+              <>
+                <span className="block text-lg font-bold text-ink-900">{formatCurrency(quote.totalAmount)}</span>
+                <span className="text-xs text-ink-500">{quote.totalNights} noites, {petCount} pet(s)</span>
+              </>
+            ) : (
+              <span className="text-sm text-ink-600">Selecione as datas</span>
+            )}
           </div>
 
           <Drawer>
@@ -403,7 +400,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
             if (error instanceof Error) {
               // Rate limit detection - matches RateLimitError message pattern
               if (error.message.includes("Muitas solicitações") || error.message.includes("Aguarde")) {
-                title = "⏳ Muitas tentativas";
+                title = "Muitas tentativas";
                 description = error.message;
               } else {
                 description = error.message;

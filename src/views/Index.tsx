@@ -51,7 +51,7 @@ const Index = () => {
 
       <main id="main-content">
       {/* 1. Hero Section */}
-      <section className="relative overflow-hidden pt-32 pb-20 lg:pt-40 lg:pb-32 bg-brand-600">
+      <section className="relative overflow-hidden pt-20 pb-12 lg:pt-40 lg:pb-32 bg-brand-600">
         {/* Background Patterns */}
         <div className="absolute inset-0 z-0 opacity-10">
           <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-white blur-3xl"></div>
@@ -104,7 +104,7 @@ const Index = () => {
           </div>
 
           {/* Hero Image / Dashboard Preview */}
-          <div className="mt-20 relative max-w-5xl mx-auto animate-fade-in animation-delay-500">
+          <div className="mt-10 lg:mt-20 relative max-w-5xl mx-auto animate-fade-in animation-delay-500">
             <div className="rounded-3xl p-2 bg-white/10 backdrop-blur-sm border border-white/20 shadow-2xl">
               <div className="rounded-2xl overflow-hidden bg-surface aspect-[16/9] relative">
                 <Image
@@ -242,8 +242,10 @@ const Index = () => {
                   </li>
                 ))}
               </ul>
-              <Button variant="link" className="text-brand-600 p-0 h-auto font-semibold hover:text-brand-700 mt-4 group">
-                Saiba mais sobre o Check-in <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              <Button variant="link" className="text-brand-600 p-0 h-auto font-semibold hover:text-brand-700 mt-4 group" asChild>
+                <a href="#features">
+                  Saiba mais sobre o Check-in <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </a>
               </Button>
             </div>
           </div>
@@ -407,8 +409,8 @@ const Index = () => {
                 R$ 199 <span className="text-base font-normal text-ink-500">/mês</span>
               </div>
               <p className="text-sm text-ink-500 mb-8">Para grandes operações que precisam de escala.</p>
-              <Button variant="outline" className="w-full rounded-full font-bold mb-8 border-ink-200">
-                Falar com consultor
+              <Button variant="outline" className="w-full rounded-full font-bold mb-8 border-ink-200" asChild>
+                <a href="mailto:suporte@pawsada.com.br">Falar com consultor</a>
               </Button>
               <ul className="space-y-3 text-sm text-ink-700">
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Pets Ilimitados</li>
@@ -491,8 +493,9 @@ const Index = () => {
                   size="lg"
                   variant="outline"
                   className="h-14 px-8 rounded-full border-ink-700 text-white hover:bg-ink-800 hover:text-white text-base font-semibold"
+                  asChild
                 >
-                  Falar com consultor
+                  <a href="mailto:suporte@pawsada.com.br">Falar com consultor</a>
                 </Button>
               </div>
               <p className="text-ink-400 text-sm mt-8">

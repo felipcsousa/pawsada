@@ -23,6 +23,13 @@ Use Node 18+ e configure `.env` a partir de `.env.example` (`NEXT_PUBLIC_SUPABAS
 - Páginas novas da área logada devem ter `loading.tsx` com skeleton que espelha a hierarquia real (mesmos blocos/grades do layout final), usando o `Skeleton` de `src/components/ui/skeleton`; evitar spinners genéricos.  
 - Skeletons devem ser leves (sem gráficos reais ou lógica de dados), respeitar espaçamentos/tipografia do layout e não introduzir shimmer excessivo.
 
+### Mobile UX Rules
+- **Touch targets**: mínimo 44x44px para qualquer elemento interativo.
+- **Surfaces**: mobile = sempre `Drawer` (bottom sheet). Desktop pode usar `Dialog` ou `Sheet`. Use `ResponsiveSurface` de `src/components/ui/responsive-surface.tsx` para automatizar a decisão.
+- **Z-index scale**: bottom nav `z-40`, FAB `z-30`, help widget `z-20`, sticky CTA `z-10`, toasts `z-50`.
+- **Microcopy**: sem emojis em toasts, títulos ou mensagens do sistema. Seguir tom "Profissional, Acolhedor e Direto" (ver `docs/CONTENT_GUIDELINES.md`).
+- **Fixed elements**: nunca empilhar mais de 2 elementos fixos no rodapé mobile. Respeitar `pb-24` no conteúdo principal para compensar bottom nav.
+
 ## Testing Guidelines
 - Framework: Jest + Testing Library.  
 - Coloque specs próximas ao código (`ComponentName.test.tsx`); cubra fluxos críticos (auth, redirects, formulários, página pública de hotel).  

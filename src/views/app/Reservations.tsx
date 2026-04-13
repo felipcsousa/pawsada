@@ -489,7 +489,7 @@ export default function ReservationsPage() {
       if (error instanceof Error) {
         // State machine transition error detection
         if (error.message.includes("Transição inválida")) {
-          title = "⚠️ Ação não disponível";
+          title = "Ação não disponível";
           // Parse the error to provide helpful guidance
           if (error.message.includes("checked_out") && error.message.includes("not_arrived")) {
             description = "Este hóspede ainda não fez check-in. Faça o check-in primeiro.";
@@ -720,7 +720,7 @@ export default function ReservationsPage() {
 
       {/* FAB Mobile */}
       <Button
-        className="fixed bottom-24 right-6 h-14 w-14 rounded-full shadow-e3 md:hidden z-40"
+        className="fixed bottom-24 right-6 h-14 w-14 rounded-full shadow-e3 md:hidden z-30"
         size="icon"
         onClick={() => setIsNewReservationOpen(true)}
         aria-label="Nova reserva"

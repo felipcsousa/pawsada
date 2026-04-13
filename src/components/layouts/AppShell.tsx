@@ -64,7 +64,7 @@ export const AppShell = ({ children }: AppShellProps) => {
 
           {/* Bottom nav - só mobile/tablet */}
           <nav
-            className="lg:hidden fixed bottom-6 left-6 right-6 z-30 rounded-2xl border border-ink-200 bg-surface/90 backdrop-blur-md shadow-e2 supports-[backdrop-filter]:bg-surface/60"
+            className="lg:hidden fixed bottom-6 left-6 right-6 z-40 rounded-2xl border border-ink-200 bg-surface/90 backdrop-blur-md shadow-e2 supports-[backdrop-filter]:bg-surface/60"
             aria-label="Navegação principal"
           >
             <ul className="mx-auto flex items-center justify-between px-2 py-2">

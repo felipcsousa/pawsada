@@ -325,7 +325,7 @@ describe("CalendarMonthGrid", () => {
       const dayButton = screen.getByRole("button", {
         name: /15\/03\/2026/,
       });
-      expect(dayButton).toHaveClass("min-h-16");
+      expect(dayButton).toHaveClass("min-h-[56px]");
     });
 
     it("should have text-xs for mobile font size", () => {

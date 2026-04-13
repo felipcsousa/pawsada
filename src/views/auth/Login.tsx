@@ -59,7 +59,7 @@ export default function Login() {
 
       if (result.session) {
         toast({
-          title: "Login realizado com sucesso! 🎉",
+          title: "Login realizado com sucesso!",
           description: "Redirecionando para o painel..."
         });
         navigateToApp(redirectPath, { replace: true, navigate: router.push });

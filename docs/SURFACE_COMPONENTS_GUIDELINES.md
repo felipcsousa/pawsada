@@ -89,8 +89,29 @@ function ResponsivePanel({ open, onOpenChange, children }) {
 | Scroll | Inner content | Content area | Inner content |
 | Overlay | `bg-black/80` | `bg-black/80` | `bg-black/80` |
 
+## Componente Responsivo Unificado
+
+Use `ResponsiveSurface` de `src/components/ui/responsive-surface.tsx` para automatizar a regra mobile=Drawer / desktop=Dialog:
+
+```tsx
+import { ResponsiveSurface } from "@/components/ui/responsive-surface";
+
+<ResponsiveSurface
+  open={open}
+  onOpenChange={setOpen}
+  title="Título"
+  description="Descrição opcional"
+  footer={<Button>Confirmar</Button>}
+>
+  <p>Conteúdo</p>
+</ResponsiveSurface>
+```
+
+Props: `open`, `onOpenChange`, `title?`, `description?`, `children`, `footer?`, `className?`, `desktopVariant?`.
+
 ## Exemplos na Codebase
 
+- **ResponsiveSurface**: Componente unificado (Drawer mobile / Dialog desktop)
 - **ReservationDetailsDrawer**: Usa Drawer tanto mobile quanto desktop (a ser refatorado)
 - **ReservationWidget > ReservationDetailsDialog**: Padrão responsivo (Drawer mobile, Dialog desktop)
 - **NewReservationDrawer**: Drawer → Sheet (desktop) após refactor

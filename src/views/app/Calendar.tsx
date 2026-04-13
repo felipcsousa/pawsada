@@ -181,7 +181,7 @@ export default function CalendarPage() {
 
       if (error instanceof Error) {
         if (error.message.includes("Transição inválida")) {
-          title = "⚠️ Ação não disponível";
+          title = "Ação não disponível";
           if (error.message.includes("checked_out") && error.message.includes("not_arrived")) {
             description = "Este hóspede ainda não fez check-in. Faça o check-in primeiro.";
           } else if (error.message.includes("no_show") && error.message.includes("checked_in")) {

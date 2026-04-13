@@ -7,8 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import { useOnboardingExperience } from '@/contexts/OnboardingExperienceContext';
 import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
@@ -66,7 +68,7 @@ function useProactiveMessages() {
   const messages: ProactiveMessage[] = [
     {
       id: 'first-visit',
-      message: '👋 Complete sua configuração inicial para começar a usar o Pawsada!',
+      message: 'Complete sua configuração inicial para começar a usar o Pawsada!',
       action: {
         label: 'Configurar agora',
         href: '#onboarding',
@@ -84,7 +86,7 @@ function useProactiveMessages() {
     },
     {
       id: 'five-pets',
-      message: '🎉 Cadastrou 5 pets! Seu hotel está crescendo!',
+      message: 'Cadastrou 5 pets! Seu hotel está crescendo!',
       condition: () => {
         const petsCount = parseInt(localStorage.getItem('pawsada_pets_count') || '0');
         const shown = localStorage.getItem('pawsada_proactive_five-pets_shown');
@@ -93,7 +95,7 @@ function useProactiveMessages() {
     },
     {
       id: 'billing-help',
-      message: '💳 Precisa de ajuda com faturamento ou upgrade?',
+      message: 'Precisa de ajuda com faturamento ou upgrade?',
       action: {
         label: 'Falar com suporte',
         href: '#support',
@@ -118,6 +120,7 @@ export function HelpWidget() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFaq, setSelectedFaq] = useState<FAQItem | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const isMobile = useIsMobile();
   const [supportForm, setSupportForm] = useState({
     name: '',
     email: '',
@@ -279,13 +282,189 @@ export function HelpWidget() {
     setTimeout(() => setProactiveMessage(null), 300);
   };
 
+  const renderContent = () => {
+    if (showSuccess) {
+      return (
+        <div className="flex flex-col items-center justify-center py-8 text-center">
+          <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center mb-4">
+            <CheckCircle className="h-8 w-8 text-green-600" />
+          </div>
+          <h3 className="text-lg font-semibold text-ink-900 mb-2">Ticket enviado!</h3>
+          <p className="text-sm text-ink-600">Responderemos em até 24 horas úteis.</p>
+        </div>
+      );
+    }
+
+    return (
+      <>
+        {activeTab === 'home' && (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('search');
+                Analytics.track('help_tab_selected', { tab: 'search' });
+              }}
+              className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+            >
+              <div className="h-10 w-10 rounded-lg bg-brand-100 flex items-center justify-center">
+                <Search className="h-5 w-5 text-brand-600" aria-hidden="true" />
+              </div>
+              <div className="flex-1">
+                <p className="font-medium text-ink-900">Buscar ajuda</p>
+                <p className="text-sm text-ink-500">Encontre respostas rápidas</p>
+              </div>
+              <ChevronRight className="h-5 w-5 text-ink-400" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('faq');
+                Analytics.track('help_tab_selected', { tab: 'faq' });
+              }}
+              className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+            >
+              <div className="h-10 w-10 rounded-lg bg-purple-100 flex items-center justify-center">
+                <FileText className="h-5 w-5 text-purple-600" aria-hidden="true" />
+              </div>
+              <div className="flex-1">
+                <p className="font-medium text-ink-900">Perguntas frequentes</p>
+                <p className="text-sm text-ink-500">5 principais dúvidas</p>
+              </div>
+              <ChevronRight className="h-5 w-5 text-ink-400" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('support');
+                Analytics.track('help_tab_selected', { tab: 'support' });
+              }}
+              className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+            >
+              <div className="h-10 w-10 rounded-lg bg-orange-100 flex items-center justify-center">
+                <MessageSquare className="h-5 w-5 text-orange-600" aria-hidden="true" />
+              </div>
+              <div className="flex-1">
+                <p className="font-medium text-ink-900">Falar com suporte</p>
+                <p className="text-sm text-ink-500">Resposta em até 24h</p>
+              </div>
+              <ChevronRight className="h-5 w-5 text-ink-400" aria-hidden="true" />
+            </button>
+            <div className="mt-6 p-4 bg-ink-50 rounded-xl">
+              <p className="text-xs text-ink-500 text-center">SLA: Resposta em até 24 horas úteis</p>
+            </div>
+          </div>
+        )}
+        {activeTab === 'search' && (
+          <div className="space-y-4">
+            <label htmlFor="help-search" className="sr-only">Buscar na ajuda</label>
+            <div className="relative">
+              <Input
+                id="help-search"
+                ref={searchInputRef}
+                placeholder="Digite sua dúvida..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Buscar na central de ajuda"
+                className={searchQuery ? "pr-10" : ""}
+                autoFocus
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => { setSearchQuery(''); searchInputRef.current?.focus(); }}
+                  aria-label="Limpar busca"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <div className="space-y-2">
+              {searchQuery && filteredFaqs.length === 0 && (
+                <p className="text-sm text-ink-500 text-center py-4">
+                  Nenhum resultado encontrado.
+                  <button type="button" onClick={() => setActiveTab('support')} className="block mt-2 text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm">
+                    Abrir ticket com suporte →
+                  </button>
+                </p>
+              )}
+              {filteredFaqs.map(faq => (
+                <button
+                  type="button"
+                  key={faq.id}
+                  onClick={() => { setSelectedFaq(faq); Analytics.track('help_faq_opened', { faq_id: faq.id, faq_question: faq.question }); }}
+                  className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+                >
+                  <p className="font-medium text-ink-900">{faq.question}</p>
+                </button>
+              ))}
+            </div>
+            <Button variant="outline" onClick={() => setActiveTab('home')} className="w-full">Voltar</Button>
+          </div>
+        )}
+        {activeTab === 'faq' && (
+          <div className="space-y-2">
+            {selectedFaq ? (
+              <div className="space-y-4">
+                <button type="button" onClick={() => setSelectedFaq(null)} className="text-sm text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm">← Voltar para perguntas</button>
+                <h3 className="font-semibold text-ink-900">{selectedFaq.question}</h3>
+                <p className="text-sm text-ink-600 leading-relaxed">{selectedFaq.answer}</p>
+              </div>
+            ) : (
+              <>
+                {FAQS.map(faq => (
+                  <button
+                    type="button"
+                    key={faq.id}
+                    onClick={() => { setSelectedFaq(faq); Analytics.track('help_faq_opened', { faq_id: faq.id, faq_question: faq.question }); }}
+                    className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors border-b border-ink-100 last:border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+                  >
+                    <p className="font-medium text-ink-900">{faq.question}</p>
+                    <p className="text-sm text-ink-500 line-clamp-1 mt-1">{faq.answer}</p>
+                  </button>
+                ))}
+                <Button variant="outline" onClick={() => setActiveTab('home')} className="w-full mt-4">Voltar</Button>
+              </>
+            )}
+          </div>
+        )}
+        {activeTab === 'support' && (
+          <form onSubmit={handleSupportSubmit} className="space-y-4">
+            <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
+              <p className="text-xs text-amber-800">Tempo médio de resposta: 24 horas úteis</p>
+            </div>
+            <div>
+              <Label htmlFor="name">Nome</Label>
+              <Input id="name" value={supportForm.name} onChange={(e) => setSupportForm(prev => ({ ...prev, name: e.target.value }))} placeholder="Seu nome" required />
+            </div>
+            <div>
+              <Label htmlFor="email">Email</Label>
+              <Input id="email" type="email" value={supportForm.email} onChange={(e) => setSupportForm(prev => ({ ...prev, email: e.target.value }))} placeholder="seu@email.com" required />
+            </div>
+            <div>
+              <Label htmlFor="description">Descrição do problema</Label>
+              <Textarea id="description" value={supportForm.description} onChange={(e) => setSupportForm(prev => ({ ...prev, description: e.target.value }))} placeholder="Descreva seu problema em detalhes..." rows={4} required />
+            </div>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setActiveTab('home')} className="flex-1">Voltar</Button>
+              <Button type="submit" disabled={isSubmitting} className="flex-1">
+                {isSubmitting ? 'Enviando...' : <><Send className="h-4 w-4 mr-2" />Enviar</>}
+              </Button>
+            </div>
+          </form>
+        )}
+      </>
+    );
+  };
+
   return (
     <>
       {/* Proactive Message Toast */}
       {showProactive && proactiveMessage && (
         <div 
           className={cn(
-            "fixed bottom-24 right-6 z-50 max-w-sm transition-all duration-300",
+            "fixed bottom-24 right-6 z-20 max-w-sm transition-all duration-300",
             showProactive ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           )}
         >
@@ -327,7 +506,7 @@ export function HelpWidget() {
           });
         }}
         className={cn(
-          "fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-all duration-300",
+          "fixed bottom-24 right-6 z-20 flex h-14 w-14 items-center justify-center rounded-full shadow-lg transition-all duration-300",
           "bg-brand-600 text-white hover:bg-brand-700 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2",
           isOpen && "scale-0 opacity-0"
         )}
@@ -336,288 +515,50 @@ export function HelpWidget() {
         <HelpCircle className="h-6 w-6" aria-hidden="true" />
       </button>
 
-      {/* Help Dialog */}
-      <Dialog open={isOpen} onOpenChange={(open) => {
-        setIsOpen(open);
-        if (!open) {
-          // Track: help widget fechado
-          Analytics.track('help_widget_closed', {
-            last_tab: activeTab
-          });
-        }
-      }}>
-        <DialogContent className="sm:max-w-md max-h-[85vh] overflow-hidden p-0">
-          <DialogHeader className="px-6 pt-6 pb-4 border-b border-ink-200">
-            <DialogTitle className="flex items-center gap-2">
-              {activeTab === 'home' && 'Centro de Ajuda'}
-              {activeTab === 'faq' && 'Perguntas Frequentes'}
-              {activeTab === 'search' && 'Buscar'}
-              {activeTab === 'support' && 'Falar com Suporte'}
-            </DialogTitle>
-          </DialogHeader>
-
-          <div className="px-6 py-4 overflow-y-auto max-h-[60vh]">
-            {showSuccess ? (
-              <div className="flex flex-col items-center justify-center py-8 text-center">
-                <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center mb-4">
-                  <CheckCircle className="h-8 w-8 text-green-600" />
-                </div>
-                <h3 className="text-lg font-semibold text-ink-900 mb-2">
-                  Ticket enviado!
-                </h3>
-                <p className="text-sm text-ink-600">
-                  Responderemos em até 24 horas úteis.
-                </p>
-              </div>
-            ) : (
-              <>
-                {activeTab === 'home' && (
-                  <div className="space-y-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('search');
-                        Analytics.track('help_tab_selected', { tab: 'search' });
-                      }}
-                      className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
-                    >
-                      <div className="h-10 w-10 rounded-lg bg-brand-100 flex items-center justify-center">
-                        <Search className="h-5 w-5 text-brand-600" aria-hidden="true" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-ink-900">Buscar ajuda</p>
-                        <p className="text-sm text-ink-500">Encontre respostas rápidas</p>
-                      </div>
-                      <ChevronRight className="h-5 w-5 text-ink-400" aria-hidden="true" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('faq');
-                        Analytics.track('help_tab_selected', { tab: 'faq' });
-                      }}
-                      className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
-                    >
-                      <div className="h-10 w-10 rounded-lg bg-purple-100 flex items-center justify-center">
-                        <FileText className="h-5 w-5 text-purple-600" aria-hidden="true" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-ink-900">Perguntas frequentes</p>
-                        <p className="text-sm text-ink-500">5 principais dúvidas</p>
-                      </div>
-                      <ChevronRight className="h-5 w-5 text-ink-400" aria-hidden="true" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('support');
-                        Analytics.track('help_tab_selected', { tab: 'support' });
-                      }}
-                      className="w-full flex items-center gap-3 p-4 rounded-xl border border-ink-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
-                    >
-                      <div className="h-10 w-10 rounded-lg bg-orange-100 flex items-center justify-center">
-                        <MessageSquare className="h-5 w-5 text-orange-600" aria-hidden="true" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-ink-900">Falar com suporte</p>
-                        <p className="text-sm text-ink-500">Resposta em até 24h</p>
-                      </div>
-                      <ChevronRight className="h-5 w-5 text-ink-400" aria-hidden="true" />
-                    </button>
-
-                    <div className="mt-6 p-4 bg-ink-50 rounded-xl">
-                      <p className="text-xs text-ink-500 text-center">
-                        SLA: Resposta em até 24 horas úteis
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === 'search' && (
-                  <div className="space-y-4">
-                    <label htmlFor="help-search" className="sr-only">Buscar na ajuda</label>
-                    <div className="relative">
-                      <Input
-                        id="help-search"
-                        ref={searchInputRef}
-                        placeholder="Digite sua dúvida..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        aria-label="Buscar na central de ajuda"
-                        className={searchQuery ? "pr-10" : ""}
-                        autoFocus
-                      />
-                      {searchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSearchQuery('');
-                            searchInputRef.current?.focus();
-                          }}
-                          aria-label="Limpar busca"
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
-                    <div className="space-y-2">
-                      {searchQuery && filteredFaqs.length === 0 && (
-                        <p className="text-sm text-ink-500 text-center py-4">
-                          Nenhum resultado encontrado.
-                          <button
-                            type="button"
-                            onClick={() => setActiveTab('support')}
-                            className="block mt-2 text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm"
-                          >
-                            Abrir ticket com suporte →
-                          </button>
-                        </p>
-                      )}
-                      {filteredFaqs.map(faq => (
-                        <button
-                          type="button"
-                          key={faq.id}
-                          onClick={() => {
-                            setSelectedFaq(faq);
-                            Analytics.track('help_faq_opened', { 
-                              faq_id: faq.id,
-                              faq_question: faq.question 
-                            });
-                          }}
-                          className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
-                        >
-                          <p className="font-medium text-ink-900">{faq.question}</p>
-                        </button>
-                      ))}
-                    </div>
-                    <Button
-                      variant="outline"
-                      onClick={() => setActiveTab('home')}
-                      className="w-full"
-                    >
-                      Voltar
-                    </Button>
-                  </div>
-                )}
-
-                {activeTab === 'faq' && (
-                  <div className="space-y-2">
-                    {selectedFaq ? (
-                      <div className="space-y-4">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedFaq(null)}
-                          className="text-sm text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm"
-                        >
-                          ← Voltar para perguntas
-                        </button>
-                        <h3 className="font-semibold text-ink-900">{selectedFaq.question}</h3>
-                        <p className="text-sm text-ink-600 leading-relaxed">{selectedFaq.answer}</p>
-                      </div>
-                    ) : (
-                      <>
-                        {FAQS.map(faq => (
-                          <button
-                            type="button"
-                            key={faq.id}
-                            onClick={() => {
-                              setSelectedFaq(faq);
-                              Analytics.track('help_faq_opened', { 
-                                faq_id: faq.id,
-                                faq_question: faq.question 
-                              });
-                            }}
-                            className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors border-b border-ink-100 last:border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
-                          >
-                            <p className="font-medium text-ink-900">{faq.question}</p>
-                            <p className="text-sm text-ink-500 line-clamp-1 mt-1">{faq.answer}</p>
-                          </button>
-                        ))}
-                        <Button
-                          variant="outline"
-                          onClick={() => setActiveTab('home')}
-                          className="w-full mt-4"
-                        >
-                          Voltar
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {activeTab === 'support' && (
-                  <form onSubmit={handleSupportSubmit} className="space-y-4">
-                    <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
-                      <p className="text-xs text-amber-800">
-                        ⚠️ Tempo médio de resposta: 24 horas úteis
-                      </p>
-                    </div>
-                    <div>
-                      <Label htmlFor="name">Nome</Label>
-                      <Input
-                        id="name"
-                        value={supportForm.name}
-                        onChange={(e) => setSupportForm(prev => ({ ...prev, name: e.target.value }))}
-                        placeholder="Seu nome"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="email">Email</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={supportForm.email}
-                        onChange={(e) => setSupportForm(prev => ({ ...prev, email: e.target.value }))}
-                        placeholder="seu@email.com"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="description">Descrição do problema</Label>
-                      <Textarea
-                        id="description"
-                        value={supportForm.description}
-                        onChange={(e) => setSupportForm(prev => ({ ...prev, description: e.target.value }))}
-                        placeholder="Descreva seu problema em detalhes..."
-                        rows={4}
-                        required
-                      />
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setActiveTab('home')}
-                        className="flex-1"
-                      >
-                        Voltar
-                      </Button>
-                      <Button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="flex-1"
-                      >
-                        {isSubmitting ? (
-                          'Enviando...'
-                        ) : (
-                          <>
-                            <Send className="h-4 w-4 mr-2" />
-                            Enviar
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </form>
-                )}
-              </>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Help Surface */}
+      {isMobile ? (
+        <Drawer open={isOpen} onOpenChange={(open) => {
+          setIsOpen(open);
+          if (!open) {
+            Analytics.track('help_widget_closed', { last_tab: activeTab });
+          }
+        }}>
+          <DrawerContent className="max-h-[85vh]">
+            <DrawerHeader className="text-left">
+              <DrawerTitle>
+                {activeTab === 'home' && 'Centro de Ajuda'}
+                {activeTab === 'faq' && 'Perguntas Frequentes'}
+                {activeTab === 'search' && 'Buscar'}
+                {activeTab === 'support' && 'Falar com Suporte'}
+              </DrawerTitle>
+            </DrawerHeader>
+            <div className="px-4 pb-6 overflow-y-auto">
+              {renderContent()}
+            </div>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <Dialog open={isOpen} onOpenChange={(open) => {
+          setIsOpen(open);
+          if (!open) {
+            Analytics.track('help_widget_closed', { last_tab: activeTab });
+          }
+        }}>
+          <DialogContent className="sm:max-w-md max-h-[85vh] overflow-hidden p-0">
+            <DialogHeader className="px-6 pt-6 pb-4 border-b border-ink-200">
+              <DialogTitle className="flex items-center gap-2">
+                {activeTab === 'home' && 'Centro de Ajuda'}
+                {activeTab === 'faq' && 'Perguntas Frequentes'}
+                {activeTab === 'search' && 'Buscar'}
+                {activeTab === 'support' && 'Falar com Suporte'}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="px-6 py-4 overflow-y-auto max-h-[60vh]">
+              {renderContent()}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }

@@ -98,9 +98,13 @@ export default function Onboarding({ variant = "page" }: OnboardingProps) {
 
         {/* Main Content */}
         <main className={contentClasses}>
-          {/* Hydration / Loading Overlay or Status could go here if needed */}
+          {/* Mobile Progress Bar for modal variant */}
+          {isModalVariant && (
+            <div className="md:hidden mb-4">
+              <MobileProgressBar currentStep={currentStep} completedSteps={completedSteps} />
+            </div>
+          )}
 
-          {/* Header for content area */}
           <div className="max-w-2xl mx-auto">
             {/* Draft Restored Banner (Optional placement here or strictly transient toast) */}
             {wasHydrated && (
@@ -123,6 +127,47 @@ export default function Onboarding({ variant = "page" }: OnboardingProps) {
             )}
           </div>
         </main>
+      </div>
+    </div>
+  );
+}
+
+const STEP_LABELS = ["", "Identidade", "Espécies", "Publicação"];
+
+function MobileProgressBar({ currentStep, completedSteps }: { currentStep: number; completedSteps: number[] }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-ink-900">
+          Passo {currentStep} de 3
+        </span>
+        <span className="text-xs text-ink-500">
+          {completedSteps.length}/3 concluídos
+        </span>
+      </div>
+      <div className="flex gap-2">
+        {[1, 2, 3].map((step) => {
+          const isCompleted = completedSteps.includes(step);
+          const isCurrent = step === currentStep;
+          return (
+            <div key={step} className="flex-1">
+              <div
+                className={`h-1.5 rounded-full transition-all ${
+                  isCompleted
+                    ? "bg-success"
+                    : isCurrent
+                      ? "bg-brand-500"
+                      : "bg-ink-100"
+                }`}
+              />
+              <p className={`mt-1 text-[10px] font-medium truncate ${
+                isCurrent ? "text-ink-900" : "text-ink-400"
+              }`}>
+                {STEP_LABELS[step]}
+              </p>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

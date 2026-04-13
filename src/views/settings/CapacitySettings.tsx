@@ -30,6 +30,15 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+  DrawerFooter,
+} from "@/components/ui/drawer";
+import { useIsMobile } from "@/hooks/use-mobile";
 import type { Database } from "@/integrations/supabase/types";
 
 const speciesValues = ["dog", "cat"] as const;
@@ -117,8 +126,10 @@ export default function CapacitySettings() {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const isMobile = useIsMobile();
   const [selectedWing, setSelectedWing] = useState<WingWithRelations | null>(null);
   const [isCreatingNewWing, setIsCreatingNewWing] = useState(false);
+  const [isEditDrawerOpen, setIsEditDrawerOpen] = useState(false);
   const [wingToDelete, setWingToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -179,6 +190,20 @@ export default function CapacitySettings() {
     }
   }, [form, selectedWing]);
 
+  const openEditDrawer = (wing: WingWithRelations | null, isNew: boolean) => {
+    setIsCreatingNewWing(isNew);
+    setSelectedWing(wing);
+    setIsEditDrawerOpen(true);
+  };
+
+  const closeEditDrawer = () => {
+    setIsEditDrawerOpen(false);
+    if (isMobile) {
+      setSelectedWing(null);
+      setIsCreatingNewWing(false);
+    }
+  };
+
   const wingMutation = useMutation({
     mutationFn: async (values: WingFormValues) => {
       if (!hotel) throw new Error("Hotel não encontrado");
@@ -209,6 +234,9 @@ export default function CapacitySettings() {
       if (data) {
         setIsCreatingNewWing(false);
         setSelectedWing(data);
+      }
+      if (isMobile) {
+        closeEditDrawer();
       }
     },
     onError: (error) => {
@@ -253,6 +281,8 @@ export default function CapacitySettings() {
 
   const pricingStrategy = form.watch("pricingStrategy");
 
+  const showEditForm = !isMobile || isEditDrawerOpen;
+
   return (
     <div className="space-y-8">
       <header className="space-y-2">
@@ -262,17 +292,14 @@ export default function CapacitySettings() {
         </p>
       </header>
 
-      <section className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <Card className="p-4 space-y-4 border-ink-100">
+      {isMobile ? (
+        <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-ink-900">Alas configuradas</h2>
             <Button
               size="sm"
               variant="outline"
-              onClick={() => {
-                setIsCreatingNewWing(true);
-                setSelectedWing(null);
-              }}
+              onClick={() => openEditDrawer(null, true)}
               className="rounded-full"
             >
               Nova ala
@@ -291,35 +318,26 @@ export default function CapacitySettings() {
                   data-testid="wing-item"
                   role="button"
                   tabIndex={0}
-                  onClick={() => {
-                    setIsCreatingNewWing(false);
-                    setSelectedWing(wing);
-                  }}
+                  onClick={() => openEditDrawer(wing, false)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setIsCreatingNewWing(false);
-                      setSelectedWing(wing);
+                      openEditDrawer(wing, false);
                     }
                   }}
-                  className={`w-full rounded-2xl border px-4 py-3 text-left transition ${selectedWing?.id === wing.id
-                    ? "border-brand-500 bg-brand-50"
-                    : "border-ink-100 hover:border-ink-200"
-                    }`}
+                  className="w-full rounded-2xl border border-ink-100 px-4 py-4 text-left transition hover:border-ink-200 active:bg-ink-50"
                 >
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="font-medium text-sm text-ink-900">{wing.name}</p>
                       <p className="text-xs text-ink-500">
-                        {wing.capacity_control
-                          ? `Capacidade: ${wing.max_pets} pets`
-                          : "Sem limite de capacidade"}
+                        {wing.capacity_control ? `Capacidade: ${wing.max_pets} pets` : "Sem limite"}
                       </p>
                     </div>
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-8 w-8 text-ink-400"
+                      className="h-10 w-10 text-ink-400"
                       onClick={(event) => {
                         event.stopPropagation();
                         handleDeleteWing(wing.id);
@@ -353,287 +371,389 @@ export default function CapacitySettings() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-ink-500">Nenhuma ala cadastrada ainda.</p>
-          )}
-        </Card>
-
-        <Card className="p-6 space-y-8 border-ink-100">
-          <div>
-            <h2 className="text-base font-semibold text-ink-900">
-              {selectedWing ? `Editando ${selectedWing.name}` : "Nova ala"}
-            </h2>
-            <p className="text-sm text-ink-500">Defina os detalhes, limites e valores desta área de hospedagem.</p>
-          </div>
-
-          <form className="space-y-8" onSubmit={onSubmitWing}>
-            {/* 1. IDENTIDADE DA ALA */}
-            <div className="space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Identidade</h3>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-ink-500">Nome da ala</label>
-                  <Input placeholder="Ex: Suíte Presidencial, Canil 1..." {...form.register("name")} />
-                  <FormError message={form.formState.errors.name?.message} />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-ink-500">Notas internas</label>
-                  <Input placeholder="Detalhes para a equipe (ex: ar condicionado)" {...form.register("notes")} />
-                </div>
-              </div>
-            </div>
-
-            <div className="h-px bg-ink-100" />
-
-            {/* 2. CAPACIDADE E VAGAS */}
-            <Collapsible
-              open={form.watch("capacityControl")}
-              onOpenChange={(value) => form.setValue("capacityControl", value)}
-              className="space-y-4"
-            >
-              <div className="space-y-3">
-                <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Capacidade</h3>
-                  <p className="text-xs text-ink-500 mt-1">
-                    {form.watch("capacityControl")
-                      ? "Configure limites de vagas para controle automático de disponibilidade."
-                      : "Desative o controle de capacidade para gerenciamento manual."}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between rounded-lg border border-ink-100 bg-white px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <Info className="h-4 w-4 text-ink-400" />
-                    <span className="text-xs font-medium text-ink-700">Modo de Gestão</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <label className="text-xs font-medium text-ink-600 cursor-pointer" htmlFor="cap-control">
-                      {form.watch("capacityControl") ? "Gerenciado" : "Simplificado"}
-                    </label>
-                    <Switch
-                      id="cap-control"
-                      checked={form.watch("capacityControl")}
-                      onCheckedChange={(value) => form.setValue("capacityControl", value)}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <CollapsibleContent className="overflow-hidden transition-all duration-300 ease-in-out">
-                {form.watch("capacityControl") ? (
-                  <div className="rounded-xl border border-brand-100 bg-brand-50/30 p-5 space-y-4">
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 rounded-full bg-brand-100 p-1.5 text-brand-600 h-fit">
-                        <CheckCircle2 className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-brand-900">Controle Automático de Vagas</p>
-                        <p className="text-xs text-brand-700 mt-1 leading-relaxed">
-                          O sistema bloqueará automaticamente novas reservas quando o limite for atingido.
-                          Configure os valores abaixo para definir a capacidade desta ala.
-                        </p>
-                      </div>
-                    </div>
-                    <div className="h-px bg-brand-200/50" />
-                    <div className="grid gap-4 md:grid-cols-2">
-                      <NumberField
-                        labelText="Capacidade total (vagas)"
-                        name="maxPets"
-                        control={form}
-                        placeholder="Ex: 5"
-                      />
-                      <NumberField
-                        labelText="Limite por reserva"
-                        name="maxPetsPerReservation"
-                        control={form}
-                        placeholder="Opcional (ilimitado)"
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 space-y-4">
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 rounded-full bg-amber-100 p-1.5 text-amber-600 h-fit">
-                        <PawPrint className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium text-amber-900">Modo Simplificado Ativo</p>
-                        <p className="text-xs text-amber-700 mt-1 leading-relaxed">
-                          Esta ala não possui limite de vagas no sistema. <br />
-                          Ao criar reservas, você selecionará esta ala manualmente. Ideal para:
-                        </p>
-                      </div>
-                    </div>
-                    <ul className="space-y-1.5 pl-10 text-xs text-amber-700">
-                      <li className="flex items-start gap-2">
-                        <span className="text-amber-600 mt-0.5">•</span>
-                        <span>Hotéis com controle manual de agendamentos</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-amber-600 mt-0.5">•</span>
-                        <span>Áreas temporárias ou espaços flexíveis</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-amber-600 mt-0.5">•</span>
-                        <span>Alas usadas ocasionalmente</span>
-                      </li>
-                    </ul>
-                  </div>
-                )}
-              </CollapsibleContent>
-            </Collapsible>
-
-            <div className="h-px bg-ink-100" />
-
-            {/* 3. REGRAS DE HOSPEDAGEM */}
-            <div className="space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Regras</h3>
-
-              <div className="grid gap-6 md:grid-cols-2">
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-ink-500">Espécies aceitas</label>
-                  <div className="flex gap-3">
-                    {speciesValues.map((species) => {
-                      const checked = form.watch("allowedSpecies").includes(species);
-                      return (
-                        <button
-                          type="button"
-                          key={species}
-                          className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition-all ${checked
-                            ? "border-brand-500 bg-brand-50 text-brand-700 font-medium shadow-sm"
-                            : "border-ink-200 text-ink-500 hover:border-ink-300 bg-white"
-                            }`}
-                          onClick={() => toggleSpecies(form, species)}
-                          aria-pressed={checked}
-                        >
-                          <PawPrint className="h-3.5 w-3.5" />
-                          {species === "dog" ? "Cães" : "Gatos"}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <FormError message={form.formState.errors.allowedSpecies?.message} />
-                </div>
-
-                <FieldSelect
-                  label="Política de Compartilhamento"
-                  options={sharingPolicies.map((policy) => ({
-                    label:
-                      policy === "exclusive"
-                        ? "Exclusivo (1 família)"
-                        : policy === "same_owner"
-                          ? "Apenas mesmo tutor"
-                          : "Compartilhado (vários tutores)",
-                    value: policy,
-                  }))}
-                  value={form.watch("sharingPolicy")}
-                  onChange={(value) => form.setValue("sharingPolicy", value as WingFormValues["sharingPolicy"])}
-                />
-              </div>
-            </div>
-
-            <div className="h-px bg-ink-100" />
-
-            {/* 4. PRECIFICAÇÃO */}
-            <div className="space-y-4">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Precificação</h3>
-
-              <div className="grid gap-4 md:grid-cols-2">
-                <FieldSelect
-                  label="Estratégia de preço"
-                  options={pricingStrategies.map((strategy) => ({
-                    label:
-                      strategy === "per_pet"
-                        ? "Valor fixo por pet"
-                        : strategy === "base_plus_pet"
-                          ? "Valor base + extras"
-                          : "Tabela progressiva",
-                    value: strategy,
-                  }))}
-                  value={pricingStrategy}
-                  onChange={(value) => form.setValue("pricingStrategy", value as WingFormValues["pricingStrategy"])}
-                />
-              </div>
-
-              <div className="rounded-xl bg-ink-50/50 p-4 border border-ink-100">
-                {pricingStrategy === "per_pet" && (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <NumberField
-                      labelText="Valor por pet (diária)"
-                      name="pricePerPet"
-                      control={form}
-                    />
-                  </div>
-                )}
-
-                {pricingStrategy === "base_plus_pet" && (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <NumberField
-                      labelText="Diária base (inclui 1º pet)"
-                      name="baseDailyRate"
-                      control={form}
-                    />
-                    <NumberField
-                      labelText="Adicional por pet extra"
-                      name="additionalPetRate"
-                      control={form}
-                      placeholder="Opcional"
-                    />
-                  </div>
-                )}
-                {pricingStrategy === "tiered" && (
-                  <p className="text-sm text-ink-500 italic">
-                    A configuração de tabelas progressivas será habilitada em breve.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="h-px bg-ink-100" />
-
-            {/* 5. ESTADO */}
-            <div className="flex items-center justify-between rounded-2xl border border-ink-100 px-4 py-3 bg-white">
-              <div>
-                <p className="text-sm font-medium text-ink-900">Ala Ativa</p>
-                <p className="text-xs text-ink-500">Se desativada, não aparecerá para novas reservas.</p>
-              </div>
-              <Switch checked={form.watch("isActive")} onCheckedChange={(value) => form.setValue("isActive", value)} />
-            </div>
-
-            <div className="flex justify-end pt-4">
-              <Button type="submit" disabled={wingMutation.isPending} className="h-10 px-8 rounded-full font-medium">
-                {wingMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                {selectedWing ? "Salvar Alterações" : "Criar Ala"}
+            <div className="text-center py-8">
+              <p className="text-sm text-ink-500 mb-4">Nenhuma ala cadastrada ainda.</p>
+              <Button onClick={() => openEditDrawer(null, true)} className="rounded-full">
+                Criar primeira ala
               </Button>
             </div>
-          </form>
-        </Card>
-      </section>
+          )}
 
-      {selectedWing && (
+          {isCreatingNewWing || selectedWing ? (
+            <Drawer open={isEditDrawerOpen} onOpenChange={(open) => !open && closeEditDrawer()}>
+              <DrawerContent className="max-h-[90vh]">
+                <DrawerHeader className="text-left">
+                  <DrawerTitle>
+                    {selectedWing && !isCreatingNewWing ? `Editando ${selectedWing.name}` : "Nova ala"}
+                  </DrawerTitle>
+                </DrawerHeader>
+                <div className="overflow-y-auto px-4 pb-6">
+                  <WingForm
+                    form={form}
+                    pricingStrategy={pricingStrategy}
+                    onSubmitWing={onSubmitWing}
+                    isPending={wingMutation.isPending}
+                    isMobile={true}
+                    selectedWing={selectedWing}
+                  />
+                </div>
+              </DrawerContent>
+            </Drawer>
+          ) : null}
+        </section>
+      ) : (
+        <section className="grid gap-6 lg:grid-cols-[320px_1fr]">
+          <Card className="p-4 space-y-4 border-ink-100">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-ink-900">Alas configuradas</h2>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setIsCreatingNewWing(true);
+                  setSelectedWing(null);
+                }}
+                className="rounded-full"
+              >
+                Nova ala
+              </Button>
+            </div>
+
+            {loadingWings ? (
+              <div className="flex items-center gap-2 text-sm text-ink-500">
+                <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
+              </div>
+            ) : wings.length ? (
+              <div className="space-y-3">
+                {wings.map((wing) => (
+                  <div
+                    key={wing.id}
+                    data-testid="wing-item"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => {
+                      setIsCreatingNewWing(false);
+                      setSelectedWing(wing);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setIsCreatingNewWing(false);
+                        setSelectedWing(wing);
+                      }
+                    }}
+                    className={`w-full rounded-2xl border px-4 py-3 text-left transition ${selectedWing?.id === wing.id
+                      ? "border-brand-500 bg-brand-50"
+                      : "border-ink-100 hover:border-ink-200"
+                      }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium text-sm text-ink-900">{wing.name}</p>
+                        <p className="text-xs text-ink-500">
+                          {wing.capacity_control
+                            ? `Capacidade: ${wing.max_pets} pets`
+                            : "Sem limite de capacidade"}
+                        </p>
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8 text-ink-400"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          handleDeleteWing(wing.id);
+                        }}
+                        aria-label={`Remover ala ${wing.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {!wing.capacity_control && (
+                        <Badge variant="secondary" className="bg-amber-50 text-amber-700 border-amber-200">
+                          Simplificado
+                        </Badge>
+                      )}
+                      <Badge variant="secondary" className="bg-ink-50 text-ink-600">
+                        {wing.sharing_policy === "exclusive"
+                          ? "Exclusiva"
+                          : wing.sharing_policy === "same_owner"
+                            ? "Mesmo tutor"
+                            : "Compartilhada"}
+                      </Badge>
+                      <Badge variant="outline" className="text-ink-500 border-ink-100">
+                        {speciesLabel(wing.allowed_species)}
+                      </Badge>
+                      <Badge variant="outline" className="text-ink-500 border-ink-100">
+                        {summarizeWingPricing(wing)}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-ink-500">Nenhuma ala cadastrada ainda.</p>
+            )}
+          </Card>
+
+          {showEditForm && (
+            <Card className="p-6 space-y-8 border-ink-100">
+              <div>
+                <h2 className="text-base font-semibold text-ink-900">
+                  {selectedWing ? `Editando ${selectedWing.name}` : "Nova ala"}
+                </h2>
+                <p className="text-sm text-ink-500">Defina os detalhes, limites e valores desta área de hospedagem.</p>
+              </div>
+              <WingForm
+                form={form}
+                pricingStrategy={pricingStrategy}
+                onSubmitWing={onSubmitWing}
+                isPending={wingMutation.isPending}
+                isMobile={false}
+                selectedWing={selectedWing}
+              />
+            </Card>
+          )}
+        </section>
+      )}
+
+      {selectedWing && !isMobile && (
         <Card className="p-6 border-dashed border-ink-200 bg-ink-50/60 text-sm text-ink-600">
           Funcionalidades avançadas de períodos especiais e descontos progressivos estarão disponíveis em breve. Estamos
           preparando uma experiência centralizada para configurar feriados e promoções sem repetir informações em cada ala.
         </Card>
       )}
 
-      <Dialog open={!!wingToDelete} onOpenChange={(open) => !open && setWingToDelete(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Remover ala</DialogTitle>
-            <DialogDescription>
-              Tem certeza que deseja remover esta ala? Esta ação não pode ser desfeita.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setWingToDelete(null)} disabled={isDeleting}>
-              Cancelar
-            </Button>
-            <Button variant="destructive" onClick={confirmDelete} disabled={isDeleting} isLoading={isDeleting}>
-              {isDeleting ? "Removendo..." : "Remover"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {isMobile ? (
+        <Drawer open={!!wingToDelete} onOpenChange={(open) => !open && setWingToDelete(null)}>
+          <DrawerContent>
+            <DrawerHeader className="text-left">
+              <DrawerTitle>Remover ala</DrawerTitle>
+              <DrawerDescription>
+                Tem certeza que deseja remover esta ala? Esta ação não pode ser desfeita.
+              </DrawerDescription>
+            </DrawerHeader>
+            <DrawerFooter>
+              <Button variant="outline" onClick={() => setWingToDelete(null)} disabled={isDeleting}>
+                Cancelar
+              </Button>
+              <Button variant="destructive" onClick={confirmDelete} disabled={isDeleting} isLoading={isDeleting}>
+                {isDeleting ? "Removendo..." : "Remover"}
+              </Button>
+            </DrawerFooter>
+          </DrawerContent>
+        </Drawer>
+      ) : (
+        <Dialog open={!!wingToDelete} onOpenChange={(open) => !open && setWingToDelete(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Remover ala</DialogTitle>
+              <DialogDescription>
+                Tem certeza que deseja remover esta ala? Esta ação não pode ser desfeita.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setWingToDelete(null)} disabled={isDeleting}>
+                Cancelar
+              </Button>
+              <Button variant="destructive" onClick={confirmDelete} disabled={isDeleting} isLoading={isDeleting}>
+                {isDeleting ? "Removendo..." : "Remover"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
+  );
+}
+
+function WingForm({
+  form,
+  pricingStrategy,
+  onSubmitWing,
+  isPending,
+  isMobile,
+  selectedWing,
+}: {
+  form: UseFormReturn<WingFormValues>;
+  pricingStrategy: string;
+  onSubmitWing: (e: React.BaseSyntheticEvent) => Promise<void>;
+  isPending: boolean;
+  isMobile: boolean;
+  selectedWing: WingWithRelations | null;
+}) {
+  return (
+    <form className="space-y-6" onSubmit={onSubmitWing}>
+      <div className="space-y-3">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Identidade</h3>
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-ink-500">Nome da ala</label>
+            <Input placeholder="Ex: Suíte Presidencial, Canil 1..." {...form.register("name")} />
+            <FormError message={form.formState.errors.name?.message} />
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-medium text-ink-500">Notas internas</label>
+            <Input placeholder="Detalhes para a equipe (ex: ar condicionado)" {...form.register("notes")} />
+          </div>
+        </div>
+      </div>
+
+      <div className="h-px bg-ink-100" />
+
+      <Collapsible
+        open={form.watch("capacityControl")}
+        onOpenChange={(value) => form.setValue("capacityControl", value)}
+        className="space-y-3"
+      >
+        <div>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Capacidade</h3>
+        </div>
+        <div className="flex items-center justify-between rounded-lg border border-ink-100 bg-white px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Info className="h-4 w-4 text-ink-400" />
+            <span className="text-xs font-medium text-ink-700">Modo de Gestão</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <label className="text-xs font-medium text-ink-600 cursor-pointer" htmlFor="cap-control">
+              {form.watch("capacityControl") ? "Gerenciado" : "Simplificado"}
+            </label>
+            <Switch
+              id="cap-control"
+              checked={form.watch("capacityControl")}
+              onCheckedChange={(value) => form.setValue("capacityControl", value)}
+            />
+          </div>
+        </div>
+
+        <CollapsibleContent className="overflow-hidden transition-all duration-300 ease-in-out">
+          {form.watch("capacityControl") ? (
+            <div className="rounded-xl border border-brand-100 bg-brand-50/30 p-4 space-y-3">
+              {!isMobile && (
+                <p className="text-xs text-brand-700 leading-relaxed">
+                  O sistema bloqueará automaticamente novas reservas quando o limite for atingido.
+                </p>
+              )}
+              <div className="grid gap-3 md:grid-cols-2">
+                <NumberField labelText="Capacidade total (vagas)" name="maxPets" control={form} placeholder="Ex: 5" />
+                <NumberField labelText="Limite por reserva" name="maxPetsPerReservation" control={form} placeholder="Opcional" />
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
+              <p className="text-sm font-medium text-amber-900">Modo Simplificado</p>
+              {isMobile ? (
+                <p className="text-xs text-amber-700">Sem limite de vagas. Seleção manual ao criar reservas.</p>
+              ) : (
+                <>
+                  <p className="text-xs text-amber-700">Esta ala não possui limite de vagas no sistema. Ideal para hotéis com controle manual, áreas temporárias ou alas usadas ocasionalmente.</p>
+                </>
+              )}
+            </div>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
+
+      <div className="h-px bg-ink-100" />
+
+      <div className="space-y-3">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Regras</h3>
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-ink-500">Espécies aceitas</label>
+            <div className="flex gap-3">
+              {speciesValues.map((species) => {
+                const checked = form.watch("allowedSpecies").includes(species);
+                return (
+                  <button
+                    type="button"
+                    key={species}
+                    className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm transition-all min-h-[44px] ${checked
+                      ? "border-brand-500 bg-brand-50 text-brand-700 font-medium shadow-sm"
+                      : "border-ink-200 text-ink-500 hover:border-ink-300 bg-white"
+                      }`}
+                    onClick={() => toggleSpecies(form, species)}
+                    aria-pressed={checked}
+                  >
+                    <PawPrint className="h-3.5 w-3.5" />
+                    {species === "dog" ? "Cães" : "Gatos"}
+                  </button>
+                );
+              })}
+            </div>
+            <FormError message={form.formState.errors.allowedSpecies?.message} />
+          </div>
+
+          <FieldSelect
+            label="Política de Compartilhamento"
+            options={sharingPolicies.map((policy) => ({
+              label:
+                policy === "exclusive"
+                  ? "Exclusivo (1 família)"
+                  : policy === "same_owner"
+                    ? "Apenas mesmo tutor"
+                    : "Compartilhado (vários tutores)",
+              value: policy,
+            }))}
+            value={form.watch("sharingPolicy")}
+            onChange={(value) => form.setValue("sharingPolicy", value as WingFormValues["sharingPolicy"])}
+          />
+        </div>
+      </div>
+
+      <div className="h-px bg-ink-100" />
+
+      <div className="space-y-3">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Precificação</h3>
+        <FieldSelect
+          label="Estratégia de preço"
+          options={pricingStrategies.map((strategy) => ({
+            label:
+              strategy === "per_pet"
+                ? "Valor fixo por pet"
+                : strategy === "base_plus_pet"
+                  ? "Valor base + extras"
+                  : "Tabela progressiva",
+            value: strategy,
+          }))}
+          value={pricingStrategy}
+          onChange={(value) => form.setValue("pricingStrategy", value as WingFormValues["pricingStrategy"])}
+        />
+
+        <div className="rounded-xl bg-ink-50/50 p-4 border border-ink-100">
+          {pricingStrategy === "per_pet" && (
+            <NumberField labelText="Valor por pet (diária)" name="pricePerPet" control={form} />
+          )}
+          {pricingStrategy === "base_plus_pet" && (
+            <div className="grid gap-3 md:grid-cols-2">
+              <NumberField labelText="Diária base (inclui 1º pet)" name="baseDailyRate" control={form} />
+              <NumberField labelText="Adicional por pet extra" name="additionalPetRate" control={form} placeholder="Opcional" />
+            </div>
+          )}
+          {pricingStrategy === "tiered" && (
+            <p className="text-sm text-ink-500 italic">Tabelas progressivas em breve.</p>
+          )}
+        </div>
+      </div>
+
+      <div className="h-px bg-ink-100" />
+
+      <div className="flex items-center justify-between rounded-2xl border border-ink-100 px-4 py-3 bg-white">
+        <div>
+          <p className="text-sm font-medium text-ink-900">Ala Ativa</p>
+          <p className="text-xs text-ink-500">Se desativada, não aparecerá para novas reservas.</p>
+        </div>
+        <Switch checked={form.watch("isActive")} onCheckedChange={(value) => form.setValue("isActive", value)} />
+      </div>
+
+      <div className="flex justify-end pt-2">
+        <Button type="submit" disabled={isPending} className="h-11 px-8 rounded-full font-medium">
+          {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          {selectedWing ? "Salvar Alterações" : "Criar Ala"}
+        </Button>
+      </div>
+    </form>
   );
 }
 

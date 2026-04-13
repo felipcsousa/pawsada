@@ -74,7 +74,7 @@ export default function Signup() {
       const requiresEmailConfirmation = !session && !user?.email_confirmed_at;
 
       toast({
-        title: "Conta criada com sucesso! 🎉",
+        title: "Conta criada com sucesso!",
         description: requiresEmailConfirmation
           ? "Enviamos um e-mail de confirmação. Verifique sua caixa de entrada para concluir o cadastro."
           : "Bem-vindo ao Pawsada. Redirecionando para configuração..."

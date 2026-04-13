@@ -275,7 +275,7 @@ export function Step3Requirements() {
       setPublishedUrl(nextPublicUrl);
       window.open(nextPublicUrl, "_blank", "noopener,noreferrer");
 
-      toast.success('🎉 Hotel publicado com sucesso!', {
+      toast.success('Hotel publicado com sucesso!', {
         description: 'Sua página pública já está disponível.',
       });
 
