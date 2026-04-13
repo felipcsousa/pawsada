@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { HelpCircle, X, Search, MessageSquare, FileText, ChevronRight, Send, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -117,6 +117,7 @@ export function HelpWidget() {
   const [activeTab, setActiveTab] = useState<'home' | 'faq' | 'support' | 'search'>('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFaq, setSelectedFaq] = useState<FAQItem | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [supportForm, setSupportForm] = useState({
     name: '',
     email: '',
@@ -436,12 +437,30 @@ export function HelpWidget() {
 
                 {activeTab === 'search' && (
                   <div className="space-y-4">
-                    <Input
-                      placeholder="Digite sua dúvida..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      autoFocus
-                    />
+                    <div className="relative">
+                      <Input
+                        ref={searchInputRef}
+                        placeholder="Digite sua dúvida..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        aria-label="Buscar dúvida ou tópico de ajuda"
+                        className={searchQuery ? "pr-10" : ""}
+                        autoFocus
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery('');
+                            searchInputRef.current?.focus();
+                          }}
+                          aria-label="Limpar busca"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-sm"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                     <div className="space-y-2">
                       {searchQuery && filteredFaqs.length === 0 && (
                         <p className="text-sm text-ink-500 text-center py-4">
