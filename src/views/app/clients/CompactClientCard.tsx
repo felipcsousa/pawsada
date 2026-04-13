@@ -20,9 +20,11 @@ export function CompactClientCard({ client, onOpenDetails }: CompactClientCardPr
     const hasCats = client.pets.some((p) => p.species === "cat");
 
     return (
-        <div
+        <button
+            type="button"
             onClick={onOpenDetails}
-            className="flex items-center gap-4 rounded-2xl border border-ink-100 bg-white p-3 shadow-sm active:scale-[0.98] transition-transform cursor-pointer"
+            className="w-full text-left flex items-center gap-4 rounded-2xl border border-ink-100 bg-white p-3 shadow-sm active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+            aria-label={`Ver detalhes do cliente ${client.full_name}, ${petCount} pet${petCount !== 1 ? 's' : ''}`}
         >
             {/* Avatar */}
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-brand-100 to-brand-200 text-brand-700 font-bold text-sm shrink-0">
@@ -49,6 +51,6 @@ export function CompactClientCard({ client, onOpenDetails }: CompactClientCardPr
             </div>
 
             <ChevronRight className="h-4 w-4 text-ink-300" />
-        </div>
+        </button>
     );
 }
