@@ -1,12 +1,13 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { Database } from "./types";
+import { getBrowserPublicRuntimeConfig } from "@/lib/publicRuntimeConfig";
 
 function getSupabaseUrl() {
-  return (typeof process !== "undefined" && process.env.NEXT_PUBLIC_SUPABASE_URL) || "";
+  return getBrowserPublicRuntimeConfig().supabaseUrl;
 }
 
 function getSupabaseKey() {
-  return (typeof process !== "undefined" && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) || "";
+  return getBrowserPublicRuntimeConfig().supabaseAnonKey;
 }
 
 let _supabaseClient: ReturnType<typeof createBrowserClient<Database>> | null = null;

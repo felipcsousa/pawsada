@@ -4,14 +4,17 @@ import { useEffect } from "react";
 import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
 import { useAuth } from "@/hooks/useAuth";
+import { getBrowserPublicRuntimeConfig } from "@/lib/publicRuntimeConfig";
+
+const { posthogHost, posthogProjectToken } = getBrowserPublicRuntimeConfig();
 
 if (
   typeof window !== "undefined" &&
-  process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN &&
-  process.env.NEXT_PUBLIC_POSTHOG_HOST
+  posthogProjectToken &&
+  posthogHost
 ) {
-  posthog.init(process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN, {
-    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+  posthog.init(posthogProjectToken, {
+    api_host: posthogHost,
     capture_pageview: false,
     capture_pageleave: true,
   });
