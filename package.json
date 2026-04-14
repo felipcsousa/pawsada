@@ -9,7 +9,8 @@
     "preview": "next start",
     "test": "jest",
     "test:coverage": "jest --coverage",
-    "analyze:dup": "jscpd . --format typescript,tsx"
+    "analyze:dup": "jscpd . --format typescript,tsx",
+    "audit:finddomnode": "node scripts/audit-finddomnode.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
