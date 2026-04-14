@@ -31,10 +31,21 @@ export async function validateCheckoutExtensionAction(params: {
   petCount: number;
   tutorId: string | null;
 }) {
-  const client = await createSupabaseServerClient();
+  const { user, serverClient } = await requireAuth(
+    "É preciso estar autenticado para validar extensões de checkout.",
+  );
+
+  const reservation = await fetchReservation(params.reservationId);
+  await assertHotelOwner(reservation.hotel_id, user.id);
+
+  if (reservation.hotel_id !== params.hotelId) {
+    throw new Error("HotelId informado não corresponde à reserva.");
+  }
+
   return coreValidateCheckoutExtension({
     ...params,
-    client,
+    hotelId: reservation.hotel_id,
+    client: serverClient,
   });
 }
 

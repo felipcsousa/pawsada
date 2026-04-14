@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactNode, useState } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { OnboardingStatusProvider } from "@/contexts/OnboardingStatusContext";
+import { PostHogProvider } from "@/components/providers/PostHogProvider";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
@@ -17,7 +18,9 @@ export function Providers({ children }: { children: ReactNode }) {
         <Toaster />
         <Sonner />
         <AuthProvider>
-          <OnboardingStatusProvider>{children}</OnboardingStatusProvider>
+          <PostHogProvider>
+            <OnboardingStatusProvider>{children}</OnboardingStatusProvider>
+          </PostHogProvider>
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>

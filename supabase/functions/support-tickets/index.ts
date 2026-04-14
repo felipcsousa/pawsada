@@ -1,20 +1,31 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+const edgeSecret = Deno.env.get("EDGE_INTERNAL_FUNCTION_SECRET") ?? "";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-edge-internal-secret",
 };
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#x27;");
+}
 
 interface SupportTicketRequest {
   name: string;
   email: string;
   description: string;
-  userId?: string;
+  userId?: string | null;
   url?: string;
   userAgent?: string;
 }
 
-// Função para enviar email usando Resend ou outro serviço
 async function sendSupportEmail(ticket: {
   id: string;
   name: string;
@@ -23,33 +34,39 @@ async function sendSupportEmail(ticket: {
   url?: string;
 }) {
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-  const SUPPORT_EMAIL = Deno.env.get("SUPPORT_EMAIL") || "suporte@pawsada.com.br";
-  
+  const SUPPORT_EMAIL =
+    Deno.env.get("SUPPORT_EMAIL") || "suporte@pawsada.com.br";
+
   if (!RESEND_API_KEY) {
     console.log("RESEND_API_KEY não configurado. Email não enviado.");
     return { success: false, error: "Email service not configured" };
   }
 
+  const safeName = escapeHtml(ticket.name);
+  const safeEmail = escapeHtml(ticket.email);
+  const safeUrl = ticket.url ? escapeHtml(ticket.url) : "N/A";
+  const safeDesc = escapeHtml(ticket.description).replace(/\n/g, "<br/>");
+
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${RESEND_API_KEY}`,
+        Authorization: `Bearer ${RESEND_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
         from: "Pawsada Suporte <suporte@pawsada.com.br>",
         to: SUPPORT_EMAIL,
-        subject: `Novo Ticket de Suporte #${ticket.id.slice(0, 8)} - ${ticket.name}`,
+        subject: `Novo Ticket de Suporte #${ticket.id.slice(0, 8)}`,
         html: `
           <h2>Novo Ticket de Suporte</h2>
-          <p><strong>ID:</strong> ${ticket.id}</p>
-          <p><strong>Nome:</strong> ${ticket.name}</p>
-          <p><strong>Email:</strong> ${ticket.email}</p>
-          <p><strong>URL:</strong> ${ticket.url || 'N/A'}</p>
+          <p><strong>ID:</strong> ${escapeHtml(ticket.id.slice(0, 8))}</p>
+          <p><strong>Nome:</strong> ${safeName}</p>
+          <p><strong>Email:</strong> ${safeEmail}</p>
+          <p><strong>URL:</strong> ${safeUrl}</p>
           <hr/>
           <p><strong>Descrição:</strong></p>
-          <p>${ticket.description.replace(/\n/g, '<br/>')}</p>
+          <p>${safeDesc}</p>
         `,
       }),
     });
@@ -63,28 +80,34 @@ async function sendSupportEmail(ticket: {
     }
   } catch (error) {
     console.error("Erro ao enviar email:", error);
-    return { success: false, error: error.message };
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
   }
 }
 
-// Função para enviar email de confirmação ao usuário
 async function sendConfirmationEmail(ticket: {
   id: string;
   name: string;
   email: string;
 }) {
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-  
+
   if (!RESEND_API_KEY) {
-    console.log("RESEND_API_KEY não configurado. Email de confirmação não enviado.");
+    console.log(
+      "RESEND_API_KEY não configurado. Email de confirmação não enviado.",
+    );
     return { success: false };
   }
+
+  const safeName = escapeHtml(ticket.name);
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${RESEND_API_KEY}`,
+        Authorization: `Bearer ${RESEND_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -93,17 +116,16 @@ async function sendConfirmationEmail(ticket: {
         subject: `Recebemos seu ticket #${ticket.id.slice(0, 8)} - Pawsada`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2 style="color: #333;">Olá, ${ticket.name}! 👋</h2>
+            <h2 style="color: #333;">Olá, ${safeName}!</h2>
             <p>Recebemos seu ticket de suporte e nossa equipe já está analisando.</p>
-            <p><strong>Número do ticket:</strong> #${ticket.id.slice(0, 8)}</p>
+            <p><strong>Número do ticket:</strong> #${escapeHtml(ticket.id.slice(0, 8))}</p>
             <p><strong>Prazo de resposta:</strong> 24 horas úteis</p>
             <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;"/>
             <p style="color: #666; font-size: 14px;">
-              Enquanto isso, você pode consultar nossa 
-              <a href="https://pawsada.com.br/status">página de status</a> 
+              Enquanto isso, você pode consultar nossa
+              <a href="https://pawsada.com.br/status">página de status</a>
               ou enviar um novo ticket se necessário.
             </p>
-            <p style="color: #666; font-size: 14px;">Obrigado por usar o Pawsada! 🐾</p>
           </div>
         `,
       }),
@@ -112,14 +134,33 @@ async function sendConfirmationEmail(ticket: {
     return { success: response.ok };
   } catch (error) {
     console.error("Erro ao enviar email de confirmação:", error);
-    return { success: false, error: error.message };
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
   }
 }
 
 Deno.serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  if (
+    !edgeSecret ||
+    req.headers.get("x-edge-internal-secret") !== edgeSecret
+  ) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -127,8 +168,8 @@ Deno.serve(async (req) => {
 
   if (!supabaseUrl || !serviceRoleKey) {
     return new Response(
-      JSON.stringify({ error: "Configuração do servidor incompleta" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: "Server configuration error" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 
@@ -138,16 +179,14 @@ Deno.serve(async (req) => {
 
   try {
     const body: SupportTicketRequest = await req.json();
-    
-    // Validação básica
+
     if (!body.name || !body.email || !body.description) {
       return new Response(
         JSON.stringify({ error: "Nome, email e descrição são obrigatórios" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    // Criar ticket no banco
     const { data: ticket, error: insertError } = await supabase
       .from("support_tickets")
       .insert({
@@ -167,11 +206,10 @@ Deno.serve(async (req) => {
       console.error("Erro ao criar ticket:", insertError);
       return new Response(
         JSON.stringify({ error: "Erro ao criar ticket" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    // Enviar emails
     const [supportResult, confirmationResult] = await Promise.all([
       sendSupportEmail({
         id: ticket.id,
@@ -199,14 +237,13 @@ Deno.serve(async (req) => {
           confirmation: confirmationResult.success,
         },
       }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
-
   } catch (error) {
     console.error("Erro no processamento:", error);
     return new Response(
       JSON.stringify({ error: "Erro interno do servidor" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 });

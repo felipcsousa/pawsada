@@ -51,6 +51,7 @@ export const isOnAppHost = () => {
 };
 
 export const APP_AREA_PREFIXES = [
+  "/admin",
   "/app",
   "/auth",
   "/onboarding",
@@ -67,6 +68,7 @@ export const APP_AREA_PREFIXES = [
  * `/auth` and `/onboarding` are explicitly excluded as they handle unauthenticated users.
  */
 export const PROTECTED_APP_PREFIXES = [
+  "/admin",
   "/today",
   "/calendar",
   "/reservations",

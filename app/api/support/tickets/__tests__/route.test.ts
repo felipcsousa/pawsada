@@ -1,4 +1,3 @@
-// Mock NextRequest and NextResponse
 jest.mock("next/server", () => ({
   NextRequest: class MockNextRequest {
     url: string;
@@ -6,7 +5,10 @@ jest.mock("next/server", () => ({
     body: string;
     headers: { get: (key: string) => string | null };
 
-    constructor(url: string, init: { method?: string; body?: string; headers?: Record<string, string> } = {}) {
+    constructor(
+      url: string,
+      init: { method?: string; body?: string; headers?: Record<string, string> } = {},
+    ) {
       this.url = url;
       this.method = init?.method || "GET";
       this.body = init?.body || "";
@@ -26,7 +28,6 @@ jest.mock("next/server", () => ({
   },
 }));
 
-// Mock Rate Limit
 const mockCheckRateLimit = jest.fn(() => Promise.resolve({ success: true }));
 jest.mock("@/lib/rateLimit", () => ({
   checkRateLimit: mockCheckRateLimit,
@@ -34,7 +35,17 @@ jest.mock("@/lib/rateLimit", () => ({
   RATE_LIMITS: { contactForm: {} },
 }));
 
-// Mock global fetch
+const mockGetUser = jest.fn(() =>
+  Promise.resolve({ data: { user: { id: "user-123" } } }),
+);
+jest.mock("@/integrations/supabase/serverClient", () => ({
+  createSupabaseServerClient: jest.fn(() =>
+    Promise.resolve({
+      auth: { getUser: mockGetUser },
+    }),
+  ),
+}));
+
 const mockFetch = jest.fn();
 global.fetch = mockFetch;
 
@@ -52,6 +63,7 @@ describe("POST /api/support/tickets", () => {
   beforeAll(async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.SUPABASE_SERVICE_ROLE_KEY = "test-key";
+    process.env.EDGE_INTERNAL_FUNCTION_SECRET = "edge-secret";
 
     const module = await import("../route");
     POST = module.POST;
@@ -60,6 +72,7 @@ describe("POST /api/support/tickets", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockCheckRateLimit.mockResolvedValue({ success: true });
+    mockGetUser.mockResolvedValue({ data: { user: { id: "user-123" } } });
     mockFetch.mockResolvedValue({
       ok: true,
       json: async () => ({ success: true }),
@@ -102,7 +115,7 @@ describe("POST /api/support/tickets", () => {
     expect(json.error).toBe("Email inválido");
   });
 
-  it("should return 400 if validation fails (description too long)", async () => {
+  it("should return 400 if description too long", async () => {
     const payload = { ...validPayload, description: "a".repeat(2001) };
     const req = new NextRequest("http://localhost/api/support/tickets", {
       method: "POST",
@@ -114,7 +127,24 @@ describe("POST /api/support/tickets", () => {
     expect(json.error).toBe("Descrição muito longa");
   });
 
-  it("should call fetch and return 200 on success", async () => {
+  it("should ignore userId from client payload and use server-derived value", async () => {
+    const payload = {
+      ...validPayload,
+      userId: "spoofed-client-id",
+    };
+    const req = new NextRequest("http://localhost/api/support/tickets", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+
+    const callBody = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(callBody.userId).toBe("user-123");
+    expect(callBody.userId).not.toBe("spoofed-client-id");
+  });
+
+  it("should derive userId from server session and send to edge", async () => {
     const req = new NextRequest("http://localhost/api/support/tickets", {
       method: "POST",
       body: JSON.stringify(validPayload),
@@ -124,9 +154,30 @@ describe("POST /api/support/tickets", () => {
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining("/functions/v1/support-tickets"),
       expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify(validPayload),
-      })
+        body: expect.not.stringContaining("spoofed-client-id"),
+      }),
+    );
+
+    const callBody = JSON.parse(
+      mockFetch.mock.calls[0][1].body,
+    );
+    expect(callBody.userId).toBe("user-123");
+  });
+
+  it("should send edge internal secret header", async () => {
+    const req = new NextRequest("http://localhost/api/support/tickets", {
+      method: "POST",
+      body: JSON.stringify(validPayload),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringContaining("/functions/v1/support-tickets"),
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          "x-edge-internal-secret": "edge-secret",
+        }),
+      }),
     );
   });
 

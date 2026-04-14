@@ -243,9 +243,7 @@ export function HelpWidget() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...supportForm,
-          userId: user?.id,
           url: window.location.href,
-          userAgent: navigator.userAgent
         })
       });
 

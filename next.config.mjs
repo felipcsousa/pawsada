@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  output: "standalone",
   typedRoutes: false,
   eslint: {
     // Nao falhar o build por erros de ESLint (issues pre-existentes em testes)

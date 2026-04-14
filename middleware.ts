@@ -24,6 +24,7 @@ function addSecurityHeaders(response: NextResponse): NextResponse {
   }
 
   const isDev = process.env.NODE_ENV === "development";
+  const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "";
   const cspHeader = `
     default-src 'self';
     script-src 'self' ${isDev ? "'unsafe-eval' " : ""}'unsafe-inline';
@@ -36,7 +37,7 @@ function addSecurityHeaders(response: NextResponse): NextResponse {
     frame-ancestors 'none';
     block-all-mixed-content;
     upgrade-insecure-requests;
-    connect-src 'self' ${supabaseOrigin} https://*.supabase.co;
+    connect-src 'self' ${supabaseOrigin} https://*.supabase.co ${posthogHost};
   `
     .replace(/\s{2,}/g, " ")
     .trim();

@@ -1,9 +1,11 @@
-import { checkRateLimit, RateLimitConfig } from './rateLimit';
-import { kv } from '@vercel/kv';
 import { jest } from '@jest/globals';
+import { checkRateLimit } from './rateLimit';
+
+const mockFetch = jest.fn() as jest.Mock;
+global.fetch = mockFetch;
 
 describe('checkRateLimit', () => {
-  const config: RateLimitConfig = {
+  const config: import('./rateLimit').RateLimitConfig = {
     maxRequests: 5,
     windowMs: 60000,
     keyPrefix: 'test',
@@ -11,34 +13,38 @@ describe('checkRateLimit', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.restoreAllMocks();
+    process.env.CLOUDFLARE_RATE_LIMIT_URL = 'https://ratelimit.example.com';
+    process.env.CLOUDFLARE_RATE_LIMIT_SECRET = 'test-secret';
+    process.env.NODE_ENV = 'test';
   });
 
   it('should allow request when within limit', async () => {
-    (kv.incr as jest.Mock).mockResolvedValue(1);
-    (kv.ttl as jest.Mock).mockResolvedValue(59);
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: true, remaining: 4, resetAt: Date.now() + 59000 }),
+    });
 
     const result = await checkRateLimit('ip1', config);
 
     expect(result.success).toBe(true);
     expect(result.remaining).toBe(4);
-    expect(kv.incr).toHaveBeenCalledWith('ratelimit:v2:test:ip1');
-    expect(kv.expire).toHaveBeenCalledWith('ratelimit:v2:test:ip1', 60);
-  });
-
-  it('should not call expire on subsequent requests', async () => {
-    (kv.incr as jest.Mock).mockResolvedValue(2);
-    (kv.ttl as jest.Mock).mockResolvedValue(58);
-
-    const result = await checkRateLimit('ip1', config);
-
-    expect(result.success).toBe(true);
-    expect(result.remaining).toBe(3);
-    expect(kv.expire).not.toHaveBeenCalled();
+    expect(mockFetch).toHaveBeenCalledWith(
+      'https://ratelimit.example.com',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer test-secret',
+        }),
+      }),
+    );
   });
 
   it('should block request when limit exceeded', async () => {
-    (kv.incr as jest.Mock).mockResolvedValue(6);
-    (kv.ttl as jest.Mock).mockResolvedValue(50);
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ success: false, remaining: 0, resetAt: Date.now() + 50000 }),
+    });
 
     const result = await checkRateLimit('ip1', config);
 
@@ -46,24 +52,44 @@ describe('checkRateLimit', () => {
     expect(result.remaining).toBe(0);
   });
 
-  it('should fail open (allow request) when kv throws error', async () => {
-    (kv.incr as jest.Mock).mockRejectedValue(new Error('Connection failed'));
+  it('should fail open (allow request) in development when worker is unavailable', async () => {
+    process.env.NODE_ENV = 'development';
+    mockFetch.mockRejectedValueOnce(new Error('Connection failed'));
 
     const result = await checkRateLimit('ip1', config);
 
     expect(result.success).toBe(true);
-    // Should fallback to default window
     expect(result.resetAt).toBeGreaterThan(Date.now());
   });
 
-  it('should force expire if ttl is -1 (no expiration)', async () => {
-    (kv.incr as jest.Mock).mockResolvedValue(2);
-    (kv.ttl as jest.Mock).mockResolvedValue(-1);
+  it('should fail closed (block request) in production when worker is unavailable', async () => {
+    process.env.NODE_ENV = 'production';
+    mockFetch.mockRejectedValueOnce(new Error('Connection failed'));
+
+    const result = await checkRateLimit('ip1', config);
+
+    expect(result.success).toBe(false);
+    expect(result.remaining).toBe(0);
+  });
+
+  it('should fail open in development when env vars are missing', async () => {
+    process.env.NODE_ENV = 'development';
+    delete process.env.CLOUDFLARE_RATE_LIMIT_URL;
 
     const result = await checkRateLimit('ip1', config);
 
     expect(result.success).toBe(true);
-    expect(kv.expire).toHaveBeenCalledWith('ratelimit:v2:test:ip1', 60);
-    expect(result.resetAt).toBeGreaterThan(Date.now());
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('should fail closed in production when env vars are missing', async () => {
+    process.env.NODE_ENV = 'production';
+    delete process.env.CLOUDFLARE_RATE_LIMIT_URL;
+
+    const result = await checkRateLimit('ip1', config);
+
+    expect(result.success).toBe(false);
+    expect(result.remaining).toBe(0);
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 });
