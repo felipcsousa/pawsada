@@ -1,42 +1,36 @@
-import nextConfig from '../next.config.mjs';
+import { readFileSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
 
-const requiredHeaders = [
-  'Strict-Transport-Security',
-  'X-Frame-Options',
-  'X-Content-Type-Options',
-  'Referrer-Policy',
-  'Permissions-Policy'
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+const REQUIRED_HEADERS = [
+  "Strict-Transport-Security",
+  "X-Frame-Options",
+  "X-Content-Type-Options",
+  "Referrer-Policy",
+  "Permissions-Policy",
 ];
 
-async function verify() {
-  console.log('Verifying security headers...');
+function verify() {
+  console.log("Verifying security headers configuration...");
 
-  if (typeof nextConfig.headers !== 'function') {
-    console.error('❌ Error: headers function is missing in next.config.mjs');
-    process.exit(1);
-  }
+  const middlewareSrc = readFileSync(join(__dirname, "../middleware.ts"), "utf-8");
 
-  const headersList = await nextConfig.headers();
-  const globalHeaders = headersList.find(h => h.source === '/(.*)');
-
-  if (!globalHeaders) {
-     console.error('❌ Error: No global headers configured for source "/(.*)"');
-     process.exit(1);
-  }
-
-  const missing = requiredHeaders.filter(req =>
-    !globalHeaders.headers.some(h => h.key === req)
-  );
+  const missing = REQUIRED_HEADERS.filter((h) => {
+    const re = new RegExp(`\\.set\\s*\\(\\s*["']${h}["']`, "i");
+    return !re.test(middlewareSrc);
+  });
 
   if (missing.length > 0) {
-    console.error('❌ Error: Missing required security headers:', missing.join(', '));
+    console.error(
+      "❌ Missing required security headers in middleware.ts:",
+      missing.join(", ")
+    );
     process.exit(1);
   }
 
-  console.log('✅ Security headers verification passed.');
+  console.log("✅ Security headers verification passed.");
 }
 
-verify().catch(err => {
-  console.error('❌ Unexpected error:', err);
-  process.exit(1);
-});
+verify();

@@ -58,7 +58,11 @@ export async function middleware(request: NextRequest) {
   const isAppPath = isAppAreaPath(pathname);
 
   // 1. Domain-based redirects (app <-> marketing)
-  if (appHost) {
+  //    API routes are never redirected — they must resolve on whatever host
+  //    the request lands on (critical for /api/runtime-config).
+  const isApiRoute = pathname === "/api" || pathname.startsWith("/api/");
+
+  if (appHost && !isApiRoute) {
     // If accessing app paths from marketing host, redirect to app host
     if (host && host !== appHost && isAppPath) {
       const url = new URL(request.url);
@@ -74,7 +78,6 @@ export async function middleware(request: NextRequest) {
         url.host = targetHost;
         return addSecurityHeaders(NextResponse.redirect(url));
       }
-      // Se não houver host de marketing configurado, não redireciona para evitar loop
     }
   }
 

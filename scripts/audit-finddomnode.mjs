@@ -1,5 +1,11 @@
 import { execSync } from "child_process";
+import { existsSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
 import pkg from "../package.json" with { type: "json" };
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const rootDir = join(__dirname, "..");
 
 const FORBIDDEN_APIS = ["findDOMNode"];
 const ALLOWLIST = new Set([
@@ -11,25 +17,36 @@ const ALLOWLIST = new Set([
   "recharts",
 ]);
 
-function getInstalledDeps() {
-  return [...Object.keys(pkg.dependencies || {}), ...Object.keys(pkg.devDependencies || {})].filter(
-    (d) => !ALLOWLIST.has(d)
-  );
-}
-
 function audit() {
   console.log("Auditing dependencies for forbidden DOM APIs...");
 
-  const deps = getInstalledDeps();
+  if (!existsSync(join(rootDir, "node_modules"))) {
+    console.error("❌ node_modules not found. Run npm ci first.");
+    process.exit(1);
+  }
+
+  const deps = [
+    ...Object.keys(pkg.dependencies || {}),
+    ...Object.keys(pkg.devDependencies || {}),
+  ].filter((d) => !ALLOWLIST.has(d));
+
   const violations = [];
 
   for (const dep of deps) {
+    const depPath = join(rootDir, "node_modules", dep);
+    if (!existsSync(depPath)) continue;
+
     try {
-      const result = execSync(
-        `grep -rl "${FORBIDDEN_APIS.join("\\|")}" "node_modules/${dep}" 2>/dev/null || true`,
+      execSync(
+        `grep -rlE "${FORBIDDEN_APIS.join("|")}" --include="*.js" --include="*.mjs" --include="*.cjs" "${depPath}" 2>/dev/null`,
         { encoding: "utf-8", timeout: 15000, stdio: ["pipe", "pipe", "pipe"] }
-      ).trim();
-      if (result) violations.push(dep);
+      )
+        .trim()
+        .split("\n")
+        .filter(Boolean)
+        .forEach(() => {
+          if (!violations.includes(dep)) violations.push(dep);
+        });
     } catch {
       continue;
     }

@@ -15,7 +15,8 @@ export const step1Schema = z.object({
     complement: z.string().max(255, "Máximo 255 caracteres").optional(),
     neighborhood: z.string().min(1, "Bairro obrigatório").max(100, "Máximo 100 caracteres"),
     city: z.string().min(1, "Cidade obrigatória").max(100, "Máximo 100 caracteres"),
-    state: z.string().length(2, "UF inválida")
+    state: z.string()
+      .regex(/^[A-Z]{2}$/, "UF inválida")
   }),
   
   whatsapp: z.string()

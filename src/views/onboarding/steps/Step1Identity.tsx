@@ -92,7 +92,8 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
     }
 
     const values = getValues();
-    updateStep1Data(values);
+    const parsed = step1Schema.safeParse(values);
+    updateStep1Data(parsed.success ? parsed.data : values);
 
     setIsSaving(true);
     const result = await onFlushDraft();
@@ -154,8 +155,9 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
                 <MaskedInput
                   id="cep"
                   mask="cep"
-                  {...register('address.cep')}
-                  onBlur={handleCEPBlur}
+                  {...register('address.cep', {
+                    onBlur: (e) => handleCEPBlur(e),
+                  })}
                   placeholder="00000-000"
                   className="h-12"
                   autoComplete="postal-code"

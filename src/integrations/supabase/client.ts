@@ -32,6 +32,10 @@ export const supabase = new Proxy({} as ReturnType<typeof createBrowserClient<Da
     if (!_supabaseClient) {
       _supabaseClient = createSupabaseClient();
     }
-    return _supabaseClient[prop as keyof typeof _supabaseClient];
+    const value = _supabaseClient[prop as keyof typeof _supabaseClient];
+    if (typeof value === "function") {
+      return value.bind(_supabaseClient);
+    }
+    return value;
   },
 });
