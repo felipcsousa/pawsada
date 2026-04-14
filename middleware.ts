@@ -6,7 +6,7 @@ import {
   fallbackMarketingHostFromApp,
   isAppAreaPath,
   isProtectedPath,
-} from "@/lib/appDomain";
+} from "@/domains/platform";
 import { createMiddlewareClient } from "@/integrations/supabase/middlewareClient";
 
 const appHost = envAppHost;

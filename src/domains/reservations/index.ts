@@ -1,0 +1,41 @@
+export {
+  type ReservationRecord,
+  type ReservationStatus,
+  type ReservationStayStatus,
+  fetchHotelActivity,
+  fetchReservations,
+  updateReservationStatus,
+  updateReservationStay,
+} from "@/lib/supabase/reservations";
+
+export {
+  type WingAvailabilityPayload,
+  type AllocationResult,
+  determineAllocation,
+  getAllocationValidationMessage,
+  deriveSpeciesOptions,
+  buildNightRange,
+  addDaysISO,
+} from "@/lib/reservations/newReservationHelpers";
+
+export {
+  getAvailabilityWindow,
+} from "@/lib/reservations/availabilityWindow";
+
+export {
+  createCapacityContext,
+  buildWingCalendar,
+} from "@/lib/capacity/capacityEngine";
+
+export {
+  internalReservationSchema,
+  publicReservationSchema,
+} from "@/lib/reservations/reservationSchemas";
+
+export {
+  processReservationCreation,
+} from "@/lib/reservations/createReservationFlow";
+
+export {
+  assertValidStayTransition,
+} from "@/lib/reservations/stayStatusMachine";

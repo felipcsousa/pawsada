@@ -7,13 +7,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchHotelByOwner } from "@/lib/supabase/hotels";
+import { fetchHotelByOwner } from "@/domains/hotels";
 import {
   deleteWing,
   fetchWingsByHotel,
   type WingWithRelations,
   upsertWing,
-} from "@/lib/supabase/wings";
+} from "@/domains/wings";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

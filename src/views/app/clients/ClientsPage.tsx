@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useDebounce } from "@/hooks/useDebounce";
-import { fetchHotelByOwner } from "@/lib/supabase/hotels";
+import { fetchHotelByOwner } from "@/domains/hotels";
 import { fetchClients } from "./api";
 import { ClientWithPets, ClientFilterKey, CLIENT_FILTERS } from "./types";
 import { ClientListSection } from "./ClientListSection";

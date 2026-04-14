@@ -17,15 +17,15 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
-import { fetchHotelByOwner } from "@/lib/supabase/hotels";
-import { fetchWingsByHotel } from "@/lib/supabase/wings";
+import { fetchHotelByOwner } from "@/domains/hotels";
+import { fetchWingsByHotel } from "@/domains/wings";
 import { 
   fetchReservations, 
   updateReservationStatus,
   updateReservationStay,
   type ReservationRecord,
   type ReservationStatus,
-} from "@/lib/supabase/reservations";
+} from "@/domains/reservations";
 import { buildCalendarMonthModel } from "./calendar/utils";
 import type { CalendarStatusFilter } from "./calendar/types";
 import { CalendarMonthGrid } from "./calendar/components/CalendarMonthGrid";

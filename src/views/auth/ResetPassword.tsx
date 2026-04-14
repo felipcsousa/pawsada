@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { navigateToApp } from "@/lib/appDomain";
+import { navigateToApp } from "@/domains/platform";
 import { AuthField } from "./components/AuthField";
 import { AuthLoading } from "./components/AuthLoading";
 

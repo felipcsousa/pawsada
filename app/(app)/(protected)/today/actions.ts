@@ -2,8 +2,8 @@
 
 import { supabaseServiceRole } from "@/integrations/supabase/serviceRoleClient";
 import type { Tables } from "@/integrations/supabase/types";
-import { internalReservationSchema } from "@/lib/reservations/reservationSchemas";
-import { processReservationCreation } from "@/lib/reservations/createReservationFlow";
+import { internalReservationSchema } from "@/domains/reservations";
+import { processReservationCreation } from "@/domains/reservations";
 import { searchTutors } from "@/lib/supabase/tutors";
 import { requireHotelOwner } from "@/lib/actions/commonActionUtils";
 

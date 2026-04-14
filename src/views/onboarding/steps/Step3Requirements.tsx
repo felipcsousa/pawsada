@@ -9,14 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { OnboardingSummary } from "@/components/onboarding/OnboardingSummary";
-import { useOnboardingStore } from "@/hooks/useOnboardingStore";
-import { step3Schema, type Step3Data } from "@/lib/schemas/onboardingSchemas";
+import { useOnboardingStore } from "@/domains/onboarding";
+import { step3Schema, type Step3Data } from "@/domains/onboarding";
 import { toast } from "sonner";
 import { generateSlug } from "@/lib/utils/slug";
-import { checkSlugAvailability, publishHotel, uploadHotelCover } from "@/lib/supabase/hotels";
-import type { HotelDraftInput } from "@/lib/supabase/hotels";
+import { checkSlugAvailability, publishHotel, uploadHotelCover } from "@/domains/hotels";
+import type { HotelDraftInput } from "@/domains/hotels";
 import { useAuth } from "@/hooks/useAuth";
-import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
+import { useOnboardingStatus } from "@/domains/onboarding";
 
 const normalizeStep3Values = (values: Partial<Step3Data>): Step3Data => ({
   requiresVaccination: values.requiresVaccination ?? true,

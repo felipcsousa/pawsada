@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useAuth } from "./useAuth";
 import { useOnboardingStore } from "./useOnboardingStore";
-import { saveHotelDraft, fetchHotelByOwner } from "@/lib/supabase/hotels";
-import type { HotelDraftInput, HotelRecord } from "@/lib/supabase/hotels";
+import { saveHotelDraft, fetchHotelByOwner } from "@/domains/hotels";
+import type { HotelDraftInput, HotelRecord } from "@/domains/hotels";
 import { generateSlug } from "@/lib/utils/slug";
 import type { Step1Data } from "@/lib/schemas/onboardingSchemas";
 

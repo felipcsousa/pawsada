@@ -9,16 +9,16 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useReservationWindow } from "@/hooks/useReservationWindow";
 import { useToast } from "@/hooks/use-toast";
-import { fetchHotelByOwner } from "@/lib/supabase/hotels";
-import { fetchWingsByHotel, type WingWithRelations } from "@/lib/supabase/wings";
+import { fetchHotelByOwner } from "@/domains/hotels";
+import { fetchWingsByHotel, type WingWithRelations } from "@/domains/wings";
 import {
   fetchReservations,
   updateReservationStay,
   updateReservationStatus,
   type ReservationRecord,
   type ReservationStatus,
-} from "@/lib/supabase/reservations";
-import { getAvailabilityWindow } from "@/lib/reservations/availabilityWindow";
+} from "@/domains/reservations";
+import { getAvailabilityWindow } from "@/domains/reservations";
 import {
   RESERVATION_FILTERS
 } from "./reservations/constants";
@@ -33,8 +33,8 @@ import { ReservationKpiSection } from "./reservations/ReservationKpiSection";
 import { ReservationFilterSection } from "./reservations/ReservationFilterSection";
 import { ReservationListSection } from "./reservations/ReservationListSection";
 import { ReservationWindowSelector } from "./reservations/ReservationWindowSelector";
-import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
-import { buildWingCalendar, createCapacityContext } from "@/lib/capacity/capacityEngine";
+import type { WingAvailabilityPayload } from "@/domains/reservations";
+import { buildWingCalendar, createCapacityContext } from "@/domains/reservations";
 
 const NewReservationDrawer = dynamic(() =>
   import("@/views/app/today/NewReservationDrawer").then((mod) => mod.NewReservationDrawer)

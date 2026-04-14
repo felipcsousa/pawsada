@@ -36,7 +36,7 @@ jest.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => false,
 }));
 
-jest.mock("@/views/public/serverActions", () => ({
+jest.mock("@/domains/public-page", () => ({
   submitReservationRequest: jest.fn().mockResolvedValue({ success: true }),
 }));
 
@@ -61,7 +61,7 @@ jest.mock("@/components/ui/drawer", () => ({
 
 describe("ReservationWidget", () => {
   it("submits reservation request after completing the form", async () => {
-    const { submitReservationRequest } = jest.requireMock("@/views/public/serverActions");
+    const { submitReservationRequest } = jest.requireMock("@/domains/public-page");
 
     render(
       <ReservationWidget

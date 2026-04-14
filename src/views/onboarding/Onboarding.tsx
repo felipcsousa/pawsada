@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { OnboardingSidebar } from "@/components/onboarding/OnboardingSidebar";
-import { useOnboardingStore } from "@/hooks/useOnboardingStore";
+import { useOnboardingStore } from "@/domains/onboarding";
 import { Step1Identity } from "./steps/Step1Identity";
 import { Step2Species } from "./steps/Step2Species";
 import { Step3Requirements } from "./steps/Step3Requirements";
-import { useOnboardingAutosave } from "@/hooks/useOnboardingAutosave";
+import { useOnboardingAutosave } from "@/domains/onboarding";
 import { useAuth } from "@/hooks/useAuth";
-import { fetchHotelByOwner } from "@/lib/supabase/hotels";
+import { fetchHotelByOwner } from "@/domains/hotels";
 import { cn } from "@/lib/utils";
 
 type OnboardingProps = {

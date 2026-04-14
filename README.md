@@ -19,10 +19,11 @@ Copie `.env.example` para `.env` e ajuste:
 
 ## Estrutura
 - `app/` – rotas Next (landing em `app/page.tsx`, área autenticada em `app/(app)/...`).
+- `src/domains/*` – fonte de verdade dos domínios de produto (hotels, reservations, wings, onboarding, platform, public-page).
+- `src/views` – composição de telas client-side.
 - `src/components` e `src/components/ui` – componentes reutilizáveis.
-- `src/views` – componentes client-side mais completos.
-- `src/integrations/supabase` – clientes/tipos Supabase.
-- `src/lib` – utilitários compartilhados.
+- `src/integrations/supabase` – clientes/tipos Supabase (infraestrutura).
+- `src/lib` – utilitários compartilhados e infraestrutura transversal.
 - `public/` – assets estáticos.
 
 ## Supabase

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { fetchHotelByOwner, type HotelRecord } from "@/lib/supabase/hotels";
+import { fetchHotelByOwner, type HotelRecord } from "@/domains/hotels";
 import { useAuth } from "@/hooks/useAuth";
 import { getOnboardingTasksProgress, type OnboardingTask } from "@/lib/utils/onboardingMappers";
 

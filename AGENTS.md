@@ -2,8 +2,11 @@
 
 ## Project Structure & Module Organization
 - Next app router em `app/` (landing em `app/page.tsx`; auth/onboarding em `app/(app)/auth/*` e `app/(app)/onboarding`; área logada em `app/(app)/(today|calendar|inbox|profile|public-page)`).  
-- UI, hooks e utilitários compartilhados em `src/` (`src/components`, `src/views/**` usados como client components, `src/lib`, estilos em `src/index.css`).  
-- Supabase clients/tipos em `src/integrations/supabase`; assets estáticos em `src/assets`; testes atuais em `src/views/auth/__tests__`.
+- **Domínios de produto** em `src/domains/*` (`hotels`, `wings`, `reservations`, `onboarding`, `public-page`, `platform`). Código novo de negócio deve entrar aqui, não em `src/lib`.
+- UI, hooks e utilitários compartilhados em `src/` (`src/components`, `src/views/**` usados como client components de composição de tela, `src/lib` restrito a utilitários/infra, estilos em `src/index.css`).  
+- Supabase clients/tipos em `src/integrations/supabase` (infraestrutura); assets estáticos em `src/assets`; testes próximos ao código.
+- Imports devem apontar para `@/domains/<dominio>` em vez de `@/lib/supabase/*` ou `@/lib/<feature>`.
+- `src/views/**/serverActions.ts` é padrão legado. Actions reusáveis devem ficar em `src/domains/<dominio>/actions.ts` ou `app/**/actions.ts` quando específicas da rota.
 
 ## Build, Test, and Development Commands
 - `npm run dev` – inicia Next em modo dev.  

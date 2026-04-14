@@ -17,7 +17,7 @@ import { LayoutDashboard } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useUserMeta } from "@/hooks/useUserMeta";
 import { UserMenuItems } from "./UserMenuItems";
-import { fetchHotelByOwner, type HotelRecord } from "@/lib/supabase/hotels";
+import { fetchHotelByOwner, type HotelRecord } from "@/domains/hotels";
 import { APP_NAV_ITEMS } from "@/components/layouts/app-nav";
 
 export function AppSidebar() {
