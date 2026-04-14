@@ -43,11 +43,11 @@ describe("getSafeRedirectPath", () => {
     expect(getSafeRedirectPath("/today")).toBe("/today");
   });
 
-  it("returns normalized path for /admin paths", async () => {
+  it("rejects /admin paths as invalid", async () => {
     const { getSafeRedirectPath, isAppAreaPath, isProtectedPath } = await reloadModule();
-    expect(getSafeRedirectPath("/admin/analytics")).toBe("/admin/analytics");
-    expect(isAppAreaPath("/admin/analytics")).toBe(true);
-    expect(isProtectedPath("/admin/analytics")).toBe(true);
+    expect(getSafeRedirectPath("/admin/analytics")).toBe("/today");
+    expect(isAppAreaPath("/admin/analytics")).toBe(false);
+    expect(isProtectedPath("/admin/analytics")).toBe(false);
   });
 
   it("returns fallback for invalid paths", async () => {
