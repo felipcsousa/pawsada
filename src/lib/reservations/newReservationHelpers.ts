@@ -14,7 +14,7 @@ export type AllocationResult =
   }
   | {
     status: "unavailable";
-    reason: "NO_WINGS_FOR_SPECIES" | "EXCEEDS_CAPACITY" | "DATES_UNAVAILABLE";
+    reason: "NO_WINGS_FOR_SPECIES" | "EXCEEDS_CAPACITY" | "DATES_UNAVAILABLE" | "WING_SELECTION_REQUIRED";
     capacity?: number;
   };
 
@@ -105,6 +105,8 @@ export function getAllocationValidationMessage(result: AllocationResult) {
       return `Capacidade total para esta espécie é de ${result.capacity ?? 0} pet(s). Ajuste a quantidade.`;
     case "DATES_UNAVAILABLE":
       return "Indisponível para estas datas.";
+    case "WING_SELECTION_REQUIRED":
+      return "Selecione uma ala para continuar.";
     default:
       return null;
   }

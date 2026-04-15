@@ -490,12 +490,12 @@ export default function ReservationsPage() {
         // State machine transition error detection
         if (error.message.includes("Transição inválida")) {
           title = "Ação não disponível";
-          // Parse the error to provide helpful guidance
-          if (error.message.includes("checked_out") && error.message.includes("not_arrived")) {
+          // Error messages use PT-BR labels from stayStatusMachine — match those, not enum names
+          if (error.message.includes("Check-out realizado") && error.message.includes("Aguardando chegada")) {
             description = "Este hóspede ainda não fez check-in. Faça o check-in primeiro.";
-          } else if (error.message.includes("no_show") && error.message.includes("checked_in")) {
+          } else if (error.message.includes("Não compareceu") && error.message.includes("Hospedado")) {
             description = "Este hóspede já fez check-in. Use 'check-out' para finalizar a estadia.";
-          } else if (error.message.includes("checked_in") && error.message.includes("checked_out")) {
+          } else if (error.message.includes("Hospedado") && error.message.includes("Check-out realizado")) {
             description = "Esta estadia já foi encerrada e não pode ser reaberta.";
           } else {
             description = error.message;

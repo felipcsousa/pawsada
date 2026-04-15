@@ -917,6 +917,21 @@ export type Database = {
         }[]
       }
       is_hotel_owner: { Args: { hotel_id: string }; Returns: boolean }
+      get_hotel_availability: {
+        Args: {
+          p_hotel_id: string
+          p_start_date: string
+          p_end_date: string
+        }
+        Returns: {
+          wing_id: string
+          check_in_date: string
+          check_out_date: string
+          pet_count: number
+          status: string
+          hold_expires_at: string | null
+        }[]
+      }
     }
     Enums: {
       capacity_mode: "managed" | "simplified"

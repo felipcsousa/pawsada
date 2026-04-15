@@ -150,7 +150,12 @@ export default function CalendarPage() {
             checkedOutBy: payload.action === "check_out" ? user?.id ?? null : undefined,
             checkInNote: payload.action === "check_in" ? payload.note ?? null : undefined,
             checkOutNote: payload.action === "check_out" ? payload.note ?? null : undefined,
-            noShowNote: payload.action === "no_show" ? payload.note ?? null : undefined,
+            noShowNote:
+              payload.action === "no_show"
+                ? payload.note ?? null
+                : payload.action === "revert_no_show"
+                  ? null
+                  : undefined,
             checkOutDate: payload.action === "check_out" ? payload.checkOutDate : undefined,
             finalTotalAmount: payload.action === "check_out" ? payload.finalTotalAmount : undefined,
           }),
@@ -182,11 +187,12 @@ export default function CalendarPage() {
       if (error instanceof Error) {
         if (error.message.includes("Transição inválida")) {
           title = "Ação não disponível";
-          if (error.message.includes("checked_out") && error.message.includes("not_arrived")) {
+          // Error messages use PT-BR labels from stayStatusMachine — match those, not enum names
+          if (error.message.includes("Check-out realizado") && error.message.includes("Aguardando chegada")) {
             description = "Este hóspede ainda não fez check-in. Faça o check-in primeiro.";
-          } else if (error.message.includes("no_show") && error.message.includes("checked_in")) {
+          } else if (error.message.includes("Não compareceu") && error.message.includes("Hospedado")) {
             description = "Este hóspede já fez check-in. Use 'check-out' para finalizar a estadia.";
-          } else if (error.message.includes("checked_in") && error.message.includes("checked_out")) {
+          } else if (error.message.includes("Hospedado") && error.message.includes("Check-out realizado")) {
             description = "Esta estadia já foi encerrada e não pode ser reaberta.";
           } else {
             description = error.message;

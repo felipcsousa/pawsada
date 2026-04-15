@@ -47,11 +47,7 @@ export function useReservationSelection({
     );
 
     // Auto-select first wing when requiring explicit selection and none selected
-    useEffect(() => {
-        if (requireExplicitSelection && !selectedWingId && wingsForSpecies.length > 0) {
-            setSelectedWingId(wingsForSpecies[0].id);
-        }
-    }, [requireExplicitSelection, selectedWingId, wingsForSpecies]);
+    // REMOVED: explicit mode must block auto-allocation until user selects
 
     // Reset wing selection when species changes if current wing doesn't support it
     useEffect(() => {
@@ -84,6 +80,9 @@ export function useReservationSelection({
 
     // Explicit allocation (for simplified mode or manual selection)
     const explicitAllocation = useMemo(() => {
+        if (requireExplicitSelection && !selectedWingId) {
+            return { status: "unavailable" as const, reason: "WING_SELECTION_REQUIRED" as const };
+        }
         if (!requireExplicitSelection || !selectedWingId) return null;
         const wing = wings.find((w) => w.id === selectedWingId);
         if (!wing) return null;

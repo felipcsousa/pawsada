@@ -18,6 +18,7 @@ import {
   addDaysISO,
   type WingAvailabilityPayload,
 } from "@/lib/reservations/newReservationHelpers";
+import { wingPricingFingerprint } from "@/lib/reservations/pricingFingerprint";
 import { Loader2, PawPrint, Users, CalendarDays, AlertCircle } from "lucide-react";
 import { createInternalReservation } from "./serverActions";
 import type { Database } from "@/integrations/supabase/types";
@@ -57,11 +58,8 @@ export function NewReservationDrawer({
   const hasSimplifiedWings = wings.some((w) => !w.capacity_control);
   const hasMultiplePricingConfigs = useMemo(() => {
     if (wings.length <= 1) return false;
-    // Create a pricing signature for each wing
-    const signatures = wings.map((w) =>
-      `${w.pricing_strategy}|${w.base_daily_rate}|${w.price_per_pet}|${w.additional_pet_rate ?? 0}`
-    );
-    return new Set(signatures).size > 1;
+    const fingerprints = wings.map(wingPricingFingerprint);
+    return new Set(fingerprints).size > 1;
   }, [wings]);
   const requireExplicitSelection = hasSimplifiedWings || hasMultiplePricingConfigs;
 

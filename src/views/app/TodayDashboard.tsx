@@ -275,19 +275,44 @@ const TodayDashboard = () => {
       note?: string | null;
     }) => {
       const actorId = user?.id ?? null;
-      const updates = await Promise.all(
-        payload.reservations.map((reservation) =>
-          updateReservationStay({
+
+      // Process sequentially to prevent partial state on batch errors
+      const updates: ReservationRecord[] = [];
+      const errors: { reservationId: string; error: string }[] = [];
+
+      for (const reservation of payload.reservations) {
+        try {
+          const updated = await updateReservationStay({
             id: reservation.id,
             stayStatus: "checked_in",
             actualCheckInAt: payload.timestampIso,
             checkedInBy: actorId,
             checkInNote: payload.note ?? null,
-          }),
-        ),
-      );
+          });
 
-      return updates.filter((item): item is ReservationRecord => Boolean(item));
+          if (updated) {
+            updates.push(updated);
+          }
+        } catch (err) {
+          errors.push({
+            reservationId: reservation.id,
+            error: err instanceof Error ? err.message : "Erro desconhecido",
+          });
+          // Stop on first error to prevent inconsistent state
+          break;
+        }
+      }
+
+      // If we had errors and some succeeded, provide detailed feedback
+      if (errors.length > 0) {
+        const succeeded = updates.length;
+        const failed = errors.length;
+        throw new Error(
+          `${succeeded} reserva(s) atualizada(s). ${failed} falhou: ${errors[0].error}`
+        );
+      }
+
+      return updates;
     },
     onSuccess: (updatedReservations) => {
       hookToast({ title: "Check-in registrado", description: "Chegada confirmada com sucesso." });
@@ -308,6 +333,10 @@ const TodayDashboard = () => {
         variant: "destructive",
       });
       Analytics.track("quick_checkin_failed");
+      // Invalidate queries so UI reflects any partially persisted updates
+      queryClient.invalidateQueries({ queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso] });
+      queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
+      queryClient.invalidateQueries({ queryKey: ["today:activity", hotelRecord?.id, activitySinceIso] });
     },
     onSettled: () => {
       setPendingStayAction(null);

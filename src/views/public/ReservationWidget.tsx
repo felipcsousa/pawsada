@@ -19,6 +19,7 @@ import {
   addDaysISO,
   type WingAvailabilityPayload,
 } from "@/domains/reservations";
+import { wingPricingFingerprint } from "@/lib/reservations/pricingFingerprint";
 
 export type { WingAvailabilityPayload };
 
@@ -41,12 +42,8 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
   const hasSimplifiedWings = wings.some((w) => !w.capacity_control);
   const hasMultiplePricingConfigs = useMemo(() => {
     if (wings.length <= 1) return false;
-    // Create a pricing signature for each wing
-    const signatures = wings.map((w) => {
-      // Include all factors that affect pricing
-      return `${w.pricing_strategy}|${w.base_daily_rate}|${w.price_per_pet}|${w.additional_pet_rate ?? 0}`;
-    });
-    return new Set(signatures).size > 1;
+    const fingerprints = wings.map(wingPricingFingerprint);
+    return new Set(fingerprints).size > 1;
   }, [wings]);
   const requireExplicitSelection = hasSimplifiedWings || hasMultiplePricingConfigs;
 
