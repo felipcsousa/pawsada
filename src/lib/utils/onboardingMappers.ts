@@ -13,6 +13,12 @@ type AddressFromDb = {
     state?: string;
 };
 
+function normalizeTime(value: string | undefined, fallback: string): string {
+    if (!value) return fallback;
+    const match = value.match(/^(\d{2}:\d{2})/);
+    return match ? match[1] : fallback;
+}
+
 /**
  * Maps a hotel record from DB to Step1Data format for onboarding store hydration.
  */
@@ -34,8 +40,8 @@ export function mapHotelToStep1(hotel: HotelRecord): Step1Data {
         showWhatsappPublic: hotel.show_whatsapp_public ?? true,
         email: hotel.email || "",
         showEmailPublic: hotel.show_email_public ?? true,
-        checkInTime: hotel.check_in_time || "14:00",
-        checkOutTime: hotel.check_out_time || "12:00",
+        checkInTime: normalizeTime(hotel.check_in_time, "14:00"),
+        checkOutTime: normalizeTime(hotel.check_out_time, "12:00"),
         showHoursPublic: hotel.show_hours_public ?? true,
     };
 }
@@ -78,6 +84,11 @@ export function getOnboardingTasksProgress(hotel: HotelRecord | null) {
     const address = (hotel?.address as AddressFromDb | undefined) ?? EMPTY_ADDRESS;
     const identityReady = Boolean(
         hotel?.name &&
+            hotel.name.trim().length >= 3 &&
+            address.cep &&
+            address.street &&
+            address.number &&
+            address.neighborhood &&
             address.city &&
             address.state &&
             hotel?.whatsapp &&
@@ -85,7 +96,9 @@ export function getOnboardingTasksProgress(hotel: HotelRecord | null) {
             hotel?.check_in_time &&
             hotel?.check_out_time,
     );
-    const speciesReady = Boolean(hotel && (hotel.accepts_dogs || hotel.accepts_cats));
+    const hasSpecies = Boolean(hotel && (hotel.accepts_dogs || hotel.accepts_cats));
+    const dogSizesValid = !hotel?.accepts_dogs || (hotel.dog_sizes && hotel.dog_sizes.length > 0);
+    const speciesReady = hasSpecies && dogSizesValid;
     const descriptionLength = hotel?.description ? hotel.description.trim().length : 0;
     const publicPageReady = Boolean(descriptionLength >= 40 && hotel?.slug);
 

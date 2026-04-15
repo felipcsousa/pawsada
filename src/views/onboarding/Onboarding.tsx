@@ -12,11 +12,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { fetchHotelByOwner } from "@/domains/hotels";
 import { cn } from "@/lib/utils";
 
+import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext";
+
 type OnboardingProps = {
   variant?: "page" | "modal";
 };
 
 export default function Onboarding({ variant = "page" }: OnboardingProps) {
+  const { closeOnboardingModal } = useOnboardingExperience();
   const { user, loading } = useAuth();
   const {
     currentStep,
@@ -120,9 +123,9 @@ export default function Onboarding({ variant = "page" }: OnboardingProps) {
               </div>
             ) : (
               <div className="animate-in fade-in duration-300 slide-in-from-right-4">
-                {currentStep === 1 && <Step1Identity onFlushDraft={flushPending} />}
-                {currentStep === 2 && <Step2Species onFlushDraft={flushPending} />}
-                {currentStep === 3 && <Step3Requirements />}
+                {currentStep === 1 && <Step1Identity onFlushDraft={flushPending} onExit={closeOnboardingModal} />}
+                {currentStep === 2 && <Step2Species onFlushDraft={flushPending} onExit={closeOnboardingModal} />}
+                {currentStep === 3 && <Step3Requirements onExit={closeOnboardingModal} />}
               </div>
             )}
           </div>

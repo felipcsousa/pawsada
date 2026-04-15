@@ -15,6 +15,12 @@ jest.mock("@tanstack/react-query", () => ({
   useMutation: jest.fn(),
   useQueryClient: jest.fn(),
 }));
+
+jest.mock("@/contexts/OnboardingExperienceContext", () => ({
+  useOnboardingExperience: () => ({
+    openOnboardingModal: jest.fn(),
+  }),
+}));
 // Mock next/link
 jest.mock("next/link", () => ({
   __esModule: true,

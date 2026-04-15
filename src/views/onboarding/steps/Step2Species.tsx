@@ -15,9 +15,10 @@ import { cn } from "@/lib/utils";
 
 type Step2SpeciesProps = {
   onFlushDraft?: () => Promise<OnboardingAutosaveResult>;
+  onExit?: () => void;
 };
 
-export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
+export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
   const router = useRouter();
   const { step2Data, updateStep2Data, setCurrentStep, markStepComplete } = useOnboardingStore();
   const [isSaving, setIsSaving] = useState(false);
@@ -61,7 +62,11 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
 
     if (result.success) {
       toast.success('Progresso salvo!');
-      router.push('/today');
+      if (onExit) {
+        onExit();
+      } else {
+        router.push('/today');
+      }
     } else {
       toast.error(result.error || 'Erro ao salvar. Tente novamente.');
     }
@@ -81,7 +86,7 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Species Selection */}
-        <fieldset className="space-y-4 border-none p-0">
+        <fieldset className="space-y-4 border-none p-0" aria-describedby={errors.acceptsDogs ? "species-error" : undefined}>
           <legend className="text-sm font-medium text-ink-900">
             Espécies aceitas <span className="text-destructive">*</span>
           </legend>
@@ -120,13 +125,13 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
           </div>
 
           {errors.acceptsDogs && (
-            <p className="text-sm text-destructive" role="alert">{errors.acceptsDogs.message}</p>
+            <p id="species-error" className="text-sm text-destructive" role="alert">{errors.acceptsDogs.message}</p>
           )}
         </fieldset>
 
         {/* Dog Sizes */}
         {acceptsDogs && (
-          <fieldset className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-300 border-none p-0">
+          <fieldset className="space-y-4 animate-in fade-in slide-in-from-top-4 duration-300 border-none p-0" aria-describedby={errors.dogSizes ? "dog-sizes-error" : undefined}>
             <legend className="text-sm font-medium text-ink-900">
               Portes de cães aceitos <span className="text-destructive">*</span>
             </legend>
@@ -190,7 +195,7 @@ export function Step2Species({ onFlushDraft }: Step2SpeciesProps) {
             />
 
             {errors.dogSizes && (
-              <p className="text-sm text-destructive" role="alert">{errors.dogSizes.message}</p>
+              <p id="dog-sizes-error" className="text-sm text-destructive" role="alert">{errors.dogSizes.message}</p>
             )}
           </fieldset>
         )}

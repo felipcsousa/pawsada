@@ -13,6 +13,8 @@ type OnboardingExperienceContextValue = {
   isModalOpen: boolean;
   openOnboardingModal: () => void;
   closeOnboardingModal: () => void;
+  dismissOnboardingModal: () => void;
+  isModalVariant: boolean;
 };
 
 const OnboardingExperienceContext = createContext<OnboardingExperienceContextValue | undefined>(undefined);
@@ -68,6 +70,10 @@ export function OnboardingExperienceProvider({ children }: { children: ReactNode
     setWasDismissed(true);
   }, [storageKey]);
 
+  const handleSaveAndExit = useCallback(() => {
+    setIsModalOpen(false);
+  }, []);
+
   const openModal = useCallback(() => {
     setIsModalOpen(true);
   }, []);
@@ -76,9 +82,11 @@ export function OnboardingExperienceProvider({ children }: { children: ReactNode
     () => ({
       isModalOpen,
       openOnboardingModal: openModal,
-      closeOnboardingModal: handleModalClose,
+      closeOnboardingModal: handleSaveAndExit,
+      dismissOnboardingModal: handleModalClose,
+      isModalVariant: isMobile ? true : isModalOpen,
     }),
-    [handleModalClose, isModalOpen, openModal],
+    [handleModalClose, handleSaveAndExit, isModalOpen, isMobile, openModal],
   );
 
   return (

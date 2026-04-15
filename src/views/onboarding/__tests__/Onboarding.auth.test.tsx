@@ -12,6 +12,11 @@ jest.mock("@/hooks/useOnboardingAutosave", () => ({
 jest.mock("@/lib/supabase/hotels", () => ({
   fetchHotelByOwner: jest.fn(),
 }));
+jest.mock("@/contexts/OnboardingExperienceContext", () => ({
+  useOnboardingExperience: () => ({
+    closeOnboardingModal: jest.fn(),
+  }),
+}));
 jest.mock("@/components/onboarding/OnboardingSidebar", () => ({
   OnboardingSidebar: () => <div data-testid="onboarding-sidebar" />,
 }));

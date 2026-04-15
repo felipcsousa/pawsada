@@ -11,8 +11,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { fetchHotelByOwner, updateHotel, uploadHotelCover, uploadHotelLogo } from "@/domains/hotels";
 import { extractDominantColor } from "@/lib/utils/extractDominantColor";
 import type { HotelRecord } from "@/domains/hotels";
+import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext";
 import { format } from "date-fns";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink, Eye, EyeOff, Loader2, Shield, Sparkles, ImagePlus, Palette } from "lucide-react";
@@ -37,6 +37,7 @@ const PublicPageSettings = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { openOnboardingModal } = useOnboardingExperience();
   const [formState, setFormState] = useState<FormState | null>(null);
 
   const { data: hotel, isLoading } = useQuery<HotelRecord | null>({
@@ -208,8 +209,8 @@ const PublicPageSettings = () => {
         <p className="text-sm text-ink-600">
           Nenhum hotel encontrado para sua conta. Complete o onboarding para criar sua página pública.
         </p>
-        <Button className="rounded-full" asChild>
-          <Link href="/onboarding">Ir para onboarding</Link>
+        <Button className="rounded-full" onClick={openOnboardingModal}>
+          Completar cadastro
         </Button>
       </Card>
     );

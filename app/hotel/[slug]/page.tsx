@@ -79,24 +79,33 @@ const fetchWings = unstable_cache(async (hotelId: string) => {
   return (data ?? []) as WingWithRelations[];
 }, ["hotel-wings"], { revalidate });
 
+type PublicAvailabilityRow = {
+  wing_id: string;
+  check_in_date: string;
+  check_out_date: string;
+  pet_count: number;
+  status: string;
+  hold_expires_at: string | null;
+};
+
 async function fetchReservations(
   hotelId: string,
   availabilityStartIso: string,
   availabilityEndIso: string,
 ) {
-  const { data, error } = await getSupabaseStaticClient()
-    .from("hotel_reservations")
-    .select("*")
-    .eq("hotel_id", hotelId)
-    .in("status", ["pending_owner_confirmation", "owner_contacted", "confirmed"])
-    .gte("check_out_date", availabilityStartIso)
-    .lte("check_in_date", availabilityEndIso);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (getSupabaseStaticClient() as any)
+    .rpc("get_hotel_availability", {
+      p_hotel_id: hotelId,
+      p_start_date: availabilityStartIso,
+      p_end_date: availabilityEndIso,
+    });
 
   if (error) {
     throw error;
   }
 
-  return (data ?? []) as ReservationRecord[];
+  return (data ?? []) as PublicAvailabilityRow[];
 }
 
 const formatWhatsapp = (whatsapp: string) =>
@@ -121,7 +130,7 @@ const PublicHotelPage = async ({ params }: { params: Promise<{ slug: string }> }
     ...wing,
     availability: buildWingCalendar({
       wing,
-      reservations,
+      reservations: reservations as unknown as ReservationRecord[],
       blockedPeriods: wing.blocked_periods ?? [],
       startDate: availabilityStartIso,
       endDate: availabilityEndIso,
@@ -263,7 +272,7 @@ const PublicHotelPage = async ({ params }: { params: Promise<{ slug: string }> }
                     <div>
                       <p className="font-medium text-ink-900">Horários</p>
                       <p className="text-xs text-ink-500 mt-1">
-                        {data.check_in_time} - {data.check_out_time}
+                        {data.check_in_time?.slice(0, 5)} - {data.check_out_time?.slice(0, 5)}
                       </p>
                     </div>
                   </div>

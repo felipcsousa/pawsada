@@ -76,7 +76,7 @@ export function OnboardingSummary({ step1Data, step2Data, step3Data }: Onboardin
           <Clock className="w-5 h-5 text-brand-400 mt-0.5 flex-shrink-0" />
           <div>
             <p className="text-sm text-ink-700">
-              Check-in: {step1Data.checkInTime} • Check-out: {step1Data.checkOutTime}
+              Check-in: {step1Data.checkInTime?.slice(0, 5)} • Check-out: {step1Data.checkOutTime?.slice(0, 5)}
             </p>
             {!step1Data.showHoursPublic && (
               <p className="text-xs text-ink-400">Horários não serão exibidos publicamente</p>
@@ -91,7 +91,7 @@ export function OnboardingSummary({ step1Data, step2Data, step3Data }: Onboardin
             <div className="flex flex-wrap gap-2">
               {step2Data.acceptsDogs && (
                 <Badge variant="outline" className="border-brand-400 text-brand-400">
-                  Cães: {step2Data.dogSizes?.map(size => dogSizeLabels[size]).join(', ')}
+                  Cães{step2Data.dogSizes && step2Data.dogSizes.length > 0 ? `: ${step2Data.dogSizes.map(size => dogSizeLabels[size]).join(', ')}` : ''}
                 </Badge>
               )}
               {step2Data.acceptsCats && (

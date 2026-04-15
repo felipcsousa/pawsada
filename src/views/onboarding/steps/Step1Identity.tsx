@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,13 +16,15 @@ import { toast } from "sonner";
 
 type Step1IdentityProps = {
   onFlushDraft?: () => Promise<OnboardingAutosaveResult>;
+  onExit?: () => void;
 };
 
-export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
+export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
   const router = useRouter();
   const { step1Data, updateStep1Data, setCurrentStep, markStepComplete, lastSaveError, clearSaveError } = useOnboardingStore();
   const [loadingCEP, setLoadingCEP] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const cepRequestIdRef = useRef(0);
 
   const { register, handleSubmit, formState: { errors, isSubmitting }, setValue, watch, getValues } = useForm<Step1Data>({
     resolver: zodResolver(step1Schema),
@@ -60,19 +62,27 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
 
   const handleCEPBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
     const cep = e.target.value.replace(/\D/g, '');
+    const currentRequestId = ++cepRequestIdRef.current;
 
-    if (cep.length === 8) {
-      setLoadingCEP(true);
-      try {
-        const addressData = await fetchAddressByCEP(cep);
-        setValue('address.street', addressData.street);
-        setValue('address.neighborhood', addressData.neighborhood);
-        setValue('address.city', addressData.city);
-        setValue('address.state', addressData.state);
-        toast.success('Endereço encontrado!');
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Erro ao buscar CEP');
-      } finally {
+    if (cep.length !== 8) {
+      setLoadingCEP(false);
+      return;
+    }
+
+    setLoadingCEP(true);
+    try {
+      const addressData = await fetchAddressByCEP(cep);
+      if (currentRequestId !== cepRequestIdRef.current) return;
+      setValue('address.street', addressData.street);
+      setValue('address.neighborhood', addressData.neighborhood);
+      setValue('address.city', addressData.city);
+      setValue('address.state', addressData.state);
+      toast.success('Endereço encontrado!');
+    } catch (error) {
+      if (currentRequestId !== cepRequestIdRef.current) return;
+      toast.error(error instanceof Error ? error.message : 'Erro ao buscar CEP');
+    } finally {
+      if (currentRequestId === cepRequestIdRef.current) {
         setLoadingCEP(false);
       }
     }
@@ -101,7 +111,11 @@ export function Step1Identity({ onFlushDraft }: Step1IdentityProps) {
 
     if (result.success) {
       toast.success('Progresso salvo!');
-      router.push('/today');
+      if (onExit) {
+        onExit();
+      } else {
+        router.push('/today');
+      }
     } else {
       toast.error(result.error || 'Erro ao salvar. Tente novamente.');
     }

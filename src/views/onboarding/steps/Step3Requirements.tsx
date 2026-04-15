@@ -26,7 +26,7 @@ const normalizeStep3Values = (values: Partial<Step3Data>): Step3Data => ({
   coverImageUrl: values.coverImageUrl ?? null,
 });
 
-export function Step3Requirements() {
+export function Step3Requirements({ onExit }: { onExit?: () => void }) {
   const router = useRouter();
   const { user } = useAuth();
   const { refetch: refetchOnboardingStatus } = useOnboardingStatus();
@@ -52,6 +52,7 @@ export function Step3Requirements() {
   const [slugValid, setSlugValid] = useState<boolean | null>(null);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
   const slugCheckTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const slugCheckIdRef = useRef(0);
   useEffect(() => {
     if (slug && slug !== slugInput) {
       setSlugInput(slug);
@@ -112,6 +113,8 @@ export function Step3Requirements() {
       clearTimeout(slugCheckTimerRef.current);
     }
 
+    const currentCheckId = ++slugCheckIdRef.current;
+
     if (!slugToCheck || slugToCheck.length < 3) {
       setSlugChecking(false);
       setSlugValid(null);
@@ -125,13 +128,17 @@ export function Step3Requirements() {
     slugCheckTimerRef.current = setTimeout(async () => {
       try {
         const result = await checkSlugAvailability(slugToCheck, hotelId ?? undefined);
+        if (currentCheckId !== slugCheckIdRef.current) return;
         setSlugError(result.available ? null : 'Esse endereço já está em uso.');
         setSlugValid(result.available);
       } catch {
+        if (currentCheckId !== slugCheckIdRef.current) return;
         setSlugError('Erro ao verificar disponibilidade.');
         setSlugValid(false);
       } finally {
-        setSlugChecking(false);
+        if (currentCheckId === slugCheckIdRef.current) {
+          setSlugChecking(false);
+        }
       }
     }, 500);
   }, [hotelId]);
@@ -155,7 +162,11 @@ export function Step3Requirements() {
     }
     updateStep3Data(normalizeStep3Values(getValues()));
     toast.success('Rascunho salvo! Você pode finalizar depois.');
-    router.push('/today');
+    if (onExit) {
+      onExit();
+    } else {
+      router.push('/today');
+    }
   };
 
   const onSubmitPublish = async (data: Step3Data) => {
@@ -339,6 +350,8 @@ export function Step3Requirements() {
                 value={slugInput}
                 onChange={(e) => handleSlugChange(e.target.value)}
                 placeholder="ex: pet-paradise"
+                aria-describedby="slug-hint"
+                aria-invalid={!!slugError}
                 className={`h-11 pr-10 ${slugError ? 'border-destructive' : slugValid ? 'border-success' : ''}`}
               />
               {/* Validation status indicator */}
@@ -360,13 +373,13 @@ export function Step3Requirements() {
             </div>
           </div>
           {slugError ? (
-            <p className="text-sm text-destructive">{slugError}</p>
+            <p id="slug-hint" className="text-sm text-destructive" role="alert">{slugError}</p>
           ) : slugChecking ? (
-            <p className="text-xs text-ink-400">Verificando disponibilidade...</p>
+            <p id="slug-hint" className="text-xs text-ink-400" aria-live="polite">Verificando disponibilidade...</p>
           ) : slugValid ? (
-            <p className="text-xs text-success">Endereço disponível!</p>
+            <p id="slug-hint" className="text-xs text-success">Endereço disponível!</p>
           ) : (
-            <p className="text-xs text-ink-500">
+            <p id="slug-hint" className="text-xs text-ink-500">
               Endereço usado para compartilhar com tutores. O slug será travado após publicar.
             </p>
           )}
@@ -417,10 +430,10 @@ export function Step3Requirements() {
           />
           <div className="flex justify-between items-center">
             <p className="text-xs text-ink-500">
-              {description?.length || 0 < 40 ? 'Mínimo 40 caracteres' : 'Ótimo!'}
+              {(description?.length ?? 0) < 40 ? 'Mínimo 40 caracteres' : 'Ótimo!'}
             </p>
             <p className="text-xs text-ink-400">
-              {description?.length || 0}/240
+              {description?.length ?? 0}/240
             </p>
           </div>
           {errors.description && (
