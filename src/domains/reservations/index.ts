@@ -39,3 +39,8 @@ export {
 export {
   assertValidStayTransition,
 } from "@/lib/reservations/stayStatusMachine";
+
+export {
+  SIGNATURE_CONSENT_TEXT,
+  SIGNATURE_CONSENT_VERSION,
+} from "@/domains/reservations/signature-consent";

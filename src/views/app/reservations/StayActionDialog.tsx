@@ -8,8 +8,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { PendingStayAction, ReservationStayAction } from "./types";
+import { PendingStayAction, ReservationStayAction, SignaturePayload } from "./types";
 import { formatDisplayDate } from "./utils";
+import { SignatureCaptureSurface } from "./SignatureCaptureSurface";
 
 type StayActionPayload = {
   action: ReservationStayAction;
@@ -18,6 +19,7 @@ type StayActionPayload = {
   finalTotalAmount?: number | null;
   note?: string | null;
   applyToGroup?: boolean;
+  signature?: SignaturePayload | null;
 };
 
 interface StayActionDialogProps {
@@ -53,6 +55,8 @@ export function StayActionDialog({
   const [finalAmount, setFinalAmount] = useState("");
   const [note, setNote] = useState("");
   const [applyToGroup, setApplyToGroup] = useState(false);
+  const [signatureData, setSignatureData] = useState<SignaturePayload | null>(null);
+  const [isSignatureSurfaceOpen, setIsSignatureSurfaceOpen] = useState(false);
 
   useEffect(() => {
     if (!reservation || !action) return;
@@ -74,6 +78,8 @@ export function StayActionDialog({
     );
     setNote("");
     setApplyToGroup(false);
+    setSignatureData(null);
+    setIsSignatureSurfaceOpen(false);
   }, [reservation, action]);
 
   const actionTitle = useMemo(() => {
@@ -251,7 +257,54 @@ export function StayActionDialog({
 
       {requiresNote ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Ajuste fora do combinado. Registre o motivo para manter o histórico.
+          Ajuste fora do combinado. Registre o motivo para manter o historico.
+        </div>
+      ) : null}
+
+      {(action === "check_in" || action === "check_out") ? (
+        <div className="rounded-xl border border-ink-100 bg-ink-50/60 px-3 py-3">
+          {signatureData ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-ink-700">
+                  Assinatura coletada
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-[44px] text-xs text-ink-500"
+                  onClick={() => setIsSignatureSurfaceOpen(true)}
+                >
+                  Refazer
+                </Button>
+              </div>
+              <div className="rounded-lg border border-ink-100 bg-white p-2">
+                <img
+                  src={signatureData.dataUrl}
+                  alt="Assinatura"
+                  className="h-16 w-full object-contain"
+                />
+              </div>
+              <p className="text-xs text-ink-500">
+                {signatureData.signedByName}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="text-xs text-ink-600">
+                Registre a assinatura do responsavel para documentar este atendimento.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px] w-full text-sm"
+                onClick={() => setIsSignatureSurfaceOpen(true)}
+              >
+                Coletar assinatura
+              </Button>
+            </div>
+          )}
         </div>
       ) : null}
 
@@ -296,6 +349,7 @@ export function StayActionDialog({
                 : undefined,
             note: note.trim() ? note.trim() : null,
             applyToGroup,
+            signature: signatureData,
           })
         }
         disabled={disableSubmit}
@@ -308,36 +362,60 @@ export function StayActionDialog({
   // Mobile: Bottom Drawer
   if (isMobile) {
     return (
-      <Drawer open={Boolean(pendingAction)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-        <DrawerContent className="max-h-[90vh] rounded-t-3xl flex flex-col">
-          <DrawerHeader className="px-6 pt-6 pb-2 shrink-0 text-left">
-            <DrawerTitle>{actionTitle}</DrawerTitle>
-            <DrawerDescription>{actionDescription}</DrawerDescription>
-          </DrawerHeader>
-          <div className="flex-1 overflow-y-auto px-6 pb-6">
-            {formContent}
-          </div>
-          <DrawerFooter className="border-t border-ink-100 px-6 py-4 shrink-0 gap-2">
-            {footerContent}
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
+      <>
+        <Drawer open={Boolean(pendingAction)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
+          <DrawerContent className="max-h-[90vh] rounded-t-3xl flex flex-col">
+            <DrawerHeader className="px-6 pt-6 pb-2 shrink-0 text-left">
+              <DrawerTitle>{actionTitle}</DrawerTitle>
+              <DrawerDescription>{actionDescription}</DrawerDescription>
+            </DrawerHeader>
+            <div className="flex-1 overflow-y-auto px-6 pb-6">
+              {formContent}
+            </div>
+            <DrawerFooter className="border-t border-ink-100 px-6 py-4 shrink-0 gap-2">
+              {footerContent}
+            </DrawerFooter>
+          </DrawerContent>
+        </Drawer>
+        <SignatureCaptureSurface
+          open={isSignatureSurfaceOpen}
+          onOpenChange={setIsSignatureSurfaceOpen}
+          signatureKind={action as "check_in" | "check_out"}
+          signerName={reservation.tutor_name}
+          onSave={(data) => {
+            setSignatureData(data);
+            setIsSignatureSurfaceOpen(false);
+          }}
+        />
+      </>
     );
   }
 
   // Desktop: Dialog
   return (
-    <Dialog open={Boolean(pendingAction)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-      <DialogContent className="rounded-2xl">
-        <DialogHeader>
-          <DialogTitle>{actionTitle}</DialogTitle>
-          <DialogDescription>{actionDescription}</DialogDescription>
-        </DialogHeader>
-        {formContent}
-        <DialogFooter className="gap-2 pt-2">
-          {footerContent}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={Boolean(pendingAction)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
+        <DialogContent className="rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>{actionTitle}</DialogTitle>
+            <DialogDescription>{actionDescription}</DialogDescription>
+          </DialogHeader>
+          {formContent}
+          <DialogFooter className="gap-2 pt-2">
+            {footerContent}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <SignatureCaptureSurface
+        open={isSignatureSurfaceOpen}
+        onOpenChange={setIsSignatureSurfaceOpen}
+        signatureKind={action as "check_in" | "check_out"}
+        signerName={reservation.tutor_name}
+        onSave={(data) => {
+          setSignatureData(data);
+          setIsSignatureSurfaceOpen(false);
+        }}
+      />
+    </>
   );
 }

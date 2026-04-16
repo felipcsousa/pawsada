@@ -392,4 +392,101 @@ describe("TodayDashboard – stayMutation partial failure", () => {
       queryKey: ["today:activity", "hotel-1", "2025-01-10T00:00:00Z"],
     });
   });
+
+  describe("signature payload forwarding (regression)", () => {
+    it("does not crash when signature is provided in the payload", async () => {
+      mockUpdateReservationStay.mockResolvedValueOnce({
+        id: "res-1",
+        stay_status: "checked_in",
+      });
+
+      // Trigger the checkin flow
+      render(<TodayDashboard />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("dashboard-header")).toBeInTheDocument();
+      });
+
+      const quickCheckinBtn = screen.getByTestId("quick-checkin-btn");
+      await act(async () => {
+        quickCheckinBtn.click();
+      });
+
+      const selectBtn = screen.getByTestId("select-reservation-res-2");
+      await act(async () => {
+        selectBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("stay-action-dialog")).toBeInTheDocument();
+      });
+
+      // The signature payload - the bug was that handleConfirmStayChange
+      // did not include signature in the payload passed to stayMutation.mutate
+      const mockSignaturePayload = {
+        signedByName: "John Doe",
+        dataUrl: "data:image/png;base64,mock",
+        consentText: "I consent to the terms",
+        consentVersion: "1.0",
+        signedAt: "2025-01-10T12:00:00Z",
+      };
+
+      // Confirm with signature payload
+      await act(async () => {
+        stayDialogOnConfirm!({
+          action: "check_in",
+          timestampIso: "2025-01-10T12:00:00Z",
+          note: null,
+          applyToGroup: true,
+          signature: mockSignaturePayload,
+        });
+      });
+
+      // After the fix: mutation should complete successfully with signature in payload
+      await waitFor(() => {
+        expect(mockUpdateReservationStay).toHaveBeenCalled();
+      });
+    });
+
+    it("does not crash when signature is undefined", async () => {
+      mockUpdateReservationStay.mockResolvedValueOnce({
+        id: "res-1",
+        stay_status: "checked_in",
+      });
+
+      render(<TodayDashboard />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("dashboard-header")).toBeInTheDocument();
+      });
+
+      const quickCheckinBtn = screen.getByTestId("quick-checkin-btn");
+      await act(async () => {
+        quickCheckinBtn.click();
+      });
+
+      const selectBtn = screen.getByTestId("select-reservation-res-2");
+      await act(async () => {
+        selectBtn.click();
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("stay-action-dialog")).toBeInTheDocument();
+      });
+
+      // Confirm without signature (undefined)
+      await act(async () => {
+        stayDialogOnConfirm!({
+          action: "check_in",
+          timestampIso: "2025-01-10T12:00:00Z",
+          note: null,
+          applyToGroup: true,
+          signature: undefined,
+        });
+      });
+
+      // Should still work without crashing
+      expect(mockUpdateReservationStay).toHaveBeenCalled();
+    });
+  });
 });

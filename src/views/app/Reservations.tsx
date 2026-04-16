@@ -28,6 +28,7 @@ import {
   PendingAction,
   PendingStayAction,
   ReservationAction,
+  SignaturePayload,
 } from "./reservations/types";
 import { ReservationKpiSection } from "./reservations/ReservationKpiSection";
 import { ReservationFilterSection } from "./reservations/ReservationFilterSection";
@@ -366,6 +367,7 @@ export default function ReservationsPage() {
       checkOutDate?: string;
       finalTotalAmount?: number | null;
       note?: string | null;
+      signature?: SignaturePayload | null;
     }) => {
       const actorId = user?.id ?? null;
 
@@ -653,6 +655,7 @@ export default function ReservationsPage() {
     finalTotalAmount?: number | null;
     note?: string | null;
     applyToGroup?: boolean;
+    signature?: SignaturePayload | null;
   }) => {
     if (!pendingStayAction) return;
     const groupReservations = pendingStayAction.groupReservations ?? [];
@@ -660,6 +663,7 @@ export default function ReservationsPage() {
       payload.applyToGroup && groupReservations.length > 1
         ? groupReservations
         : [pendingStayAction.reservation];
+
     stayMutation.mutate({
       reservations: targets,
       action: payload.action,
@@ -667,6 +671,7 @@ export default function ReservationsPage() {
       checkOutDate: payload.checkOutDate,
       finalTotalAmount: payload.finalTotalAmount,
       note: payload.note,
+      signature: payload.signature,
     });
   };
 

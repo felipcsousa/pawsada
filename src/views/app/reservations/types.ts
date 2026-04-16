@@ -51,3 +51,11 @@ export interface ReservationStats {
     confirmed: number;
     upcomingCheckins: number;
 }
+
+export type SignaturePayload = {
+    signedByName: string;
+    dataUrl: string;
+    consentText: string;
+    consentVersion: string;
+    signedAt: string;
+};

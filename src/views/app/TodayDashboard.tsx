@@ -24,7 +24,7 @@ import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext"
 import { cn } from "@/lib/utils";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import { buildActivityFeedItems, buildWeeklyOccupancyChartData, getActivitySinceIso, getWeekRangeForToday } from "./today/utils";
-import { PendingStayAction } from "./reservations/types";
+import { PendingStayAction, SignaturePayload } from "./reservations/types";
 import { StayActionDialog } from "./reservations/StayActionDialog";
 import Analytics from "@/lib/analytics";
 import { format } from "date-fns";
@@ -273,6 +273,7 @@ const TodayDashboard = () => {
       reservations: ReservationRecord[];
       timestampIso: string;
       note?: string | null;
+      signature?: SignaturePayload | null;
     }) => {
       const actorId = user?.id ?? null;
 
@@ -357,6 +358,7 @@ const TodayDashboard = () => {
     timestampIso: string;
     note?: string | null;
     applyToGroup?: boolean;
+    signature?: SignaturePayload | null;
   }) => {
     if (!pendingStayAction) return;
     if (payload.action !== "check_in") return;
@@ -365,10 +367,12 @@ const TodayDashboard = () => {
       payload.applyToGroup && groupReservations.length > 1
         ? groupReservations
         : [pendingStayAction.reservation];
+
     stayMutation.mutate({
       reservations: targets,
       timestampIso: payload.timestampIso,
       note: payload.note,
+      signature: payload.signature,
     });
   };
 
