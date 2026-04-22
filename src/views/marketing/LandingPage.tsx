@@ -20,14 +20,14 @@ import {
   Zap
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type FaqItem } from "@/views/IndexFaq";
-import { BetaSection } from "@/views/BetaSection";
-import { BETA_FAQS } from "@/views/BetaFaqs";
+import { type FaqItem } from "@/views/marketing/LandingFaq";
+import { BetaSection } from "@/views/marketing/BetaProgramSection";
+import { BETA_FAQS } from "@/views/marketing/data/betaFaqs";
 import dashboardMockup from "@/assets/dashboard-mockup.png";
 import checkinMockup from "@/assets/checkin-mockup.png";
 
 // Optimize initial load by lazy loading the FAQ section (below the fold)
-const IndexFaq = dynamic(() => import("@/views/IndexFaq").then((mod) => mod.IndexFaq));
+const LandingFaq = dynamic(() => import("@/views/marketing/LandingFaq").then((mod) => mod.LandingFaq));
 
 const FAQS: FaqItem[] = [
   {
@@ -44,7 +44,7 @@ const FAQS: FaqItem[] = [
   },
 ];
 
-const Index = () => {
+const LandingPage = () => {
   return (
     <div className="min-h-screen bg-surface font-sans selection:bg-brand-100">
       <Navbar />
@@ -440,7 +440,7 @@ const Index = () => {
             </div>
 
             <div className="lg:col-span-2">
-              <IndexFaq faqs={BETA_FAQS} />
+              <LandingFaq faqs={BETA_FAQS} />
             </div>
           </div>
         </div>
@@ -458,7 +458,7 @@ const Index = () => {
             </div>
 
             <div className="lg:col-span-2">
-              <IndexFaq faqs={FAQS} />
+              <LandingFaq faqs={FAQS} />
             </div>
           </div>
         </div>
@@ -531,4 +531,4 @@ const Index = () => {
   );
 };
 
-export default Index;
+export default LandingPage;

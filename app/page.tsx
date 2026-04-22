@@ -1,4 +1,4 @@
-import Index from "@/views/Index";
+import Index from "@/views/marketing/LandingPage";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {

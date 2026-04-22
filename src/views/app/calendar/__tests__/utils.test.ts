@@ -1,4 +1,5 @@
 import { describe, it, expect } from "@jest/globals";
+import { format } from "date-fns";
 import {
   buildCalendarMonthModel,
   type BuildCalendarMonthModelParams,
@@ -101,10 +102,11 @@ describe("buildCalendarMonthModel", () => {
     });
 
     it("should identify today correctly", () => {
-      const today = new Date().toISOString().split("T")[0];
+      const now = new Date();
+      const today = format(now, "yyyy-MM-dd");
       const params: BuildCalendarMonthModelParams = {
-        year: new Date().getFullYear(),
-        month: new Date().getMonth() + 1,
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
         reservations: [],
         selectedDate: null,
         wingFilter: "all",

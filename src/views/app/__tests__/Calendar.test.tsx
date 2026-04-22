@@ -176,7 +176,7 @@ jest.mock("@/components/ui/skeleton", () => ({
   Skeleton: ({ className }: any) => <div data-testid="skeleton" className={className} />,
 }));
 
-import CalendarPage from "../Calendar";
+import CalendarPage from "../calendar/CalendarPage";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchReservations, updateReservationStatus, updateReservationStay } from "@/lib/supabase/reservations";

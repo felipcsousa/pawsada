@@ -3,12 +3,12 @@ import { useMemo, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { Circle, CheckCircle2 } from "lucide-react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { DashboardHeader } from "./dashboard/DashboardHeader";
-import { StatsHero } from "./dashboard/StatsHero";
-import { KpiGrid } from "./dashboard/KpiGrid";
-import { TimelineCarousel } from "./dashboard/TimelineCarousel";
-import { ActivityFeed } from "./dashboard/ActivityFeed";
-import { OccupancyChart } from "./dashboard/OccupancyChart";
+import { DashboardHeader } from "../dashboard/DashboardHeader";
+import { StatsHero } from "../dashboard/StatsHero";
+import { KpiGrid } from "../dashboard/KpiGrid";
+import { TimelineCarousel } from "../dashboard/TimelineCarousel";
+import { ActivityFeed } from "../dashboard/ActivityFeed";
+import { OccupancyChart } from "../dashboard/OccupancyChart";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,18 +23,18 @@ import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext";
 import { cn } from "@/lib/utils";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
-import { buildActivityFeedItems, buildWeeklyOccupancyChartData, getActivitySinceIso, getWeekRangeForToday } from "./today/utils";
-import { PendingStayAction, SignaturePayload } from "./reservations/types";
-import { StayActionDialog } from "./reservations/StayActionDialog";
+import { buildActivityFeedItems, buildWeeklyOccupancyChartData, getActivitySinceIso, getWeekRangeForToday } from "./utils";
+import { PendingStayAction, SignaturePayload } from "../reservations/types";
+import { StayActionDialog } from "../reservations/StayActionDialog";
 import Analytics from "@/lib/analytics";
 import { format } from "date-fns";
 
 // Optimize: Lazy load heavy interactive components to reduce initial bundle size
 const NewReservationDrawer = dynamic(() =>
-  import("./today/NewReservationDrawer").then((mod) => mod.NewReservationDrawer)
+  import("./NewReservationDrawer").then((mod) => mod.NewReservationDrawer)
 );
 const QuickCheckinDialog = dynamic(() =>
-  import("./today/QuickCheckinDialog").then((mod) => mod.QuickCheckinDialog)
+  import("./QuickCheckinDialog").then((mod) => mod.QuickCheckinDialog)
 );
 
 // MOCK DATA - Substituir por dados reais da API depois
@@ -45,7 +45,7 @@ const MOCK_TIMELINE = [
   { id: "4", time: "18:00", type: "checkin" as const, petName: "Bob", tutorName: "Carlos Silva", petSize: "P" },
 ];
 
-const TodayDashboard = () => {
+const TodayPage = () => {
   const { user } = useAuth();
   const { toast: hookToast } = useToast();
   const queryClient = useQueryClient();
@@ -583,4 +583,4 @@ const TodayDashboard = () => {
   );
 };
 
-export default TodayDashboard;
+export default TodayPage;

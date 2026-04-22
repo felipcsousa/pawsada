@@ -107,7 +107,7 @@ jest.mock("lucide-react", () => ({
     CheckCircle2: () => <div data-testid="icon-check2" />,
 }));
 
-import ReservationsPage from "../Reservations";
+import ReservationsPage from "../reservations/ReservationsPage";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchReservations } from "@/lib/supabase/reservations";

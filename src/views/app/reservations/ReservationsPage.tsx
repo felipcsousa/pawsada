@@ -21,7 +21,7 @@ import {
 import { getAvailabilityWindow } from "@/domains/reservations";
 import {
   RESERVATION_FILTERS
-} from "./reservations/constants";
+} from "../reservations/constants";
 import {
   ReservationFilterKey,
   ReservationListItem,
@@ -29,11 +29,11 @@ import {
   PendingStayAction,
   ReservationAction,
   SignaturePayload,
-} from "./reservations/types";
-import { ReservationKpiSection } from "./reservations/ReservationKpiSection";
-import { ReservationFilterSection } from "./reservations/ReservationFilterSection";
-import { ReservationListSection } from "./reservations/ReservationListSection";
-import { ReservationWindowSelector } from "./reservations/ReservationWindowSelector";
+} from "../reservations/types";
+import { ReservationKpiSection } from "../reservations/ReservationKpiSection";
+import { ReservationFilterSection } from "../reservations/ReservationFilterSection";
+import { ReservationListSection } from "../reservations/ReservationListSection";
+import { ReservationWindowSelector } from "../reservations/ReservationWindowSelector";
 import type { WingAvailabilityPayload } from "@/domains/reservations";
 import { buildWingCalendar, createCapacityContext } from "@/domains/reservations";
 
@@ -42,22 +42,22 @@ const NewReservationDrawer = dynamic(() =>
 );
 
 const ReservationDetailsDrawer = dynamic(() =>
-  import("./reservations/ReservationDetailsDrawer").then((mod) => mod.ReservationDetailsDrawer)
+  import("./ReservationDetailsDrawer").then((mod) => mod.ReservationDetailsDrawer)
 );
 const StatusChangeDialog = dynamic(() =>
-  import("./reservations/StatusChangeDialog").then((mod) => mod.StatusChangeDialog)
+  import("./StatusChangeDialog").then((mod) => mod.StatusChangeDialog)
 );
 const StayActionDialog = dynamic(() =>
-  import("./reservations/StayActionDialog").then((mod) => mod.StayActionDialog)
+  import("./StayActionDialog").then((mod) => mod.StayActionDialog)
 );
 const ReservationWingDialog = dynamic(() =>
-  import("./reservations/ReservationWingDialog").then((mod) => mod.ReservationWingDialog)
+  import("./ReservationWingDialog").then((mod) => mod.ReservationWingDialog)
 );
 const ReservationDatesDialog = dynamic(() =>
-  import("./reservations/ReservationDatesDialog").then((mod) => mod.ReservationDatesDialog)
+  import("./ReservationDatesDialog").then((mod) => mod.ReservationDatesDialog)
 );
 const ReservationPetsDialog = dynamic(() =>
-  import("./reservations/ReservationPetsDialog").then((mod) => mod.ReservationPetsDialog)
+  import("./ReservationPetsDialog").then((mod) => mod.ReservationPetsDialog)
 );
 
 export default function ReservationsPage() {

@@ -1,4 +1,4 @@
-import { type FaqItem } from "@/views/IndexFaq";
+import { type FaqItem } from "@/views/marketing/LandingFaq";
 
 export const BETA_FAQS: FaqItem[] = [
   {

@@ -8,7 +8,7 @@ export type FaqItem = {
   a: string;
 };
 
-type IndexFaqProps = {
+type LandingFaqProps = {
   faqs: FaqItem[];
 };
 
@@ -59,7 +59,7 @@ const FaqAccordionItem = memo(({ faq, index, isOpen, onToggle }: FaqAccordionIte
 
 FaqAccordionItem.displayName = "FaqAccordionItem";
 
-export function IndexFaq({ faqs }: IndexFaqProps) {
+export function LandingFaq({ faqs }: LandingFaqProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const handleToggle = useCallback((index: number) => {

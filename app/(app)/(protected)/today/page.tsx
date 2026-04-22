@@ -1,6 +1,6 @@
 'use client';
-import TodayDashboard from "@/views/app/TodayDashboard";
+import TodayPage from "@/views/app/today/TodayPage";
 
-export default function TodayPage() {
-  return <TodayDashboard />;
+export default function TodayRoutePage() {
+  return <TodayPage />;
 }

@@ -26,15 +26,15 @@ import {
   type ReservationRecord,
   type ReservationStatus,
 } from "@/domains/reservations";
-import { buildCalendarMonthModel } from "./calendar/utils";
-import type { CalendarStatusFilter } from "./calendar/types";
-import { CalendarMonthGrid } from "./calendar/components/CalendarMonthGrid";
-import { CalendarDayAgenda } from "./calendar/components/CalendarDayAgenda";
-import type { PendingAction, PendingStayAction } from "./reservations/types";
-import { StatusChangeDialog } from "./reservations/StatusChangeDialog";
-import { StayActionDialog } from "./reservations/StayActionDialog";
-import { ReservationDetailsDrawer } from "./reservations/ReservationDetailsDrawer";
-import { getCalendarQuickAction } from "./calendar/actionRules";
+import { buildCalendarMonthModel } from "./utils";
+import type { CalendarStatusFilter } from "./types";
+import { CalendarMonthGrid } from "./components/CalendarMonthGrid";
+import { CalendarDayAgenda } from "./components/CalendarDayAgenda";
+import type { PendingAction, PendingStayAction } from "../reservations/types";
+import { StatusChangeDialog } from "../reservations/StatusChangeDialog";
+import { StayActionDialog } from "../reservations/StayActionDialog";
+import { ReservationDetailsDrawer } from "../reservations/ReservationDetailsDrawer";
+import { getCalendarQuickAction } from "./actionRules";
 
 export default function CalendarPage() {
   const { user } = useAuth();

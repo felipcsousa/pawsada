@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import Index from "../Index";
+import Index from "../marketing/LandingPage";
 
 // Mock next/image
 jest.mock("next/image", () => ({

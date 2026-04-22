@@ -280,7 +280,7 @@ jest.mock("../today/utils", () => ({
 }));
 
 // Import the component after mocks
-import TodayDashboard from "../TodayDashboard";
+import TodayPage from "../today/TodayPage";
 
 // Get typed reference to the mocked function
 const { updateReservationStay: mockUpdateReservationStay } =
@@ -325,7 +325,7 @@ describe("TodayDashboard – stayMutation partial failure", () => {
    * 4. Confirming the stay action dialog
    */
   async function triggerCheckinMutation() {
-    render(<TodayDashboard />, { wrapper });
+    render(<TodayPage />, { wrapper });
 
     // Wait for the component to settle
     await waitFor(() => {
@@ -401,7 +401,7 @@ describe("TodayDashboard – stayMutation partial failure", () => {
       });
 
       // Trigger the checkin flow
-      render(<TodayDashboard />, { wrapper });
+      render(<TodayPage />, { wrapper });
 
       await waitFor(() => {
         expect(screen.getByTestId("dashboard-header")).toBeInTheDocument();
@@ -454,7 +454,7 @@ describe("TodayDashboard – stayMutation partial failure", () => {
         stay_status: "checked_in",
       });
 
-      render(<TodayDashboard />, { wrapper });
+      render(<TodayPage />, { wrapper });
 
       await waitFor(() => {
         expect(screen.getByTestId("dashboard-header")).toBeInTheDocument();
