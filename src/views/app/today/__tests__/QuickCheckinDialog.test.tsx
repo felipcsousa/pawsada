@@ -4,9 +4,9 @@ import { QuickCheckinDialog } from "../QuickCheckinDialog";
 import type { ReservationRecord } from "@/lib/supabase/reservations";
 
 // Mock analytics to avoid window access issues and side effects
-jest.mock("@/lib/analytics", () => ({
+jest.mock("@/domains/platform/analytics", () => ({
   Analytics: {
-    featureUsed: jest.fn(),
+    track: jest.fn(),
   },
 }));
 

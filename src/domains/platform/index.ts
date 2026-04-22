@@ -21,3 +21,11 @@ export {
   getBrowserPublicRuntimeConfig,
   getServerPublicRuntimeConfig,
 } from "@/lib/publicRuntimeConfig";
+
+export { Analytics } from "./analytics";
+export type {
+  AnalyticsEventName,
+  FunnelEvent,
+  ProductEvent,
+  EventProperties,
+} from "./analytics";

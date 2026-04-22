@@ -5,6 +5,7 @@ import posthog from "posthog-js";
 import { PostHogProvider as PHProvider } from "posthog-js/react";
 import { useAuth } from "@/hooks/useAuth";
 import { getBrowserPublicRuntimeConfig } from "@/lib/publicRuntimeConfig";
+import { Analytics } from "@/domains/platform/analytics";
 
 const { posthogHost, posthogProjectToken } = getBrowserPublicRuntimeConfig();
 
@@ -15,13 +16,19 @@ if (
 ) {
   posthog.init(posthogProjectToken, {
     api_host: posthogHost,
-    capture_pageview: false,
+    // Use PostHog's built-in SPA pageview tracking via the History API.
+    // This automatically captures $pageview on pushState, replaceState,
+    // and popstate — no manual history monkey-patching needed.
+    capture_pageview: "history_change",
     capture_pageleave: true,
   });
+
+  // Register global error listeners once after PostHog init.
+  Analytics.initGlobalListeners();
 }
 
 function IdentitySync() {
-  const { user, session } = useAuth();
+  const { user } = useAuth();
 
   useEffect(() => {
     if (!posthog.__loaded) return;

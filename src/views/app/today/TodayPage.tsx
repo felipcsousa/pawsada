@@ -26,7 +26,7 @@ import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import { buildActivityFeedItems, buildWeeklyOccupancyChartData, getActivitySinceIso, getWeekRangeForToday } from "./utils";
 import { PendingStayAction, SignaturePayload } from "../reservations/types";
 import { StayActionDialog } from "../reservations/StayActionDialog";
-import Analytics from "@/lib/analytics";
+import { Analytics } from "@/domains/platform/analytics";
 import { format } from "date-fns";
 
 // Optimize: Lazy load heavy interactive components to reduce initial bundle size

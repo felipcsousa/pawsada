@@ -193,9 +193,9 @@ jest.mock("@/domains/reservations", () => {
   };
 });
 
-jest.mock("@/lib/analytics", () => ({
+jest.mock("@/domains/platform/analytics", () => ({
   __esModule: true,
-  default: {
+  Analytics: {
     track: jest.fn(),
   },
 }));

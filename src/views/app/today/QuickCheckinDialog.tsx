@@ -12,7 +12,7 @@ import { formatDateRange, formatPetSummary, formatWhatsapp } from "../reservatio
 import { STATUS_META, STAY_STATUS_META } from "../reservations/constants";
 import { cn } from "@/lib/utils";
 import { WingRecord } from "@/lib/supabase/wings";
-import { Analytics } from "@/lib/analytics";
+import { Analytics } from "@/domains/platform/analytics";
 
 type QuickCheckinDialogProps = {
   open: boolean;
@@ -75,7 +75,7 @@ export function QuickCheckinDialog({
     if (!normalized) return;
     if (normalized === lastTrackedTerm.current) return;
     lastTrackedTerm.current = normalized;
-    Analytics.featureUsed("quick_checkin", { action: "search", termLength: normalized.length });
+    Analytics.track("quick_checkin_search_performed", { term_length: normalized.length });
   }, [open, debouncedSearchTerm]);
 
   const eligibleReservations = useMemo(
@@ -297,7 +297,7 @@ function QuickCheckinRow({
       <Button
         className="rounded-full"
         onClick={() => {
-          Analytics.featureUsed("quick_checkin", { action: "select", reservationId: reservation.id });
+          Analytics.track("quick_checkin_reservation_selected");
           onSelect(groupEligible);
         }}
       >

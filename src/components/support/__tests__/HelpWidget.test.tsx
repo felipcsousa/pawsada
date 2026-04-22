@@ -4,7 +4,7 @@ import { HelpWidget } from '@/components/support/HelpWidget';
 import { useOnboardingExperience } from '@/contexts/OnboardingExperienceContext';
 import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
 import { useAuth } from '@/hooks/useAuth';
-import Analytics from '@/lib/analytics';
+import { Analytics } from '@/domains/platform/analytics';
 
 // Mocks
 jest.mock('@/contexts/OnboardingExperienceContext', () => ({
@@ -19,8 +19,10 @@ jest.mock('@/hooks/useAuth', () => ({
   useAuth: jest.fn(),
 }));
 
-jest.mock('@/lib/analytics', () => ({
-  track: jest.fn(),
+jest.mock('@/domains/platform/analytics', () => ({
+  Analytics: {
+    track: jest.fn(),
+  },
 }));
 
 jest.mock('sonner', () => ({
@@ -240,7 +242,6 @@ describe('HelpWidget', () => {
       
       expect(mockTrack).toHaveBeenCalledWith('help_faq_opened', {
         faq_id: '1',
-        faq_question: 'Como cadastrar um novo pet?',
       });
     });
   });

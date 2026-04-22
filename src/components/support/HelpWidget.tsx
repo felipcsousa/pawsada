@@ -14,7 +14,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
 import { useOnboardingExperience } from '@/contexts/OnboardingExperienceContext';
 import { useOnboardingStatus } from '@/hooks/useOnboardingStatus';
-import Analytics from '@/lib/analytics';
+import { Analytics } from "@/domains/platform/analytics";
 import { getSafeRedirectPath } from '@/lib/appDomain';
 
 interface FAQItem {
@@ -216,7 +216,6 @@ export function HelpWidget() {
       Analytics.track('help_proactive_error', { 
         message_id: proactiveMessage.id,
         action: action || 'navigate',
-        error: error instanceof Error ? error.message : 'Unknown error'
       });
       
       // Fallback: abre suporte
@@ -267,7 +266,6 @@ export function HelpWidget() {
       // Track: erro ao enviar ticket
       Analytics.track('support_ticket_error', {
         source: 'help_widget',
-        error: error instanceof Error ? error.message : 'Unknown error'
       });
       toast.error('Erro ao enviar ticket. Tente novamente.');
     } finally {
@@ -391,7 +389,7 @@ export function HelpWidget() {
                 <button
                   type="button"
                   key={faq.id}
-                  onClick={() => { setSelectedFaq(faq); Analytics.track('help_faq_opened', { faq_id: faq.id, faq_question: faq.question }); }}
+                    onClick={() => { setSelectedFaq(faq); Analytics.track('help_faq_opened', { faq_id: faq.id }); }}
                   className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                 >
                   <p className="font-medium text-ink-900">{faq.question}</p>
@@ -415,7 +413,7 @@ export function HelpWidget() {
                   <button
                     type="button"
                     key={faq.id}
-                    onClick={() => { setSelectedFaq(faq); Analytics.track('help_faq_opened', { faq_id: faq.id, faq_question: faq.question }); }}
+                  onClick={() => { setSelectedFaq(faq); Analytics.track('help_faq_opened', { faq_id: faq.id }); }}
                     className="w-full text-left p-3 rounded-lg hover:bg-ink-50 transition-colors border-b border-ink-100 last:border-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                   >
                     <p className="font-medium text-ink-900">{faq.question}</p>
