@@ -9,6 +9,11 @@ export {
 } from "@/lib/supabase/reservations";
 
 export {
+  updateReservationStatusAction,
+  updateReservationStayAction,
+} from "@/domains/reservations/actions";
+
+export {
   type WingAvailabilityPayload,
   type AllocationResult,
   determineAllocation,

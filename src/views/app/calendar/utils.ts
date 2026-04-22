@@ -296,10 +296,22 @@ export function buildCalendarMonthModel(params: BuildCalendarMonthModelParams): 
     dayMap[day.isoDate] = day;
   });
 
+  // Reservations whose checkout date is the selected date and still need checkout action.
+  // These are NOT in dayReservations because reservationCoversDay uses checkIn <= day < checkOut (exclusive).
+  const selectedDayCheckoutReservations = selectedDate
+    ? filteredReservations.filter((r) =>
+        r.check_out_date === selectedDate &&
+        r.status === "confirmed" &&
+        r.stay_status === "checked_in" &&
+        !r.actual_check_out_at,
+      )
+    : [];
+
   const selectedDayReservations = selectedDate
     ? [
         ...(dayMap[selectedDate]?.reservations ?? []),
         ...(dayMap[selectedDate]?.activityReservations ?? []),
+        ...selectedDayCheckoutReservations,
       ].filter((r, index, self) =>
         // Deduplicate by id
         index === self.findIndex((t) => t.id === r.id)

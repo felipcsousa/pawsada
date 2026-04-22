@@ -22,16 +22,18 @@ function getIsoDate(date: Date): string {
   return format(date, "yyyy-MM-dd");
 }
 
-// Categorize reservations into pending and completed
+// Categorize reservations into pending, completed, and informational
 function categorizeReservations(
   reservations: ReservationRecord[],
   selectedDateIso: string
 ): {
   pending: ReservationRecord[];
   completed: ReservationRecord[];
+  informational: ReservationRecord[];
 } {
   const pending: ReservationRecord[] = [];
   const completed: ReservationRecord[] = [];
+  const informational: ReservationRecord[] = [];
 
   reservations.forEach((r) => {
     const hasQuickAction = getCalendarQuickAction(r, selectedDateIso) !== null;
@@ -45,12 +47,13 @@ function categorizeReservations(
     } else if (hasCompletedActivity) {
       completed.push(r);
     } else {
-      // Default to pending if no clear categorization (reservation covers the day)
-      pending.push(r);
+      // Reservations that cover the day but have no action or completed activity.
+      // Shown in a neutral informational section instead of "Ações pendentes".
+      informational.push(r);
     }
   });
 
-  return { pending, completed };
+  return { pending, completed, informational };
 }
 
 interface ReservationCardProps {
@@ -145,6 +148,36 @@ function CompletedActivityCard({
   );
 }
 
+function InformationalReservationCard({
+  reservation,
+  onOpenDetails,
+}: {
+  reservation: ReservationRecord;
+  onOpenDetails: (reservation: ReservationRecord) => void;
+}) {
+  const petText = `${reservation.pet_count} ${reservation.pet_count === 1 ? "pet" : "pets"}`;
+
+  return (
+    <div className="p-4 border rounded-lg bg-white mb-3 border-ink-200">
+      <div className="flex items-center justify-between mb-2">
+        <div>
+          <h4 className="font-semibold text-ink-900">{reservation.tutor_name}</h4>
+          <p className="text-sm text-ink-500">{petText}</p>
+        </div>
+      </div>
+      <div className="flex gap-2 mt-3">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => onOpenDetails(reservation)}
+        >
+          Ver detalhes
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function ReservationList({
   reservations,
   selectedDateIso,
@@ -156,7 +189,7 @@ function ReservationList({
   onOpenDetails: (reservation: ReservationRecord) => void;
   onQuickAction: (reservationId: string) => void;
 }) {
-  const { pending, completed } = categorizeReservations(reservations, selectedDateIso);
+  const { pending, completed, informational } = categorizeReservations(reservations, selectedDateIso);
 
   if (reservations.length === 0) {
     return <p className="text-ink-500 text-center py-8">Sem reservas para este dia.</p>;
@@ -193,6 +226,22 @@ function ReservationList({
               key={reservation.id}
               reservation={reservation}
               selectedDateIso={selectedDateIso}
+              onOpenDetails={onOpenDetails}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Informational Section — reservations covering the day with no action */}
+      {informational.length > 0 && (
+        <div>
+          <h4 className="text-sm font-medium text-ink-500 uppercase tracking-wider mb-3">
+            Reservas do dia ({informational.length})
+          </h4>
+          {informational.map((reservation) => (
+            <InformationalReservationCard
+              key={reservation.id}
+              reservation={reservation}
               onOpenDetails={onOpenDetails}
             />
           ))}

@@ -905,4 +905,89 @@ describe("actionable reservations calculation", () => {
     expect(day.activityReservations).toHaveLength(1);
     expect(day.totalActivityCount).toBe(1);
   });
+
+  it("includes pending checkout reservations in selectedDayReservations for checkout day", () => {
+    // Reservation: check_in=2026-03-10, check_out=2026-03-15, confirmed, checked_in
+    // On March 15 (checkout day), this reservation is NOT in dayReservations
+    // because reservationCoversDay uses checkIn <= day < checkOut (exclusive).
+    // It should still appear in selectedDayReservations since checkout is pending.
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "checked_in",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-15",
+          actual_check_in_at: "2026-03-10T10:00:00Z",
+        }),
+      ],
+      selectedDate: "2026-03-15",
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+    const checkoutDay = model.dayMap["2026-03-15"];
+
+    // The reservation should NOT be in dayReservations (checkout day is exclusive)
+    expect(checkoutDay.reservations).toHaveLength(0);
+
+    // But it SHOULD appear in selectedDayReservations because it needs checkout
+    expect(model.selectedDayReservations).toHaveLength(1);
+    expect(model.selectedDayReservations[0].id).toBe("res-1");
+  });
+
+  it("does not duplicate pending checkout reservation already in activityReservations", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "checked_in",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-15",
+          actual_check_in_at: "2026-03-10T10:00:00Z",
+          last_status_changed_at: "2026-03-15T08:00:00Z",
+        }),
+      ],
+      selectedDate: "2026-03-15",
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+
+    // Should appear only once even though it matches both checkout and activity criteria
+    expect(model.selectedDayReservations).toHaveLength(1);
+    expect(model.selectedDayReservations[0].id).toBe("res-1");
+  });
+
+  it("does not include already-checked-out reservations as pending checkout", () => {
+    const params: BuildCalendarMonthModelParams = {
+      year: 2026,
+      month: 3,
+      reservations: [
+        createReservation("res-1", {
+          status: "confirmed" as ReservationStatus,
+          stay_status: "checked_out",
+          check_in_date: "2026-03-10",
+          check_out_date: "2026-03-15",
+          actual_check_in_at: "2026-03-10T10:00:00Z",
+          actual_check_out_at: "2026-03-15T14:00:00Z",
+        }),
+      ],
+      selectedDate: "2026-03-15",
+      wingFilter: "all",
+      statusFilter: "all",
+    };
+
+    const model = buildCalendarMonthModel(params);
+
+    // Already checked out — appears only via activityReservations, NOT as pending checkout
+    expect(model.selectedDayReservations).toHaveLength(1);
+    expect(model.selectedDayReservations[0].id).toBe("res-1");
+  });
 });

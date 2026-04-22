@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { format, startOfMonth, endOfMonth, addMonths, subMonths } from "date-fns";
+import { format, startOfMonth, endOfMonth, addMonths, subMonths, getDaysInMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, CalendarDays, Filter } from "lucide-react";
@@ -21,11 +21,10 @@ import { fetchHotelByOwner } from "@/domains/hotels";
 import { fetchWingsByHotel } from "@/domains/wings";
 import { 
   fetchReservations, 
-  updateReservationStatus,
-  updateReservationStay,
   type ReservationRecord,
   type ReservationStatus,
 } from "@/domains/reservations";
+import { updateReservationStatusAction, updateReservationStayAction } from "@/domains/reservations";
 import { buildCalendarMonthModel } from "./utils";
 import type { CalendarStatusFilter } from "./types";
 import { CalendarMonthGrid } from "./components/CalendarMonthGrid";
@@ -88,16 +87,13 @@ export default function CalendarPage() {
     });
   }, [visibleMonth, reservations, selectedDateIso, wingFilter, statusFilter]);
 
-  // Status Mutation
+  // Status Mutation — uses server action; actor identity derived server-side
   const statusMutation = useMutation({
     mutationFn: async ({ id, target, note }: { id: string; target: ReservationStatus; note?: string | null }) => {
-      return updateReservationStatus({
-        id,
+      return updateReservationStatusAction({
+        reservationId: id,
         status: target,
         note: note ?? undefined,
-        actorId: user?.id ?? null,
-        actorName: user?.user_metadata?.full_name ?? user?.email ?? null,
-        actorEmail: user?.email ?? null,
       });
     },
     onSuccess: (_, variables) => {
@@ -122,7 +118,7 @@ export default function CalendarPage() {
     },
   });
 
-  // Stay Mutation
+  // Stay Mutation — uses server action; actor identity derived server-side
   const stayMutation = useMutation({
     mutationFn: async (payload: {
       reservations: ReservationRecord[];
@@ -134,8 +130,8 @@ export default function CalendarPage() {
     }) => {
       const updates = await Promise.all(
         payload.reservations.map((reservation) =>
-          updateReservationStay({
-            id: reservation.id,
+          updateReservationStayAction({
+            reservationId: reservation.id,
             stayStatus:
               payload.action === "check_in"
                 ? "checked_in"
@@ -146,8 +142,6 @@ export default function CalendarPage() {
                 : "not_arrived",
             actualCheckInAt: payload.action === "check_in" ? payload.timestampIso : undefined,
             actualCheckOutAt: payload.action === "check_out" ? payload.timestampIso : undefined,
-            checkedInBy: payload.action === "check_in" ? user?.id ?? null : undefined,
-            checkedOutBy: payload.action === "check_out" ? user?.id ?? null : undefined,
             checkInNote: payload.action === "check_in" ? payload.note ?? null : undefined,
             checkOutNote: payload.action === "check_out" ? payload.note ?? null : undefined,
             noShowNote:
@@ -215,11 +209,26 @@ export default function CalendarPage() {
   });
 
   const handlePrevMonth = () => {
-    setVisibleMonth((prev) => subMonths(prev, 1));
+    const nextMonth = subMonths(visibleMonth, 1);
+    setVisibleMonth(nextMonth);
+    setSelectedDateIso((prev) => getSyncedDateIso(prev, nextMonth));
   };
 
   const handleNextMonth = () => {
-    setVisibleMonth((prev) => addMonths(prev, 1));
+    const nextMonth = addMonths(visibleMonth, 1);
+    setVisibleMonth(nextMonth);
+    setSelectedDateIso((prev) => getSyncedDateIso(prev, nextMonth));
+  };
+
+  /**
+   * When navigating months, ensure selectedDateIso is a valid date within the new month.
+   * If the current day number exceeds the new month's length, clamp to the last day.
+   */
+  const getSyncedDateIso = (selectedIso: string, monthDate: Date) => {
+    const prevDay = parseInt(selectedIso.split("-")[2], 10);
+    const maxDay = getDaysInMonth(monthDate);
+    const clampedDay = Math.min(prevDay, maxDay);
+    return format(new Date(monthDate.getFullYear(), monthDate.getMonth(), clampedDay), "yyyy-MM-dd");
   };
 
   const handleToday = () => {

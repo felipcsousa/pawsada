@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, waitFor, act, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { format, startOfMonth, endOfMonth, addDays } from "date-fns";
+import { format, startOfMonth, endOfMonth, addDays, addMonths, subMonths } from "date-fns";
 
 // Mocks MUST be before component imports
 jest.mock("@/hooks/useAuth");
@@ -18,6 +18,12 @@ jest.mock("@/hooks/use-toast", () => ({
 jest.mock("@/lib/supabase/hotels");
 jest.mock("@/lib/supabase/reservations");
 jest.mock("@/lib/supabase/wings");
+
+// Mock server actions — calendar now uses server actions for mutations
+jest.mock("@/domains/reservations/actions", () => ({
+  updateReservationStatusAction: jest.fn(),
+  updateReservationStayAction: jest.fn(),
+}));
 
 jest.mock("../calendar/components/CalendarMonthGrid", () => ({
   CalendarMonthGrid: ({ days, onSelectDate }: any) => (
@@ -179,7 +185,8 @@ jest.mock("@/components/ui/skeleton", () => ({
 import CalendarPage from "../calendar/CalendarPage";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
-import { fetchReservations, updateReservationStatus, updateReservationStay } from "@/lib/supabase/reservations";
+import { fetchReservations } from "@/lib/supabase/reservations";
+import { updateReservationStatusAction, updateReservationStayAction } from "@/domains/reservations/actions";
 import { fetchWingsByHotel } from "@/lib/supabase/wings";
 
 describe("CalendarPage Quick Actions", () => {
@@ -365,7 +372,7 @@ describe("CalendarPage Quick Actions", () => {
         status: "owner_contacted",
       };
       
-      (updateReservationStatus as jest.Mock).mockResolvedValue(mockUpdatedReservation);
+      (updateReservationStatusAction as jest.Mock).mockResolvedValue(mockUpdatedReservation);
 
       render(<CalendarPage />, { wrapper });
 
@@ -389,14 +396,11 @@ describe("CalendarPage Quick Actions", () => {
         confirmBtn.click();
       });
 
-      // Should call updateReservationStatus
+      // Should call server action with reservationId and status (no actor fields from client)
       await waitFor(() => {
-        expect(updateReservationStatus).toHaveBeenCalledWith({
-          id: mockPendingReservation.id,
+        expect(updateReservationStatusAction).toHaveBeenCalledWith({
+          reservationId: mockPendingReservation.id,
           status: "owner_contacted",
-          actorId: mockUser.id,
-          actorName: mockUser.user_metadata.full_name,
-          actorEmail: mockUser.email,
           note: "test-note",
         });
       });
@@ -417,7 +421,7 @@ describe("CalendarPage Quick Actions", () => {
 
     it("shows error toast on status mutation failure", async () => {
       const error = new Error("Failed to update");
-      (updateReservationStatus as jest.Mock).mockRejectedValue(error);
+      (updateReservationStatusAction as jest.Mock).mockRejectedValue(error);
 
       render(<CalendarPage />, { wrapper });
 
@@ -459,7 +463,7 @@ describe("CalendarPage Quick Actions", () => {
         actual_check_in_at: new Date().toISOString(),
       };
       
-      (updateReservationStay as jest.Mock).mockResolvedValue(mockUpdatedReservation);
+      (updateReservationStayAction as jest.Mock).mockResolvedValue(mockUpdatedReservation);
 
       render(<CalendarPage />, { wrapper });
 
@@ -483,10 +487,10 @@ describe("CalendarPage Quick Actions", () => {
         confirmBtn.click();
       });
 
-      // Should call updateReservationStay
+      // Should call server action with reservationId and stayStatus (no actor fields from client)
       await waitFor(() => {
-        expect(updateReservationStay).toHaveBeenCalledWith(expect.objectContaining({
-          id: mockConfirmedReservation.id,
+        expect(updateReservationStayAction).toHaveBeenCalledWith(expect.objectContaining({
+          reservationId: mockConfirmedReservation.id,
           stayStatus: "checked_in",
         }));
       });
@@ -512,7 +516,7 @@ describe("CalendarPage Quick Actions", () => {
         actual_check_out_at: new Date().toISOString(),
       };
       
-      (updateReservationStay as jest.Mock).mockResolvedValue(mockUpdatedReservation);
+      (updateReservationStayAction as jest.Mock).mockResolvedValue(mockUpdatedReservation);
 
       render(<CalendarPage />, { wrapper });
 
@@ -536,10 +540,10 @@ describe("CalendarPage Quick Actions", () => {
         confirmBtn.click();
       });
 
-      // Should call updateReservationStay
+      // Should call server action with reservationId and stayStatus
       await waitFor(() => {
-        expect(updateReservationStay).toHaveBeenCalledWith(expect.objectContaining({
-          id: mockCheckedInReservation.id,
+        expect(updateReservationStayAction).toHaveBeenCalledWith(expect.objectContaining({
+          reservationId: mockCheckedInReservation.id,
           stayStatus: "checked_out",
         }));
       });
@@ -547,7 +551,7 @@ describe("CalendarPage Quick Actions", () => {
 
     it("shows error toast on stay mutation failure", async () => {
       const error = new Error("Invalid state transition");
-      (updateReservationStay as jest.Mock).mockRejectedValue(error);
+      (updateReservationStayAction as jest.Mock).mockRejectedValue(error);
 
       render(<CalendarPage />, { wrapper });
 
@@ -585,7 +589,7 @@ describe("CalendarPage Quick Actions", () => {
     it("invalidates calendar queries after status mutation", async () => {
       const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
       
-      (updateReservationStatus as jest.Mock).mockResolvedValue(mockPendingReservation);
+      (updateReservationStatusAction as jest.Mock).mockResolvedValue(mockPendingReservation);
 
       render(<CalendarPage />, { wrapper });
 
@@ -622,7 +626,7 @@ describe("CalendarPage Quick Actions", () => {
     it("invalidates calendar queries after stay mutation", async () => {
       const invalidateSpy = jest.spyOn(queryClient, "invalidateQueries");
       
-      (updateReservationStay as jest.Mock).mockResolvedValue(mockConfirmedReservation);
+      (updateReservationStayAction as jest.Mock).mockResolvedValue(mockConfirmedReservation);
 
       render(<CalendarPage />, { wrapper });
 
@@ -770,7 +774,7 @@ describe("CalendarPage Quick Actions", () => {
       const updatePromise = new Promise((resolve) => {
         resolveUpdate = resolve;
       });
-      (updateReservationStatus as jest.Mock).mockReturnValue(updatePromise);
+      (updateReservationStatusAction as jest.Mock).mockReturnValue(updatePromise);
 
       render(<CalendarPage />, { wrapper });
 
@@ -1006,5 +1010,101 @@ describe("CalendarPage - Original Tests", () => {
     });
 
     expect(screen.getByTestId("selected-date")).toBeInTheDocument();
+  });
+
+  describe("Month navigation syncs selected date", () => {
+    it("syncs selected date to valid day when navigating to month with fewer days", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+      });
+
+      // Navigate to next month
+      const nextButton = screen.getByRole("button", { name: /Próximo/i });
+      await act(async () => {
+        nextButton.click();
+      });
+
+      // Wait for agenda to reappear after refetch
+      await waitFor(() => {
+        expect(screen.getByTestId("selected-date")).toBeInTheDocument();
+      });
+
+      // The selected date should be a valid date in the new month
+      const selectedDateText = screen.getByTestId("selected-date").textContent;
+      expect(selectedDateText).toBeTruthy();
+
+      // If today is the 29th-31st and next month only has 28 days (Feb),
+      // it should clamp to the last day
+      const today = new Date();
+      const nextMonth = addMonths(today, 1);
+      const maxDay = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate();
+      const selectedDay = parseInt(selectedDateText!.split("-")[2], 10);
+      expect(selectedDay).toBeLessThanOrEqual(maxDay);
+    });
+
+    it("keeps the same day number when navigating to a month with enough days", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("selected-date")).toBeInTheDocument();
+      });
+
+      const initialDate = screen.getByTestId("selected-date").textContent!;
+      const initialDay = parseInt(initialDate.split("-")[2], 10);
+
+      // Navigate to next month
+      const nextButton = screen.getByRole("button", { name: /Próximo/i });
+      await act(async () => {
+        nextButton.click();
+      });
+
+      // Wait for agenda to reappear after refetch
+      await waitFor(() => {
+        expect(screen.getByTestId("selected-date")).toBeInTheDocument();
+      });
+
+      const newDate = screen.getByTestId("selected-date").textContent!;
+      const newDay = parseInt(newDate.split("-")[2], 10);
+
+      // If the next month has enough days, the day number should be the same
+      const today = new Date();
+      const nextMonth = addMonths(today, 1);
+      const maxDay = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate();
+
+      if (initialDay <= maxDay) {
+        expect(newDay).toBe(initialDay);
+      }
+    });
+
+    it("syncs selected date when navigating to previous month", async () => {
+      render(<CalendarPage />, { wrapper });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("selected-date")).toBeInTheDocument();
+      });
+
+      // Navigate to previous month
+      const prevButton = screen.getByRole("button", { name: /Anterior/i });
+      await act(async () => {
+        prevButton.click();
+      });
+
+      // Wait for agenda to reappear after refetch
+      await waitFor(() => {
+        expect(screen.getByTestId("selected-date")).toBeInTheDocument();
+      }, { timeout: 5000 });
+
+      const selectedDateText = screen.getByTestId("selected-date").textContent;
+      expect(selectedDateText).toBeTruthy();
+
+      // Verify it's a valid date in the previous month
+      const today = new Date();
+      const prevMonth = subMonths(today, 1);
+      const maxDay = new Date(prevMonth.getFullYear(), prevMonth.getMonth() + 1, 0).getDate();
+      const selectedDay = parseInt(selectedDateText!.split("-")[2], 10);
+      expect(selectedDay).toBeLessThanOrEqual(maxDay);
+    });
   });
 });

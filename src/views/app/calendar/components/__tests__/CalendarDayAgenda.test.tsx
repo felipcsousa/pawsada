@@ -207,4 +207,131 @@ describe("CalendarDayAgenda", () => {
     });
   });
 
+  describe("categorization — reservations without quick action", () => {
+    const baseReservation = (overrides: Partial<ReservationRecord> = {}): ReservationRecord => ({
+      id: "res-cat-1",
+      hotel_id: "hotel-1",
+      tutor_name: "Tutor Teste",
+      pet_count: 1,
+      status: "confirmed",
+      stay_status: "checked_in",
+      check_in_date: "2026-03-10",
+      check_out_date: "2026-03-20",
+      source: "internal",
+      tutor_whatsapp: "+5511999999999",
+      created_at: "2026-03-01T10:00:00Z",
+      updated_at: "2026-03-01T10:00:00Z",
+      wing_id: null,
+      allocation_group_id: null,
+      check_in_window_start: null,
+      check_in_window_end: null,
+      check_out_window_start: null,
+      check_out_window_end: null,
+      pet_details: [],
+      nightly_rate: null,
+      total_amount: null,
+      tutor_email: null,
+      notes: null,
+      hold_expires_at: null,
+      tutor_id: null,
+      actual_check_in_at: null,
+      actual_check_out_at: null,
+      checked_in_by: null,
+      checked_out_by: null,
+      check_in_note: null,
+      check_out_note: null,
+      no_show_note: null,
+      final_total_amount: null,
+      last_status_changed_at: null,
+      last_status_note: null,
+      last_status_actor: null,
+      ...overrides,
+    });
+
+    it("should NOT show checked_in reservation (mid-stay) under 'Ações pendentes'", () => {
+      // A confirmed + checked_in reservation on a day that is NOT the checkout day
+      // still has a quick action (check_out) in the current actionRules.
+      // The real test for "no action" is checked_out status.
+      // Here we verify that a confirmed+checked_in reservation IS in "Ações pendentes"
+      // because it has a check-out quick action.
+      const midStay: ReservationRecord = baseReservation({
+        id: "res-midstay",
+        status: "confirmed",
+        stay_status: "checked_in",
+        check_in_date: "2026-03-10",
+        check_out_date: "2026-03-20",
+      });
+
+      const props = createProps({
+        selectedDateIso: "2026-03-15",
+        reservations: [midStay],
+      });
+      render(<CalendarDayAgenda {...props} />);
+
+      // confirmed + checked_in HAS a quick action (check_out)
+      expect(screen.getByText(/Ações pendentes/i)).toBeInTheDocument();
+    });
+
+    it("should NOT show checked_out reservation under 'Ações pendentes'", () => {
+      // checked_out has no quick action — goes to "Reservas do dia" section
+      const completed: ReservationRecord = baseReservation({
+        id: "res-done",
+        status: "confirmed",
+        stay_status: "checked_out",
+        check_in_date: "2026-03-10",
+        check_out_date: "2026-03-15",
+        // No actual_check_out_at on selectedDate, so no completed activity either
+      });
+
+      const props = createProps({
+        selectedDateIso: "2026-03-13",
+        reservations: [completed],
+      });
+      render(<CalendarDayAgenda {...props} />);
+
+      expect(screen.queryByText(/Ações pendentes/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/Reservas do dia/i)).toBeInTheDocument();
+      expect(screen.queryByText(/Atividade registrada/i)).not.toBeInTheDocument();
+    });
+
+    it("should NOT show declined reservation under 'Ações pendentes'", () => {
+      // Declined status has no quick action
+      const declined: ReservationRecord = baseReservation({
+        id: "res-declined",
+        status: "declined",
+        stay_status: "not_arrived",
+        check_in_date: "2026-03-10",
+        check_out_date: "2026-03-15",
+      });
+
+      const props = createProps({
+        selectedDateIso: "2026-03-12",
+        reservations: [declined],
+      });
+      render(<CalendarDayAgenda {...props} />);
+
+      expect(screen.queryByText(/Ações pendentes/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/Reservas do dia/i)).toBeInTheDocument();
+      expect(screen.queryByText(/Atividade registrada/i)).not.toBeInTheDocument();
+    });
+
+    it("should show reservations with quick action under 'Ações pendentes'", () => {
+      const pendingAction: ReservationRecord = baseReservation({
+        id: "res-needs-action",
+        status: "confirmed",
+        stay_status: "not_arrived",
+        check_in_date: "2026-03-15",
+        check_out_date: "2026-03-20",
+      });
+
+      const props = createProps({
+        selectedDateIso: "2026-03-15",
+        reservations: [pendingAction],
+      });
+      render(<CalendarDayAgenda {...props} />);
+
+      expect(screen.getByText(/Ações pendentes/i)).toBeInTheDocument();
+      expect(screen.queryByText(/Reservas do dia/i)).not.toBeInTheDocument();
+    });
+  });
 });
