@@ -13,7 +13,7 @@
 - `npm run build` – build de produção (SSR/ISR) e checagem de tipos.  
 - `npm run lint` – roda ESLint em todo o repositório.  
 - `npm run test` – Jest com Testing Library.  
-Use Node 18+ e configure `.env` a partir de `.env.example` (`NEXT_PUBLIC_SUPABASE_*`, `NEXT_PUBLIC_APP_ORIGIN`).
+Use Node 20 (versao usada no CI) e configure `.env` a partir de `.env.example` (`NEXT_PUBLIC_SUPABASE_*`, `NEXT_PUBLIC_APP_ORIGIN`).
 
 ## Coding Style & Naming Conventions
 - TypeScript + React funcional; use `next/link`/`next/navigation` (não use React Router).  
