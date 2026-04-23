@@ -181,6 +181,21 @@ describe("POST /api/support/tickets", () => {
     );
   });
 
+  it("should not send Authorization header to edge function", async () => {
+    const req = new NextRequest("http://localhost/api/support/tickets", {
+      method: "POST",
+      body: JSON.stringify(validPayload),
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+
+    const callHeaders = mockFetch.mock.calls[0][1].headers;
+    expect(callHeaders).not.toHaveProperty("Authorization");
+    expect(callHeaders).not.toContainEqual(
+      expect.stringContaining("Bearer"),
+    );
+  });
+
   it("should return 500 if edge function fails", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: false,

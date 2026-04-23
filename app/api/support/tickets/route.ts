@@ -4,7 +4,6 @@ import { checkRateLimit, RATE_LIMITS, getClientIp } from "@/lib/rateLimit";
 import { createSupabaseServerClient } from "@/integrations/supabase/serverClient";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const EDGE_SECRET = process.env.EDGE_INTERNAL_FUNCTION_SECRET || "";
 
 const ticketSchema = z.object({
@@ -69,7 +68,6 @@ export async function POST(request: NextRequest) {
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
           "Content-Type": "application/json",
           "x-edge-internal-secret": EDGE_SECRET,
         },
