@@ -20,6 +20,7 @@ export function ClientFilterSection({
                     <button
                         key={filter.key}
                         onClick={() => onFilterChange(filter.key)}
+                        aria-pressed={isActive}
                         className={cn(
                             "relative px-4 py-2.5 text-sm font-medium transition-colors",
                             isActive

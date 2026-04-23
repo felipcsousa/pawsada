@@ -93,6 +93,7 @@ export const AppShell = ({ children }: AppShellProps) => {
               <li className="flex flex-1 justify-center">
                 <button
                   type="button"
+                  aria-expanded={isMoreOpen}
                   aria-label="Mais"
                   className={cn(
                     "relative flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-[10px] font-medium transition-all duration-200",

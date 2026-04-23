@@ -29,3 +29,7 @@
 ## 2026-02-26 - Accessible Card Interactions
 **Learning:** Interactive list items implemented as `div`s with `onClick` are inaccessible to keyboard and screen reader users, violating fundamental accessibility principles.
 **Action:** Always implement interactive cards as `<button>` elements (or `<a>` if navigation), ensuring proper focus management and semantic roles, and provide descriptive `aria-label` content for context.
+
+## 2026-04-15 - Accessible Toggles and Drawers
+**Learning:** Buttons that act as single-selection toggles (like filters) or buttons that open/close drawers (like 'Mais' menus) need semantic state context to be accessible. Sighted users rely on visual cues (colors, popups), but screen readers need explicit ARIA states.
+**Action:** Always add `aria-pressed={isActive}` to toggleable filter buttons and `aria-expanded={isOpen}` to buttons that trigger collapsible content or drawers.
