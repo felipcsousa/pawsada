@@ -73,41 +73,72 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
--- ============================================================
--- Fix 3: Revoke overly broad EXECUTE from PUBLIC, grant only needed roles
--- ============================================================
-REVOKE EXECUTE ON FUNCTION public.update_updated_at_column() FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION public.update_support_tickets_updated_at() FROM PUBLIC;
-REVOKE EXECUTE ON FUNCTION public.notify_new_ticket() FROM PUBLIC;
+DO $$
+BEGIN
+  IF to_regprocedure('public.update_updated_at_column()') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.update_updated_at_column() FROM PUBLIC';
+  END IF;
 
-REVOKE EXECUTE ON FUNCTION public.is_hotel_owner(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.is_hotel_owner(uuid) TO anon, authenticated, service_role;
+  IF to_regprocedure('public.update_support_tickets_updated_at()') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.update_support_tickets_updated_at() FROM PUBLIC';
+  END IF;
 
-REVOKE EXECUTE ON FUNCTION public.cancel_expired_holds() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.cancel_expired_holds() TO service_role;
+  IF to_regprocedure('public.notify_new_ticket()') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.notify_new_ticket() FROM PUBLIC';
+  END IF;
 
-REVOKE EXECUTE ON FUNCTION public.get_hotel_availability(uuid, date, date) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.get_hotel_availability(uuid, date, date) TO anon, authenticated, service_role;
+  IF to_regprocedure('public.is_hotel_owner(uuid)') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.is_hotel_owner(uuid) FROM PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.is_hotel_owner(uuid) TO anon, authenticated, service_role';
+  END IF;
+
+  IF to_regprocedure('public.cancel_expired_holds()') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.cancel_expired_holds() FROM PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.cancel_expired_holds() TO service_role';
+  END IF;
+
+  IF to_regprocedure('public.get_hotel_availability(uuid, date, date)') IS NOT NULL THEN
+    EXECUTE 'REVOKE EXECUTE ON FUNCTION public.get_hotel_availability(uuid, date, date) FROM PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_hotel_availability(uuid, date, date) TO anon, authenticated, service_role';
+  END IF;
+END;
+$$;
 
 -- ============================================================
 -- Fix 6: Broad read access to beta leads — restrict to service_role
 -- ============================================================
-DROP POLICY IF EXISTS "Allow authenticated read" ON public.beta_interests;
-CREATE POLICY "Service role can read beta interests"
-  ON public.beta_interests
-  FOR SELECT
-  TO service_role
-  USING (true);
+DO $$
+BEGIN
+  IF to_regclass('public.beta_interests') IS NOT NULL THEN
+    DROP POLICY IF EXISTS "Allow authenticated read" ON public.beta_interests;
+    DROP POLICY IF EXISTS "Service role can read beta interests" ON public.beta_interests;
+
+    CREATE POLICY "Service role can read beta interests"
+      ON public.beta_interests
+      FOR SELECT
+      TO service_role
+      USING (true);
+  END IF;
+END;
+$$;
 
 -- ============================================================
 -- Fix 10: Anonymous insert WITH CHECK (true) — validate status
 -- ============================================================
-DROP POLICY IF EXISTS "Allow anonymous insert" ON public.beta_interests;
-CREATE POLICY "Allow public beta interest insert"
-  ON public.beta_interests
-  FOR INSERT
-  TO anon, authenticated
-  WITH CHECK (status = 'pending');
+DO $$
+BEGIN
+  IF to_regclass('public.beta_interests') IS NOT NULL THEN
+    DROP POLICY IF EXISTS "Allow anonymous insert" ON public.beta_interests;
+    DROP POLICY IF EXISTS "Allow public beta interest insert" ON public.beta_interests;
+
+    CREATE POLICY "Allow public beta interest insert"
+      ON public.beta_interests
+      FOR INSERT
+      TO anon, authenticated
+      WITH CHECK (status = 'pending');
+  END IF;
+END;
+$$;
 
 -- ============================================================
 -- Fix 4: Overly permissive storage write/update policies
@@ -187,7 +218,22 @@ CREATE POLICY "Hotel owners manage reservation pets"
 -- ============================================================
 -- Fix 9: Legacy DB config cleanup
 -- ============================================================
-ALTER DATABASE postgres RESET "supabase.service_role_key";
-ALTER DATABASE postgres RESET "supabase.functions_url";
+DO $$
+BEGIN
+  BEGIN
+    EXECUTE 'ALTER DATABASE postgres RESET "supabase.service_role_key"';
+  EXCEPTION
+    WHEN insufficient_privilege OR undefined_object THEN
+      NULL;
+  END;
+
+  BEGIN
+    EXECUTE 'ALTER DATABASE postgres RESET "supabase.functions_url"';
+  EXCEPTION
+    WHEN insufficient_privilege OR undefined_object THEN
+      NULL;
+  END;
+END;
+$$;
 
 COMMIT;
