@@ -145,10 +145,17 @@ function sortWingsByPriority(a: WingAvailabilityPayload, b: WingAvailabilityPayl
 }
 
 function getMaxAssignablePets(wing: WingAvailabilityPayload, nights: string[]) {
+  // ⚡ Bolt: Replace O(N*M) nested loop find() with O(N+M) Map lookup
+  const availabilityMap = new Map<string, WingAvailabilityDay>();
+  for (let i = 0; i < wing.availability.length; i++) {
+    const item = wing.availability[i];
+    availabilityMap.set(item.date, item);
+  }
+
   // For simplified mode: only check for blocked periods, no capacity limits
   if (!wing.capacity_control) {
     for (const date of nights) {
-      const day = wing.availability.find((item) => item.date === date);
+      const day = availabilityMap.get(date);
       if (day?.status === "blocked") {
         return 0; // Blocked period
       }
@@ -159,7 +166,7 @@ function getMaxAssignablePets(wing: WingAvailabilityPayload, nights: string[]) {
   // Managed mode: check availability and capacity limits
   let max = wing.max_pets;
   for (const date of nights) {
-    const day = wing.availability.find((item) => item.date === date);
+    const day = availabilityMap.get(date);
     if (!day) continue;
     if (day.status === "blocked") {
       return 0;

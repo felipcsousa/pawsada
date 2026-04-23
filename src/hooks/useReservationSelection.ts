@@ -101,8 +101,16 @@ export function useReservationSelection({
 
         // Validate: check for blocked periods
         const nights = buildNightRange(checkIn, checkOut);
+
+        // ⚡ Bolt: Replace O(N*M) nested loop find() with O(N+M) Map lookup
+        const availabilityMap = new Map<string, typeof wing.availability[0]>();
+        for (let i = 0; i < wing.availability.length; i++) {
+            const item = wing.availability[i];
+            availabilityMap.set(item.date, item);
+        }
+
         for (const date of nights) {
-            const day = wing.availability.find((d) => d.date === date);
+            const day = availabilityMap.get(date);
             if (day?.status === "blocked") {
                 return {
                     status: "unavailable" as const,
