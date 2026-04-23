@@ -97,6 +97,12 @@ export const getSafeRedirectPath = (nextParam?: string | null, fallback = APP_HO
       return normalizeAppPath(fallback);
     }
 
+    // Explicitly block protocol-relative URLs (e.g., //evil.com or \\evil.com)
+    // as well as multiple slashes/backslashes that can bypass URL parsing
+    if (/^[/\\]{2,}/.test(decoded)) {
+      return normalizeAppPath(fallback);
+    }
+
     const url = new URL(decoded.startsWith("/") ? `http://app.local${decoded}` : decoded, "http://app.local");
 
     // Ensure protocol is http/https to avoid javascript: attacks
@@ -104,7 +110,10 @@ export const getSafeRedirectPath = (nextParam?: string | null, fallback = APP_HO
       return normalizeAppPath(fallback);
     }
 
-    const pathOnly = url.pathname;
+    let pathOnly = url.pathname;
+
+    // Collapse consecutive slashes to prevent bypasses like /\evil.com
+    pathOnly = pathOnly.replace(/\/+/g, "/");
 
     if (!isAppAreaPath(pathOnly)) {
       return normalizeAppPath(fallback);

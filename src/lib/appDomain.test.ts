@@ -72,4 +72,18 @@ describe("getSafeRedirectPath", () => {
     const { getSafeRedirectPath } = await reloadModule();
     expect(getSafeRedirectPath("file:///etc/passwd")).toBe("/today");
   });
+
+  it("blocks protocol-relative URLs", async () => {
+    const { getSafeRedirectPath } = await reloadModule();
+    expect(getSafeRedirectPath("//evil.com/app")).toBe("/today");
+    expect(getSafeRedirectPath("\\\\evil.com/app")).toBe("/today");
+    expect(getSafeRedirectPath("/\\evil.com/app")).toBe("/today");
+    expect(getSafeRedirectPath("///evil.com/app")).toBe("/today");
+  });
+
+  it("collapses consecutive slashes to prevent bypasses", async () => {
+    const { getSafeRedirectPath } = await reloadModule();
+    // This is valid but has extra slashes
+    expect(getSafeRedirectPath("/app//something")).toBe("/something");
+  });
 });

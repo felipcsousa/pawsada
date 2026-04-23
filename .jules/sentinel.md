@@ -56,3 +56,7 @@
 **Vulnerability:** The `notes` and `fullName` fields in `CreateClientSchema`, `UpdateClientSchema`, `AddPetSchema`, and `UpdatePetSchema` lacked `.max()` constraints. This allowed attackers to submit extremely large strings, leading to memory exhaustion and Denial of Service (DoS) when parsed and processed by the server.
 **Learning:** Zod string validators default to no maximum length. Even in protected routes, large inputs can exhaust server resources before reaching database limits.
 **Prevention:** Always enforce `.max()` on `z.string()` in API endpoints and Next.js server actions, even for optional fields like notes. Use generous limits (e.g., 1000 or 5000 characters) to prevent abuse without restricting valid use cases.
+## 2025-02-27 - Hardened getSafeRedirectPath against Open Redirect
+**Vulnerability:** Open redirect possible using protocol-relative URLs (`//evil.com`, `\\evil.com`) and parser normalization bypasses (`/\evil.com`) in `getSafeRedirectPath`.
+**Learning:** Checking `^https?://` and relying on the `URL` constructor's `pathname` is insufficient as `/\evil.com` gets parsed to a pathname of `/evil.com`, but when used in a redirect, `//evil.com` bypasses validation.
+**Prevention:** Explicitly block strings starting with two or more slashes/backslashes (`^[/\\]{2,}`) and collapse consecutive slashes in the final pathname (`.replace(/\/+/g, "/")`) to prevent URL smuggling.
