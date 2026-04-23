@@ -5,7 +5,6 @@ import {
   startOfWeek,
   format,
   isSameMonth,
-  parseISO,
   addDays,
 } from "date-fns";
 import type { ReservationRecord, ReservationStatus } from "@/lib/supabase/reservations";
@@ -30,11 +29,11 @@ function isSameDay(date1: Date, date2: Date): boolean {
 }
 
 function reservationCoversDay(reservation: ReservationRecord, dayDate: Date): boolean {
-  const checkInDate = parseISO(reservation.check_in_date);
-  const checkOutDate = parseISO(reservation.check_out_date);
   const dayIso = getIsoDate(dayDate);
-  const checkInIso = getIsoDate(checkInDate);
-  const checkOutIso = getIsoDate(checkOutDate);
+  // PERF: check_in_date and check_out_date are already local ISO dates (YYYY-MM-DD),
+  // skip expensive parseISO -> format conversion
+  const checkInIso = reservation.check_in_date.substring(0, 10);
+  const checkOutIso = reservation.check_out_date.substring(0, 10);
 
   return checkInIso <= dayIso && dayIso < checkOutIso;
 }
@@ -100,7 +99,7 @@ function calculateActionableMetrics(
 
     // Only include if status changed today
     if (r.last_status_changed_at &&
-        getIsoDate(parseISO(r.last_status_changed_at)) === dayIso) {
+        r.last_status_changed_at.substring(0, 10) === dayIso) {
       return true;
     }
 
@@ -137,7 +136,7 @@ function calculateActionableMetrics(
   ) || allFilteredReservations.some((r) =>
     (r.status === "pending_owner_confirmation" || r.status === "owner_contacted") &&
     r.last_status_changed_at &&
-    getIsoDate(parseISO(r.last_status_changed_at)) === dayIso
+    r.last_status_changed_at.substring(0, 10) === dayIso
   );
   const hasCheckin = dayReservations.some((r) =>
     r.status === "confirmed" && r.stay_status === "not_arrived"
@@ -157,20 +156,20 @@ function calculateActionableMetrics(
   const completedActions = allFilteredReservations.filter((r) => {
     // Check-in completed on this day
     const checkInCompleted = r.actual_check_in_at &&
-      getIsoDate(parseISO(r.actual_check_in_at)) === dayIso;
+      r.actual_check_in_at.substring(0, 10) === dayIso;
 
     // Check-out completed on this day
     const checkOutCompleted = r.actual_check_out_at &&
-      getIsoDate(parseISO(r.actual_check_out_at)) === dayIso;
+      r.actual_check_out_at.substring(0, 10) === dayIso;
 
     // Status change happened on this day (for owner_contacted, confirmed, etc.)
     const statusChangedToday = r.last_status_changed_at &&
-      getIsoDate(parseISO(r.last_status_changed_at)) === dayIso;
+      r.last_status_changed_at.substring(0, 10) === dayIso;
 
     // No-show marked on this day
     const noShowMarked = r.stay_status === "no_show" &&
       r.last_status_changed_at &&
-      getIsoDate(parseISO(r.last_status_changed_at)) === dayIso;
+      r.last_status_changed_at.substring(0, 10) === dayIso;
 
     return checkInCompleted || checkOutCompleted || statusChangedToday || noShowMarked;
   });
@@ -195,20 +194,20 @@ function calculateActivityReservations(
   return allFilteredReservations.filter((r) => {
     // Check-in completed on this day
     const checkInCompleted = r.actual_check_in_at &&
-      getIsoDate(parseISO(r.actual_check_in_at)) === dayIso;
+      r.actual_check_in_at.substring(0, 10) === dayIso;
 
     // Check-out completed on this day
     const checkOutCompleted = r.actual_check_out_at &&
-      getIsoDate(parseISO(r.actual_check_out_at)) === dayIso;
+      r.actual_check_out_at.substring(0, 10) === dayIso;
 
     // Status change happened on this day
     const statusChangedToday = r.last_status_changed_at &&
-      getIsoDate(parseISO(r.last_status_changed_at)) === dayIso;
+      r.last_status_changed_at.substring(0, 10) === dayIso;
 
     // No-show marked on this day
     const noShowMarked = r.stay_status === "no_show" &&
       r.last_status_changed_at &&
-      getIsoDate(parseISO(r.last_status_changed_at)) === dayIso;
+      r.last_status_changed_at.substring(0, 10) === dayIso;
 
     return checkInCompleted || checkOutCompleted || statusChangedToday || noShowMarked;
   });

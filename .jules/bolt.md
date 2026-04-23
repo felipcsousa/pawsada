@@ -17,3 +17,7 @@
 ## 2025-02-28 - [Premature Loop Optimizations]
 **Learning:** Replacing `Array.prototype.find()` inside a loop with a `Map` is usually an O(N*M) -> O(N+M) optimization. However, if building the `Map` requires expensive memory allocations (like generating date ranges with `eachDayOfInterval` and parsing dates), and the dataset is typically very small (e.g. 5-10 blocked periods), the overhead of building the Map will make the code slower and less readable than the original nested loop.
 **Action:** When replacing `.find()` with a Map, verify that the Map keys already exist in the source data and can be extracted in O(1) time without intermediate allocations.
+
+## 2025-03-05 - [Optimize date-fns parseISO Usage]
+**Learning:** Calling `parseISO` from `date-fns` inside a loop (especially for tight iterations across matrices like calendar days) to extract ISO strings is significantly inefficient. Converting strings to Date objects back and forth consumes CPU.
+**Action:** When working with ISO-8601 string dates (e.g. `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss`), utilize string comparison and manipulation using `.substring(0, 10)` rather than executing `parseISO()` to fetch the day representation. This preserves memory and eliminates costly time conversions inside iteration loops.
