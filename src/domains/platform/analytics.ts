@@ -28,6 +28,7 @@ export type ProductEvent =
   | "help_widget_closed"
   | "help_tab_selected"
   | "help_faq_opened"
+  | "support_external_opened"
   | "support_ticket_submitted"
   | "support_ticket_error"
   | "error_occurred";

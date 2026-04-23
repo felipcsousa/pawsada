@@ -1,6 +1,10 @@
-# Sistema de Suporte Automático - Pawsada
+# Sistema de Suporte - Pawsada
 
-Este documento descreve o sistema de suporte automático implementado para a plataforma Pawsada.
+Este documento descreve o fluxo de suporte da plataforma Pawsada.
+
+## Visão Geral
+
+O suporte é atendido por um canal externo de terceiros. O HelpWidget redireciona o usuário para a URL configurada em `NEXT_PUBLIC_SUPPORT_URL`, com fallback para `mailto:suporte@pawsada.com.br`.
 
 ## Componentes
 
@@ -9,8 +13,8 @@ Widget flutuante no canto inferior direito da tela que fornece:
 
 - **Busca na documentação**: Pesquisa nas FAQs
 - **5 Perguntas Frequentes**: Respostas rápidas para dúvidas comuns
-- **Form de Suporte**: Envio de tickets async
-- **Mensagens Proativas**: Intercom-style messages baseadas no comportamento do usuário
+- **Link para suporte externo**: Abre o canal de suporte configurado em nova aba
+- **Mensagens Proativas**: Mensagens baseadas no comportamento do usuário
 
 ### 2. Página de Status (`app/status/page.tsx`)
 Página pública em `/status` mostrando:
@@ -19,20 +23,6 @@ Página pública em `/status` mostrando:
 - Histórico de incidentes
 - Feed RSS para notificações
 
-### 3. Tabela support_tickets (Supabase)
-Armazena os tickets de suporte com:
-- Dados do solicitante (nome, email)
-- Descrição do problema
-- Status (open, in_progress, resolved, closed)
-- Prioridade (low, medium, high, urgent)
-- Metadados (URL, user agent)
-
-### 4. Edge Function (`supabase/functions/support-tickets/`)
-Processa os tickets e envia emails:
-- Email para equipe de suporte
-- Email de confirmação para o usuário
-- Integração com Resend (configurável)
-
 ## Configuração
 
 ### Variáveis de Ambiente
@@ -40,29 +30,16 @@ Processa os tickets e envia emails:
 Adicione ao `.env`:
 
 ```env
+# Canal de suporte (obrigatório para produção)
+# Pode ser uma URL de chat (ex: Crisp), helpdesk, ou mailto.
+NEXT_PUBLIC_SUPPORT_URL="mailto:suporte@pawsada.com.br"
+
 # Supabase
 NEXT_PUBLIC_SUPABASE_URL=your_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
-
-# Email (Resend)
-RESEND_API_KEY=your_resend_key
-SUPPORT_EMAIL=suporte@pawsada.com.br
 
 # App
 NEXT_PUBLIC_APP_URL=https://pawsada.com.br
-```
-
-### Deploy da Edge Function
-
-```bash
-supabase functions deploy support-tickets
-```
-
-### Aplicar Migration
-
-```bash
-supabase migration up
 ```
 
 ## Mensagens Proativas
@@ -70,7 +47,7 @@ supabase migration up
 O sistema envia mensagens automáticas baseadas em eventos:
 
 1. **Primeira visita** (dia 1): "Primeira vez aqui? Veja o tour"
-2. **5 pets cadastrados** (dia 3): "🎉 Cadastrou 5 pets!"
+2. **5 pets cadastrados** (dia 3): "Cadastrou 5 pets!"
 3. **Ajuda com faturamento** (dia 7): "Precisa de ajuda com faturamento?"
 
 ### Como rastrear eventos
@@ -93,24 +70,9 @@ function PetForm() {
 ## SLA
 
 - **Tempo de resposta**: 24 horas úteis
-- **Exibido no widget** e **email de confirmação**
+- **Exibido no widget**
 
 ## APIs
-
-### POST /api/support/tickets
-Cria um novo ticket de suporte.
-
-**Body:**
-```json
-{
-  "name": "João Silva",
-  "email": "joao@exemplo.com",
-  "description": "Problema ao criar reserva",
-  "userId": "uuid",
-  "url": "https://pawsada.com.br/reservations",
-  "userAgent": "Mozilla/5.0..."
-}
-```
 
 ### GET /api/status
 Retorna status atual do sistema em JSON.
@@ -138,8 +100,5 @@ localStorage.setItem('pawsada_signup_date', sevenDaysAgo.toString());
 
 ## Próximos Passos
 
-- [ ] Implementar painel administrativo para gerenciar tickets
-- [ ] Adicionar notificações em tempo real (WebSocket)
-- [ ] Integrar com chat ao vivo (ex: Crisp, Intercom)
 - [ ] Adicionar mais FAQs baseadas em dados reais
 - [ ] Implementar sistema de avaliação de respostas
