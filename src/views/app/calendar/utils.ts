@@ -107,10 +107,14 @@ function calculateActionableMetrics(
   });
 
   // Combine and deduplicate
+  // ⚡ Bolt Optimization: Use a Set to track seen IDs for O(1) lookups instead of O(N) Array.prototype.find().
+  // Impact: Reduces actionable reservations deduplication from O(N*M) to O(N+M).
   const actionableReservations = [...actionableFromDayReservations];
+  const seenIds = new Set(actionableReservations.map((ar) => ar.id));
   actionableFromStatusChanges.forEach((r) => {
-    if (!actionableReservations.find((ar) => ar.id === r.id)) {
+    if (!seenIds.has(r.id)) {
       actionableReservations.push(r);
+      seenIds.add(r.id);
     }
   });
 
@@ -306,16 +310,23 @@ export function buildCalendarMonthModel(params: BuildCalendarMonthModelParams): 
       )
     : [];
 
-  const selectedDayReservations = selectedDate
-    ? [
-        ...(dayMap[selectedDate]?.reservations ?? []),
-        ...(dayMap[selectedDate]?.activityReservations ?? []),
-        ...selectedDayCheckoutReservations,
-      ].filter((r, index, self) =>
-        // Deduplicate by id
-        index === self.findIndex((t) => t.id === r.id)
-      )
-    : [];
+  const selectedDayReservations: ReservationRecord[] = [];
+  if (selectedDate) {
+    // ⚡ Bolt Optimization: Use a Set to track seen IDs to deduplicate the combined array in O(N).
+    // Impact: Reduces complexity from O(N^2) using .filter() + .findIndex() to O(N).
+    const combinedReservations = [
+      ...(dayMap[selectedDate]?.reservations ?? []),
+      ...(dayMap[selectedDate]?.activityReservations ?? []),
+      ...selectedDayCheckoutReservations,
+    ];
+    const seenIds = new Set<string>();
+    for (const r of combinedReservations) {
+      if (!seenIds.has(r.id)) {
+        selectedDayReservations.push(r);
+        seenIds.add(r.id);
+      }
+    }
+  }
 
   return {
     days,
