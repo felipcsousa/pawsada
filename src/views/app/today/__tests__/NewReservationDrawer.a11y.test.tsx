@@ -87,4 +87,43 @@ describe("NewReservationDrawer Accessibility", () => {
         fireEvent.click(catButton);
      }
   });
+
+  it("adds keyboard focus styles and hides +/- symbols from screen readers", () => {
+    render(<NewReservationDrawer {...defaultProps} />);
+
+    const dogButton = screen
+      .getAllByRole("button", { name: /Cães/i })
+      .find((button) => button.getAttribute("aria-pressed") === "true");
+
+    expect(dogButton).toBeInTheDocument();
+    expect(dogButton.className).toContain("focus-visible:ring-2");
+
+    const decreaseButton = screen.getByRole("button", {
+      name: "Diminuir quantidade de pets",
+    });
+    const increaseButton = screen.getByRole("button", {
+      name: "Aumentar quantidade de pets",
+    });
+
+    expect(decreaseButton.className).toContain("focus-visible:ring-2");
+    expect(decreaseButton.className).toContain("rounded-l-full");
+    expect(increaseButton.className).toContain("focus-visible:ring-2");
+    expect(increaseButton.className).toContain("rounded-r-full");
+
+    const decreaseSymbol = decreaseButton.querySelector("span[aria-hidden='true']");
+    const increaseSymbol = increaseButton.querySelector("span[aria-hidden='true']");
+
+    expect(decreaseSymbol).toBeInTheDocument();
+    expect(increaseSymbol).toBeInTheDocument();
+    expect(decreaseSymbol).toHaveTextContent("-");
+    expect(increaseSymbol).toHaveTextContent("+");
+
+    const wings1 = screen.getAllByText("Ala Cães");
+    const wingButton = wings1
+      .find((el) => el.closest("button")?.getAttribute("aria-pressed") !== null)
+      ?.closest("button");
+
+    expect(wingButton).toBeInTheDocument();
+    expect(wingButton?.className).toContain("focus-visible:ring-2");
+  });
 });

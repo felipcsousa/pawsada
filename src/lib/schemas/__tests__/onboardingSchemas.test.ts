@@ -105,6 +105,67 @@ describe("onboardingSchemas - step1Schema", () => {
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].code).toBe("too_big");
   });
+
+  it("should fail when CEP is too long (>9)", () => {
+    const payload = {
+      ...validPayload,
+      address: {
+        ...validAddress,
+        cep: "12345-6789",
+      },
+    };
+    const result = step1Schema.safeParse(payload);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].code).toBe("too_big");
+    expect(result.error?.issues[0].message).toBe("CEP muito longo");
+  });
+
+  it("should fail when UF is too long (>2)", () => {
+    const payload = {
+      ...validPayload,
+      address: {
+        ...validAddress,
+        state: "SPO",
+      },
+    };
+    const result = step1Schema.safeParse(payload);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].code).toBe("too_big");
+    expect(result.error?.issues[0].message).toBe("UF inválida");
+  });
+
+  it("should fail when WhatsApp is too long (>15)", () => {
+    const payload = {
+      ...validPayload,
+      whatsapp: "(11) 99999-99999",
+    };
+    const result = step1Schema.safeParse(payload);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].code).toBe("too_big");
+    expect(result.error?.issues[0].message).toBe("WhatsApp muito longo");
+  });
+
+  it("should fail when checkInTime is too long (>5)", () => {
+    const payload = {
+      ...validPayload,
+      checkInTime: "14:000",
+    };
+    const result = step1Schema.safeParse(payload);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].code).toBe("too_big");
+    expect(result.error?.issues[0].message).toBe("Formato: HH:MM");
+  });
+
+  it("should fail when checkOutTime is too long (>5)", () => {
+    const payload = {
+      ...validPayload,
+      checkOutTime: "12:000",
+    };
+    const result = step1Schema.safeParse(payload);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].code).toBe("too_big");
+    expect(result.error?.issues[0].message).toBe("Formato: HH:MM");
+  });
 });
 
 describe("onboardingSchemas - step2Schema", () => {

@@ -8,6 +8,7 @@ export const step1Schema = z.object({
   address: z.object({
     cep: z.string()
       .min(1, "CEP obrigatório")
+      .max(9, "CEP muito longo")
       .regex(/^\d{5}-\d{3}$/, "CEP inválido")
       .transform(val => val.replace(/\D/g, '')),
     street: z.string().min(1, "Rua obrigatória").max(100, "Máximo 100 caracteres"),
@@ -16,11 +17,13 @@ export const step1Schema = z.object({
     neighborhood: z.string().min(1, "Bairro obrigatório").max(100, "Máximo 100 caracteres"),
     city: z.string().min(1, "Cidade obrigatória").max(100, "Máximo 100 caracteres"),
     state: z.string()
+      .max(2, "UF inválida")
       .regex(/^[A-Z]{2}$/, "UF inválida")
   }),
-  
+
   whatsapp: z.string()
     .min(1, "WhatsApp obrigatório")
+    .max(15, "WhatsApp muito longo")
     .regex(/^\(\d{2}\) \d{4,5}-\d{4}$/, "WhatsApp inválido")
     .transform(val => val.replace(/\D/g, '')),
   
@@ -32,12 +35,14 @@ export const step1Schema = z.object({
     .email("E-mail inválido")
     .max(255, "E-mail muito longo")
     .toLowerCase(),
-  
+
   checkInTime: z.string()
+    .max(5, "Formato: HH:MM")
     .regex(/^\d{2}:\d{2}$/, "Formato: HH:MM")
     .default("14:00"),
-  
+
   checkOutTime: z.string()
+    .max(5, "Formato: HH:MM")
     .regex(/^\d{2}:\d{2}$/, "Formato: HH:MM")
     .default("12:00")
 });

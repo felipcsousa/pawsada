@@ -349,7 +349,7 @@ export function NewReservationDrawer({
                 type="button"
                 onClick={() => setSpecies(value)}
                 aria-pressed={species === value}
-                className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition ${species === value ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-500 hover:border-ink-300"
+                className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 ${species === value ? "border-brand-300 bg-brand-50 text-brand-700" : "border-ink-200 text-ink-500 hover:border-ink-300"
                   }`}
               >
                 <PawPrint className="h-4 w-4" />
@@ -359,24 +359,24 @@ export function NewReservationDrawer({
           </div>
           <div className="mt-4 flex items-center gap-3">
             <span className="text-sm text-ink-500">Quantidade</span>
-            <div className="inline-flex items-center rounded-full border border-ink-200">
+            <div className="inline-flex items-center rounded-full border border-ink-200 bg-white">
               <button
                 type="button"
-                className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-8 w-8 rounded-l-full text-lg text-ink-500 transition hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => setPetCount((current) => Math.max(1, current - 1))}
                 disabled={petCount <= 1}
                 aria-label="Diminuir quantidade de pets"
               >
-                -
+                <span aria-hidden="true">-</span>
               </button>
               <span className="w-12 text-center text-base font-semibold text-ink-900">{petCount}</span>
               <button
                 type="button"
-                className="h-8 w-8 text-lg text-ink-500 transition hover:text-ink-900"
+                className="h-8 w-8 rounded-r-full text-lg text-ink-500 transition hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                 onClick={() => setPetCount((current) => current + 1)}
-aria-label="Aumentar quantidade de pets"
+                aria-label="Aumentar quantidade de pets"
               >
-                +
+                <span aria-hidden="true">+</span>
               </button>
             </div>
           </div>
@@ -421,7 +421,7 @@ aria-label="Aumentar quantidade de pets"
                   type="button"
                   onClick={() => setSelectedWingId(wing.id)}
                   aria-pressed={selectedWingId === wing.id}
-                  className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${selectedWingId === wing.id
+                  className={`w-full rounded-xl border px-3 py-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 ${selectedWingId === wing.id
                     ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
                     : "border-ink-200 hover:border-ink-300"
                     }`}
