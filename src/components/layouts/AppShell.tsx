@@ -13,8 +13,6 @@ import { UserMenuItems } from "./UserMenuItems";
 import { useUserMeta } from "@/hooks/useUserMeta";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { APP_NAV_ITEMS, splitMobileNavItems } from "@/components/layouts/app-nav";
-import { HelpWidget } from "@/components/support/HelpWidget";
-
 type AppShellProps = {
   children?: ReactNode;
 };
@@ -148,8 +146,6 @@ export const AppShell = ({ children }: AppShellProps) => {
             </DrawerContent>
           </Drawer>
 
-          {/* Help Widget */}
-          <HelpWidget />
         </SidebarInset>
       </div>
     </SidebarProvider>

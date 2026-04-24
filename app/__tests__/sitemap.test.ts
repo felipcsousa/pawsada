@@ -14,4 +14,12 @@ describe("sitemap.ts", () => {
     const landing = entries.find((e) => "url" in e && e.url === baseUrl);
     expect(landing).toHaveProperty("lastModified");
   });
+
+  it("does not include removed support status routes", () => {
+    const entries = sitemap();
+
+    expect(entries.some((e) => "url" in e && e.url === `${baseUrl}/status`)).toBe(
+      false,
+    );
+  });
 });

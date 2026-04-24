@@ -2,7 +2,7 @@ import posthog from "posthog-js";
 
 // ── Event taxonomy ────────────────────────────────────────────────────
 // Naming convention: <domain>_<noun>_<past_tense_verb>
-// e.g.  quick_checkin_opened,  help_widget_opened,  onboarding_step_completed
+// e.g.  quick_checkin_opened,  onboarding_step_completed
 // All property keys MUST be snake_case.
 // Avoid free-text / PII in payloads (names, emails, full messages).
 
@@ -21,16 +21,6 @@ export type ProductEvent =
   | "quick_checkin_failed"
   | "quick_checkin_search_performed"
   | "quick_checkin_reservation_selected"
-  | "help_proactive_shown"
-  | "help_proactive_clicked"
-  | "help_proactive_error"
-  | "help_widget_opened"
-  | "help_widget_closed"
-  | "help_tab_selected"
-  | "help_faq_opened"
-  | "support_external_opened"
-  | "support_ticket_submitted"
-  | "support_ticket_error"
   | "error_occurred";
 
 export type AnalyticsEventName = FunnelEvent | ProductEvent;

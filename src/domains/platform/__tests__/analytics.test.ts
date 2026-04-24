@@ -27,8 +27,8 @@ describe("Analytics", () => {
 
   describe("track", () => {
     it("captures an event via posthog", () => {
-      Analytics.track("help_widget_opened");
-      expect(posthog.capture).toHaveBeenCalledWith("help_widget_opened", {});
+      Analytics.track("quick_checkin_opened");
+      expect(posthog.capture).toHaveBeenCalledWith("quick_checkin_opened", {});
     });
 
     it("passes properties as snake_case payload", () => {

@@ -317,7 +317,7 @@ const TodayPage = () => {
     },
     onSuccess: (updatedReservations) => {
       hookToast({ title: "Check-in registrado", description: "Chegada confirmada com sucesso." });
-      Analytics.track("quick_checkin_completed", { reservationCount: updatedReservations.length });
+      Analytics.track("quick_checkin_completed", { reservation_count: updatedReservations.length });
       queryClient.invalidateQueries({ queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso] });
       queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
       queryClient.invalidateQueries({ queryKey: ["today:activity", hotelRecord?.id, activitySinceIso] });
