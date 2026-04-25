@@ -266,7 +266,7 @@ export function CalendarDayAgenda({
   if (isMobile) {
     return (
       <Drawer open={openMobile} onOpenChange={onOpenMobileChange}>
-        <DrawerContent className="max-h-[90vh] rounded-t-3xl">
+        <DrawerContent className="max-h-[90vh] rounded-t-3xl" aria-describedby={undefined}>
           <DrawerHeader>
             <DrawerTitle>{title}</DrawerTitle>
           </DrawerHeader>

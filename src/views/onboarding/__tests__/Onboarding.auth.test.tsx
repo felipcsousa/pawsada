@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import Onboarding from "../Onboarding";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
@@ -65,5 +65,23 @@ describe("Onboarding auth syncing", () => {
     await waitFor(() => {
       expect(syncOwner).toHaveBeenCalledWith("user-123");
     });
+  });
+
+  it("shows step content when auth resolves with no user and no draft", async () => {
+    (useAuth as jest.Mock).mockReturnValue({ user: null, loading: false });
+
+    render(<Onboarding />);
+
+    // Should show step content, not the spinner
+    expect(screen.queryByText("Carregando seus dados...")).not.toBeInTheDocument();
+    expect(screen.getByTestId("step-1")).toBeInTheDocument();
+  });
+
+  it("shows spinner while auth is loading", () => {
+    (useAuth as jest.Mock).mockReturnValue({ user: null, loading: true });
+
+    render(<Onboarding />);
+
+    expect(screen.getByText("Carregando seus dados...")).toBeInTheDocument();
   });
 });

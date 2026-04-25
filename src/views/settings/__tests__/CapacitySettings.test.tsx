@@ -29,7 +29,15 @@ jest.mock("lucide-react", () => ({
   Info: () => <div data-testid="info" />,
 }));
 
-// Mock Dialog component
+jest.mock("@/components/ui/drawer", () => ({
+  Drawer: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div data-testid="drawer">{children}</div> : null),
+  DrawerContent: ({ children }: { children: React.ReactNode }) => <div data-testid="drawer-content">{children}</div>,
+  DrawerHeader: ({ children }: { children: React.ReactNode }) => <div data-testid="drawer-header">{children}</div>,
+  DrawerTitle: ({ children }: { children: React.ReactNode }) => <div data-testid="drawer-title">{children}</div>,
+  DrawerDescription: ({ children }: { children: React.ReactNode }) => <div data-testid="drawer-description">{children}</div>,
+  DrawerFooter: ({ children }: { children: React.ReactNode }) => <div data-testid="drawer-footer">{children}</div>,
+}));
+
 jest.mock("@/components/ui/dialog", () => ({
   Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div data-testid="dialog">{children}</div> : null),
   DialogContent: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-content">{children}</div>,
@@ -124,5 +132,23 @@ describe("CapacitySettings", () => {
     // Check for Cancel and Remove buttons
     expect(screen.getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remover" })).toBeInTheDocument();
+  });
+
+  it("associates the wing name label with its input via htmlFor/id", () => {
+    render(<CapacitySettings />);
+
+    const label = screen.getByText("Nome da ala");
+    expect(label).toHaveAttribute("for", "wing-name");
+
+    const input = document.getElementById("wing-name");
+    expect(input).toBeInTheDocument();
+    expect(input?.tagName).toBe("INPUT");
+  });
+
+  it("shows explicit scope in the coming-soon card instead of ambiguous copy", () => {
+    render(<CapacitySettings />);
+
+    // The coming-soon card should mention active features explicitly
+    expect(screen.getByText(/capacidade, espécies e preços estão ativas/i)).toBeInTheDocument();
   });
 });

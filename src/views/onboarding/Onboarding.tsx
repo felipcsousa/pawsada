@@ -116,7 +116,7 @@ export default function Onboarding({ variant = "page" }: OnboardingProps) {
               </div>
             )}
 
-            {isHydrating ? (
+            {(loading || isHydrating) ? (
               <div className="flex flex-col items-center justify-center h-full min-h-[400px]">
                 <Loader2 className="h-8 w-8 animate-spin text-brand-400 mb-4" />
                 <p className="text-ink-500">Carregando seus dados...</p>

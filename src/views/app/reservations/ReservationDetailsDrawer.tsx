@@ -413,7 +413,7 @@ export function ReservationDetailsDrawer({
   if (isMobile) {
     return (
       <Drawer open={Boolean(reservation)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-        <DrawerContent className="max-h-[90vh] min-h-[60vh] rounded-t-3xl bg-white flex flex-col">
+        <DrawerContent className="max-h-[90vh] min-h-[60vh] rounded-t-3xl bg-white flex flex-col" aria-describedby={undefined}>
           <DrawerHeader className="px-6 pt-6 pb-2 shrink-0">
             {headerContent}
           </DrawerHeader>
@@ -431,7 +431,7 @@ export function ReservationDetailsDrawer({
   // Desktop: Side Sheet
   return (
     <Sheet open={Boolean(reservation)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-      <SheetContent className="w-full sm:max-w-2xl p-0 flex flex-col overflow-hidden">
+      <SheetContent className="w-full sm:max-w-2xl p-0 flex flex-col overflow-hidden" aria-describedby={undefined}>
         <SheetHeader className="px-6 pt-6 pb-2 shrink-0 text-left">
           {headerContent}
         </SheetHeader>

@@ -295,7 +295,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
                 Solicitar reserva
               </Button>
             </DrawerTrigger>
-            <DrawerContent>
+            <DrawerContent aria-describedby={undefined}>
               <div className="mx-auto w-full max-w-sm flex flex-col max-h-[85vh]">
                 <DrawerHeader className="shrink-0">
                   <DrawerTitle>Configurar solicitação</DrawerTitle>

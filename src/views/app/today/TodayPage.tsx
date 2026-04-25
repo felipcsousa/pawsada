@@ -37,14 +37,6 @@ const QuickCheckinDialog = dynamic(() =>
   import("./QuickCheckinDialog").then((mod) => mod.QuickCheckinDialog)
 );
 
-// MOCK DATA - Substituir por dados reais da API depois
-const MOCK_TIMELINE = [
-  { id: "1", time: "14:00", type: "checkin" as const, petName: "Thor", tutorName: "Lia Fernandes", petSize: "M" },
-  { id: "2", time: "15:30", type: "checkout" as const, petName: "Luna", tutorName: "Rafael Moura", petSize: "P" },
-  { id: "3", time: "16:00", type: "checkin" as const, petName: "Milo", tutorName: "Bruna Lins", petSize: "G" },
-  { id: "4", time: "18:00", type: "checkin" as const, petName: "Bob", tutorName: "Carlos Silva", petSize: "P" },
-];
-
 const TodayPage = () => {
   const { user } = useAuth();
   const { toast: hookToast } = useToast();
@@ -500,7 +492,7 @@ const TodayPage = () => {
 
       {/* Middle Section: Timeline */}
       <section className="-mx-4 px-4 lg:mx-0 lg:px-0">
-        <TimelineCarousel items={MOCK_TIMELINE} />
+        <TimelineCarousel items={[]} />
       </section>
 
       {/* Bottom Section: Charts & Feed */}

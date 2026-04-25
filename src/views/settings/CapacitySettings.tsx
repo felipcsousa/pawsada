@@ -381,7 +381,7 @@ export default function CapacitySettings() {
 
           {isCreatingNewWing || selectedWing ? (
             <Drawer open={isEditDrawerOpen} onOpenChange={(open) => !open && closeEditDrawer()}>
-              <DrawerContent className="max-h-[90vh]">
+              <DrawerContent className="max-h-[90vh]" aria-describedby={undefined}>
                 <DrawerHeader className="text-left">
                   <DrawerTitle>
                     {selectedWing && !isCreatingNewWing ? `Editando ${selectedWing.name}` : "Nova ala"}
@@ -520,8 +520,8 @@ export default function CapacitySettings() {
 
       {selectedWing && !isMobile && (
         <Card className="p-6 border-dashed border-ink-200 bg-ink-50/60 text-sm text-ink-600">
-          Funcionalidades avançadas de períodos especiais e descontos progressivos estarão disponíveis em breve. Estamos
-          preparando uma experiência centralizada para configurar feriados e promoções sem repetir informações em cada ala.
+          As configurações de alas, capacidade, espécies e preços estão ativas e funcionando. Períodos especiais
+          (feriados, alta temporada) e descontos progressivos serão adicionados em breve em uma área dedicada.
         </Card>
       )}
 
@@ -589,13 +589,13 @@ function WingForm({
         <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Identidade</h3>
         <div className="space-y-3">
           <div className="space-y-1">
-            <label className="text-xs font-medium text-ink-500">Nome da ala</label>
-            <Input placeholder="Ex: Suíte Presidencial, Canil 1..." {...form.register("name")} />
+            <label htmlFor="wing-name" className="text-xs font-medium text-ink-500">Nome da ala</label>
+            <Input id="wing-name" placeholder="Ex: Suíte Presidencial, Canil 1..." {...form.register("name")} />
             <FormError message={form.formState.errors.name?.message} />
           </div>
           <div className="space-y-1">
-            <label className="text-xs font-medium text-ink-500">Notas internas</label>
-            <Input placeholder="Detalhes para a equipe (ex: ar condicionado)" {...form.register("notes")} />
+            <label htmlFor="wing-notes" className="text-xs font-medium text-ink-500">Notas internas</label>
+            <Input id="wing-notes" placeholder="Detalhes para a equipe (ex: ar condicionado)" {...form.register("notes")} />
           </div>
         </div>
       </div>
@@ -608,7 +608,7 @@ function WingForm({
         className="space-y-3"
       >
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Capacidade</h3>
+          <h3 id="wing-capacity-heading" className="text-xs font-bold uppercase tracking-wider text-ink-400">Capacidade</h3>
         </div>
         <div className="flex items-center justify-between rounded-lg border border-ink-100 bg-white px-4 py-3">
           <div className="flex items-center gap-2">
@@ -661,7 +661,7 @@ function WingForm({
         <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400">Regras</h3>
         <div className="space-y-3">
           <div className="space-y-2">
-            <label className="text-xs font-medium text-ink-500">Espécies aceitas</label>
+            <span id="wing-species-label" className="text-xs font-medium text-ink-500">Espécies aceitas</span>
             <div className="flex gap-3">
               {speciesValues.map((species) => {
                 const checked = form.watch("allowedSpecies").includes(species);
@@ -801,8 +801,9 @@ function NumberField({ labelText, name, control, placeholder }: NumberFieldProps
 
   return (
     <div className="space-y-1">
-      <label className="text-xs font-medium text-ink-500">{labelText}</label>
+      <label htmlFor={`wing-field-${name}`} className="text-xs font-medium text-ink-500">{labelText}</label>
       <Input
+        id={`wing-field-${name}`}
         type="number"
         step="0.01"
         placeholder={placeholder}
@@ -821,10 +822,12 @@ type FieldSelectProps = {
 };
 
 function FieldSelect({ label, options, value, onChange }: FieldSelectProps) {
+  const selectId = `wing-select-${label.toLowerCase().replace(/\s+/g, "-")}`;
   return (
     <div className="space-y-1">
-      <label className="text-xs font-medium text-ink-500">{label}</label>
+      <label htmlFor={selectId} className="text-xs font-medium text-ink-500">{label}</label>
       <select
+        id={selectId}
         className="w-full rounded-md border border-ink-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
         value={value}
         onChange={(event) => onChange(event.target.value)}

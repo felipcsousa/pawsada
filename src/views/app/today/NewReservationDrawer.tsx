@@ -92,6 +92,7 @@ export function NewReservationDrawer({
   const [notes, setNotes] = useState("");
   const [petForms, setPetForms] = useState<string[]>(() => Array.from({ length: petCount }, () => ""));
   const [isSubmitting, startTransition] = useTransition();
+  const [tutorError, setTutorError] = useState<string | null>(null);
 
   // Reset internal fields on open
   useEffect(() => {
@@ -101,18 +102,21 @@ export function NewReservationDrawer({
       setNewTutorData({ name: "", whatsapp: "", email: "" });
       setNotes("");
       setPetForms([""]);
+      setTutorError(null);
     }
   }, [open]);
 
   const handleCreateNewTutor = (name: string) => {
     setTutorMode("create");
     setNewTutorData({ ...newTutorData, name });
+    setTutorError(null);
   };
 
   const handleClearTutor = () => {
     setSelectedTutor(null);
     setTutorMode("search");
     setNewTutorData({ name: "", whatsapp: "", email: "" });
+    setTutorError(null);
   };
 
   useEffect(() => {
@@ -136,16 +140,21 @@ export function NewReservationDrawer({
   const tutorWhatsapp = selectedTutor ? selectedTutor.whatsapp : newTutorData.whatsapp;
   const tutorEmail = selectedTutor ? selectedTutor.email ?? "" : newTutorData.email;
 
+  const tutorReady = tutorName.trim().length > 2 && whatsappMask(tutorWhatsapp).length >= 10;
+
   const canSubmit =
     Boolean(hotel?.id) &&
     allocation.status === "success" &&
-    tutorName.trim().length > 2 &&
-    whatsappMask(tutorWhatsapp).length >= 10 &&
+    tutorReady &&
     petsValid;
 
   const handleSubmit = () => {
     if (!hotel?.id) {
       toast({ title: "Hotel não encontrado", description: "Finalize o cadastro do hotel antes de criar reservas.", variant: "destructive" });
+      return;
+    }
+    if (!tutorReady) {
+      setTutorError("Selecione um tutor existente ou preencha os dados do novo tutor.");
       return;
     }
     if (allocation.status !== "success") {
@@ -236,11 +245,17 @@ export function NewReservationDrawer({
                 <div className="space-y-1">
                   <Label htmlFor="today-tutor-search">Buscar tutor existente</Label>
                   <TutorCombobox
+                    id="today-tutor-search"
                     value={selectedTutor}
                     onChange={setSelectedTutor}
                     onCreateNew={handleCreateNewTutor}
                     hotelId={hotel?.id || ""}
+                    required
+                    aria-invalid={!!tutorError}
                   />
+                  {tutorError && (
+                    <p className="text-xs text-destructive" role="alert">{tutorError}</p>
+                  )}
                   <p className="text-xs text-ink-400">Digite nome, WhatsApp ou e-mail para buscar</p>
                 </div>
               </>

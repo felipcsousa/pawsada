@@ -111,6 +111,17 @@ async function fetchReservations(
 const formatWhatsapp = (whatsapp: string) =>
   whatsapp.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
 
+const DOG_SIZE_LABELS: Record<string, string> = {
+  small: "Pequeno",
+  medium: "Médio",
+  large: "Grande",
+};
+
+const formatDogSizes = (sizes: string[] | null | undefined): string => {
+  if (!sizes?.length) return "Todos os portes";
+  return sizes.map((s) => DOG_SIZE_LABELS[s] ?? s).join(", ");
+};
+
 const PublicHotelPage = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const { slug } = await params;
   const data = await fetchHotel(slug);
@@ -240,7 +251,7 @@ const PublicHotelPage = async ({ params }: { params: Promise<{ slug: string }> }
                     <div>
                       <p className="font-medium text-ink-900">Cães</p>
                       <p className="text-xs text-ink-500 mt-1">
-                        {data.dog_sizes?.length ? `${data.dog_sizes.join(", ")}` : "Todos os portes"}
+                        {formatDogSizes(data.dog_sizes)}
                       </p>
                     </div>
                   </div>

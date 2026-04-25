@@ -26,6 +26,9 @@ type TutorComboboxProps = {
     onChange: (tutor: TutorRecord | null) => void;
     onCreateNew: (name: string) => void;
     hotelId: string;
+    id?: string;
+    required?: boolean;
+    "aria-invalid"?: boolean;
 };
 
 export function TutorCombobox({
@@ -33,6 +36,9 @@ export function TutorCombobox({
     onChange,
     onCreateNew,
     hotelId,
+    id,
+    required,
+    "aria-invalid": ariaInvalid,
 }: TutorComboboxProps) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
@@ -111,9 +117,12 @@ export function TutorCombobox({
                 <div className="flex items-center gap-0">
                 <PopoverTrigger asChild>
                     <Button
+                        id={id}
                         variant="outline"
                         role="combobox"
                         aria-expanded={open}
+                        aria-required={required || undefined}
+                        aria-invalid={ariaInvalid || undefined}
                         className={cn(
                             "w-full justify-between text-left font-normal flex-1",
                             !value && "text-ink-500",

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -55,7 +55,11 @@ export function ClientDetailsDrawer({ client, hotelId, onClose }: ClientDetailsD
         <>
             {isMobile ? (
                 <Drawer open={Boolean(client)} onOpenChange={(open) => !open && onClose()}>
-                    <DrawerContent className="max-h-[90vh]">
+                    <DrawerContent className="max-h-[90vh]" aria-describedby={undefined}>
+                        <DrawerHeader className="sr-only">
+                            <DrawerTitle>{client.full_name}</DrawerTitle>
+                            <DrawerDescription>Detalhes do cliente</DrawerDescription>
+                        </DrawerHeader>
                         <div className="overflow-y-auto pb-8">
                             {content}
                         </div>
@@ -63,7 +67,11 @@ export function ClientDetailsDrawer({ client, hotelId, onClose }: ClientDetailsD
                 </Drawer>
             ) : (
                 <Sheet open={Boolean(client)} onOpenChange={(open) => !open && onClose()}>
-                    <SheetContent className="w-full sm:max-w-md overflow-y-auto p-0">
+                    <SheetContent className="w-full sm:max-w-md overflow-y-auto p-0" aria-describedby={undefined}>
+                        <SheetHeader className="sr-only">
+                            <SheetTitle>{client.full_name}</SheetTitle>
+                            <SheetDescription>Detalhes do cliente</SheetDescription>
+                        </SheetHeader>
                         {content}
                     </SheetContent>
                 </Sheet>
