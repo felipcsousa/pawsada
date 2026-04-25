@@ -8,6 +8,9 @@ import { useToast } from "@/hooks/use-toast";
 jest.mock("@/hooks/useAuth");
 jest.mock("@tanstack/react-query");
 jest.mock("@/hooks/use-toast");
+jest.mock("@/hooks/use-mobile", () => ({
+  useIsMobile: jest.fn(),
+}));
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
@@ -29,6 +32,16 @@ jest.mock("lucide-react", () => ({
   Info: () => <div data-testid="info" />,
 }));
 
+// Mock Dialog component
+jest.mock("@/components/ui/dialog", () => ({
+  Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div data-testid="dialog">{children}</div> : null),
+  DialogContent: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-content">{children}</div>,
+  DialogHeader: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-header">{children}</div>,
+  DialogTitle: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-title">{children}</div>,
+  DialogDescription: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-description">{children}</div>,
+  DialogFooter: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-footer">{children}</div>,
+}));
+
 jest.mock("@/components/ui/drawer", () => ({
   Drawer: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div data-testid="drawer">{children}</div> : null),
   DrawerContent: ({ children }: { children: React.ReactNode }) => <div data-testid="drawer-content">{children}</div>,
@@ -38,14 +51,13 @@ jest.mock("@/components/ui/drawer", () => ({
   DrawerFooter: ({ children }: { children: React.ReactNode }) => <div data-testid="drawer-footer">{children}</div>,
 }));
 
-jest.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) => (open ? <div data-testid="dialog">{children}</div> : null),
-  DialogContent: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-content">{children}</div>,
-  DialogHeader: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-header">{children}</div>,
-  DialogTitle: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-title">{children}</div>,
-  DialogDescription: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-description">{children}</div>,
-  DialogFooter: ({ children }: { children: React.ReactNode }) => <div data-testid="dialog-footer">{children}</div>,
+jest.mock("@/components/ui/collapsible", () => ({
+  Collapsible: ({ children, open }: { children: React.ReactNode; open?: boolean }) => <div data-testid="collapsible">{children}</div>,
+  CollapsibleContent: ({ children }: { children: React.ReactNode }) => <div data-testid="collapsible-content">{children}</div>,
+  CollapsibleTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+
+import { useIsMobile } from "@/hooks/use-mobile";
 
 describe("CapacitySettings", () => {
   const mockUser = { id: "user-1" };
@@ -76,6 +88,7 @@ describe("CapacitySettings", () => {
       mutate: jest.fn(),
       isPending: false,
     });
+    (useIsMobile as jest.Mock).mockReturnValue(false);
 
     // Default mock implementation for useQuery
     (useQuery as jest.Mock).mockImplementation(({ queryKey }) => {
@@ -134,6 +147,21 @@ describe("CapacitySettings", () => {
     expect(screen.getByRole("button", { name: "Remover" })).toBeInTheDocument();
   });
 
+  it("shows 'Controle de Vagas' as the capacity toggle label", () => {
+    render(<CapacitySettings />);
+    expect(screen.getByText("Controle de Vagas")).toBeInTheDocument();
+  });
+
+  it("shows 'Automático' state label when capacity control is ON", () => {
+    render(<CapacitySettings />);
+    expect(screen.getByText("Automático")).toBeInTheDocument();
+  });
+
+  it("shows auto-blocking explanation text visible on all devices", () => {
+    render(<CapacitySettings />);
+    expect(screen.getByText(/sistema bloqueará automaticamente novas reservas/i)).toBeInTheDocument();
+  });
+
   it("associates the wing name label with its input via htmlFor/id", () => {
     render(<CapacitySettings />);
 
@@ -148,7 +176,63 @@ describe("CapacitySettings", () => {
   it("shows explicit scope in the coming-soon card instead of ambiguous copy", () => {
     render(<CapacitySettings />);
 
-    // The coming-soon card should mention active features explicitly
     expect(screen.getByText(/capacidade, espécies e preços estão ativas/i)).toBeInTheDocument();
+  });
+
+  it("shows auto-blocking explanation text on mobile too", () => {
+    (useIsMobile as jest.Mock).mockReturnValue(true);
+
+    render(<CapacitySettings />);
+
+    // On mobile, the form is inside a Drawer. Click the wing to open it.
+    const wingItem = screen.getByTestId("wing-item");
+    fireEvent.click(wingItem);
+
+    // The auto-blocking explanation must be visible even when isMobile is true
+    expect(screen.getByText(/sistema bloqueará automaticamente novas reservas/i)).toBeInTheDocument();
+  });
+});
+
+describe("CapacitySettings - Manual mode", () => {
+  const mockUser = { id: "user-1" };
+  const mockHotel = { id: "hotel-1" };
+  const manualWing = {
+    id: "wing-manual",
+    name: "Ala Manual",
+    max_pets: 10,
+    sharing_policy: "exclusive",
+    pricing_strategy: "per_pet",
+    allowed_species: ["dog"],
+    price_per_pet: 100,
+    base_daily_rate: 0,
+    additional_pet_rate: null,
+    max_pets_per_reservation: null,
+    notes: null,
+    is_active: true,
+    capacity_control: false,
+  };
+  const manualWings = [manualWing];
+
+  beforeEach(() => {
+    (useAuth as jest.Mock).mockReturnValue({ user: mockUser });
+    (useToast as jest.Mock).mockReturnValue({ toast: jest.fn() });
+    (useMutation as jest.Mock).mockReturnValue({
+      mutate: jest.fn(),
+      isPending: false,
+    });
+    (useIsMobile as jest.Mock).mockReturnValue(false);
+
+    (useQuery as jest.Mock).mockImplementation(({ queryKey }) => {
+      if (queryKey[0] === "hotel:owner") return { data: mockHotel, isLoading: false };
+      if (queryKey[0] === "hotel:wings") return { data: manualWings, isLoading: false };
+      return { data: null, isLoading: false };
+    });
+  });
+
+  it("shows 'Manual' state label when capacity control is OFF", () => {
+    render(<CapacitySettings />);
+    const manualElements = screen.getAllByText("Manual");
+    expect(manualElements.length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/esta ala não possui limite de vagas no sistema/i)).toBeInTheDocument();
   });
 });

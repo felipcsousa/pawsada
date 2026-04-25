@@ -350,7 +350,7 @@ export default function CapacitySettings() {
                   <div className="mt-2 flex flex-wrap gap-2">
                     {!wing.capacity_control && (
                       <Badge variant="secondary" className="bg-amber-50 text-amber-700 border-amber-200">
-                        Simplificado
+                        Manual
                       </Badge>
                     )}
                     <Badge variant="secondary" className="bg-ink-50 text-ink-600">
@@ -472,7 +472,7 @@ export default function CapacitySettings() {
                     <div className="mt-2 flex flex-wrap gap-2">
                       {!wing.capacity_control && (
                         <Badge variant="secondary" className="bg-amber-50 text-amber-700 border-amber-200">
-                          Simplificado
+                          Manual
                         </Badge>
                       )}
                       <Badge variant="secondary" className="bg-ink-50 text-ink-600">
@@ -613,11 +613,11 @@ function WingForm({
         <div className="flex items-center justify-between rounded-lg border border-ink-100 bg-white px-4 py-3">
           <div className="flex items-center gap-2">
             <Info className="h-4 w-4 text-ink-400" />
-            <span className="text-xs font-medium text-ink-700">Modo de Gestão</span>
+            <span className="text-xs font-medium text-ink-700">Controle de Vagas</span>
           </div>
           <div className="flex items-center gap-3">
             <label className="text-xs font-medium text-ink-600 cursor-pointer" htmlFor="cap-control">
-              {form.watch("capacityControl") ? "Gerenciado" : "Simplificado"}
+              {form.watch("capacityControl") ? "Automático" : "Manual"}
             </label>
             <Switch
               id="cap-control"
@@ -630,11 +630,9 @@ function WingForm({
         <CollapsibleContent className="overflow-hidden transition-all duration-300 ease-in-out">
           {form.watch("capacityControl") ? (
             <div className="rounded-xl border border-brand-100 bg-brand-50/30 p-4 space-y-3">
-              {!isMobile && (
-                <p className="text-xs text-brand-700 leading-relaxed">
-                  O sistema bloqueará automaticamente novas reservas quando o limite for atingido.
-                </p>
-              )}
+              <p className="text-xs text-brand-700 leading-relaxed">
+                O sistema bloqueará automaticamente novas reservas quando o limite for atingido.
+              </p>
               <div className="grid gap-3 md:grid-cols-2">
                 <NumberField labelText="Capacidade total (vagas)" name="maxPets" control={form} placeholder="Ex: 5" />
                 <NumberField labelText="Limite por reserva" name="maxPetsPerReservation" control={form} placeholder="Opcional" />
@@ -642,7 +640,7 @@ function WingForm({
             </div>
           ) : (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
-              <p className="text-sm font-medium text-amber-900">Modo Simplificado</p>
+              <p className="text-sm font-medium text-amber-900">Modo Manual</p>
               {isMobile ? (
                 <p className="text-xs text-amber-700">Sem limite de vagas. Seleção manual ao criar reservas.</p>
               ) : (
