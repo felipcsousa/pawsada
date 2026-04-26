@@ -152,7 +152,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
               <button
                 key={s}
                 onClick={() => setSpecies(s)}
-                className={`p-2 rounded-lg transition-colors ${species === s ? "bg-brand-100/50 text-brand-700 ring-1 ring-brand-200" : "text-ink-400 hover:text-ink-600 hover:bg-ink-100"}`}
+                className={`p-2 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 ${species === s ? "bg-brand-100/50 text-brand-700 ring-1 ring-brand-200" : "text-ink-400 hover:text-ink-600 hover:bg-ink-100"}`}
                 title={s === "dog" ? "Cães" : "Gatos"}
                 aria-pressed={species === s}
               >
@@ -162,7 +162,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
             ))}
             <div className="h-4 w-px bg-ink-200 mx-1" />
             <button
-              className="h-11 w-11 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 disabled:opacity-50 text-ink-500"
+              className="h-11 w-11 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 disabled:opacity-50 text-ink-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
               onClick={() => setPetCount(Math.max(1, petCount - 1))}
               disabled={petCount <= 1}
               aria-label="Diminuir número de pets"
@@ -170,7 +170,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
               <span className="h-4 w-4 flex items-center justify-center -mt-0.5" aria-hidden="true">-</span>
             </button>
             <button
-              className="h-11 w-11 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 text-ink-500"
+              className="h-11 w-11 flex items-center justify-center rounded-full border border-ink-200 hover:border-ink-400 text-ink-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
               onClick={() => setPetCount(petCount + 1)}
               aria-label="Aumentar número de pets"
             >
@@ -191,7 +191,8 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
                   key={wing.id}
                   type="button"
                   onClick={() => setSelectedWingId(wing.id)}
-                  className={`w-full rounded-xl border px-3 py-2 text-left transition-all ${selectedWingId === wing.id
+                  aria-pressed={selectedWingId === wing.id}
+                  className={`w-full rounded-xl border px-3 py-2 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 ${selectedWingId === wing.id
                     ? "border-brand-400 bg-brand-50 ring-1 ring-brand-200"
                     : "border-ink-200 hover:border-ink-300"
                     }`}
