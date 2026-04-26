@@ -3,6 +3,9 @@ const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
   typedRoutes: false,
+  typescript: {
+    tsconfigPath: "./tsconfig.build.json",
+  },
   eslint: {
     ignoreDuringBuilds: true,
   },

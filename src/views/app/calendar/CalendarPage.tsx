@@ -24,7 +24,7 @@ import {
   type ReservationRecord,
   type ReservationStatus,
 } from "@/domains/reservations";
-import { updateReservationStatusAction, updateReservationStayAction } from "@/domains/reservations";
+import { updateReservationStatusAction, updateReservationStayAction } from "@/domains/reservations/actions";
 import { buildCalendarMonthModel } from "./utils";
 import type { CalendarStatusFilter } from "./types";
 import { CalendarMonthGrid } from "./components/CalendarMonthGrid";

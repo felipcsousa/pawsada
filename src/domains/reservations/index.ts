@@ -8,10 +8,7 @@ export {
   updateReservationStay,
 } from "@/lib/supabase/reservations";
 
-export {
-  updateReservationStatusAction,
-  updateReservationStayAction,
-} from "@/domains/reservations/actions";
+// Server actions – import directly from "@/domains/reservations/actions" in consumers
 
 export {
   type WingAvailabilityPayload,
