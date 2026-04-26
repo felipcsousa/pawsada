@@ -33,3 +33,7 @@
 ## 2026-04-15 - Accessible Toggles and Drawers
 **Learning:** Buttons that act as single-selection toggles (like filters) or buttons that open/close drawers (like 'Mais' menus) need semantic state context to be accessible. Sighted users rely on visual cues (colors, popups), but screen readers need explicit ARIA states.
 **Action:** Always add `aria-pressed={isActive}` to toggleable filter buttons and `aria-expanded={isOpen}` to buttons that trigger collapsible content or drawers.
+
+## 2024-05-27 - AutoComplete for Standard Inputs
+**Learning:** Missing `autoComplete` attributes on standard form fields (like name, phone, and email) force users to manually type repetitive information, especially on mobile devices.
+**Action:** Always add standard `autoComplete` attributes (e.g., `name`, `tel`, `email`) to inputs collecting user data to align with WCAG 1.3.5 (Identify Input Purpose) and provide a smoother user experience.

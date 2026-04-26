@@ -279,12 +279,14 @@ export function NewReservationDrawer({
                   value={newTutorData.name}
                   onChange={(event) => setNewTutorData({ ...newTutorData, name: event.target.value })}
                   placeholder="Nome do tutor"
+                  autoComplete="name"
                 />
                 <Input
                   id="today-tutor-whatsapp"
                   value={newTutorData.whatsapp}
                   onChange={(event) => setNewTutorData({ ...newTutorData, whatsapp: event.target.value })}
                   placeholder="WhatsApp (00) 00000-0000"
+                  autoComplete="tel"
                 />
                 <Input
                   id="today-tutor-email"
@@ -292,6 +294,7 @@ export function NewReservationDrawer({
                   value={newTutorData.email}
                   onChange={(event) => setNewTutorData({ ...newTutorData, email: event.target.value })}
                   placeholder="E-mail (opcional)"
+                  autoComplete="email"
                 />
               </>
             )}

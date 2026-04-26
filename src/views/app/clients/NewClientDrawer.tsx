@@ -199,6 +199,7 @@ function NewClientForm({
                         placeholder="Ex: Maria Silva"
                         required
                         minLength={2}
+                        autoComplete="name"
                     />
                 </div>
 
@@ -212,6 +213,7 @@ function NewClientForm({
                         placeholder="(11) 99999-9999"
                         required
                         minLength={10}
+                        autoComplete="tel"
                     />
                 </div>
 
@@ -223,6 +225,7 @@ function NewClientForm({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="email@exemplo.com"
+                        autoComplete="email"
                     />
                 </div>
 
