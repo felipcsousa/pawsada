@@ -60,3 +60,13 @@
 **Vulnerability:** Open redirect possible using protocol-relative URLs (`//evil.com`, `\\evil.com`) and parser normalization bypasses (`/\evil.com`) in `getSafeRedirectPath`.
 **Learning:** Checking `^https?://` and relying on the `URL` constructor's `pathname` is insufficient as `/\evil.com` gets parsed to a pathname of `/evil.com`, but when used in a redirect, `//evil.com` bypasses validation.
 **Prevention:** Explicitly block strings starting with two or more slashes/backslashes (`^[/\\]{2,}`) and collapse consecutive slashes in the final pathname (`.replace(/\/+/g, "/")`) to prevent URL smuggling.
+
+## 2026-06-25 - ReDoS via Unbounded Date String Regex
+**Vulnerability:** The `isoDateSchema` in `src/lib/reservations/reservationSchemas.ts` used a regular expression (`/^\d{4}-\d{2}-\d{2}$/`) without a prior `.max()` length constraint. This made the application vulnerable to Regular Expression Denial of Service (ReDoS) if an attacker submitted an excessively long string to server actions using this schema.
+**Learning:** Always apply `.max()` constraints *before* `.regex()` validation in Zod schemas to fail fast on oversized inputs and protect the regex engine.
+**Prevention:** Chained `.max(10, "Data inválida")` before `.regex()` in `isoDateSchema`.
+
+## 2026-06-25 - Password Schema DoS Risk
+**Vulnerability:** The `password` fields in `src/views/auth/Signup.tsx` and `src/views/auth/ResetPassword.tsx` lacked a `.max()` length constraint. While Supabase Auth handles arbitrary long strings safely, passing unbounded strings through Zod regex validations poses a memory exhaustion and ReDoS risk.
+**Learning:** Even if the backend handles long passwords gracefully, frontend/BFF schemas must bound input sizes. A limit of 72 characters aligns perfectly with standard bcrypt maximum byte limits.
+**Prevention:** Added `.max(72, "Senha muito longa")` to password and confirmPassword fields in authentication forms.

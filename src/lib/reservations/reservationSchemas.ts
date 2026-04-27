@@ -9,9 +9,11 @@ const speciesEnum = z.enum(speciesValues);
 /**
  * ISO date string in YYYY-MM-DD format.
  * SCHEMA-01: Validates format, not just length.
+ * SEC-01: Enforce max length before regex to prevent ReDoS and memory exhaustion
  */
 const isoDateSchema = z
     .string()
+    .max(10, "Data inválida")
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Data deve estar no formato YYYY-MM-DD")
     .refine(
         (date) => {

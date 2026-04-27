@@ -19,8 +19,8 @@ import { AuthLoading } from "./components/AuthLoading";
 
 const resetPasswordSchema = z
   .object({
-    password: z.string().min(8, "Senha deve ter no mínimo 8 caracteres"),
-    confirmPassword: z.string()
+    password: z.string().max(72, "Senha muito longa").min(8, "Senha deve ter no mínimo 8 caracteres"),
+    confirmPassword: z.string().max(72, "Senha muito longa")
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "As senhas não coincidem",

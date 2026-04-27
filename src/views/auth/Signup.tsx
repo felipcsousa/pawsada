@@ -22,11 +22,12 @@ const signupSchema = z.object({
   name: z.string().min(3, "Nome deve ter ao menos 3 caracteres").max(100),
   email: z.string().email("E-mail inválido").max(255),
   password: z.string()
+    .max(72, "Senha muito longa")
     .min(8, "Senha deve ter no mínimo 8 caracteres")
     .regex(/[a-z]/, "Deve conter ao menos uma letra minúscula")
     .regex(/[A-Z]/, "Deve conter ao menos uma letra maiúscula")
     .regex(/[0-9]/, "Deve conter ao menos um número"),
-  confirmPassword: z.string(),
+  confirmPassword: z.string().max(72, "Senha muito longa"),
   acceptTerms: z.boolean().refine(val => val === true, "Você precisa aceitar os termos")
 }).refine(data => data.password === data.confirmPassword, {
   message: "As senhas não coincidem",
