@@ -82,13 +82,14 @@ export function assertWingAvailability({
     const nights = buildNightRange(checkInDate, checkOutDate);
     const exclusiveUse = wing.sharing_policy !== "mixed";
 
+    const nowTime = Date.now();
+
     nights.forEach((nightIso) => {
-        const night = parseISO(nightIso);
         let hardReserved = 0;
         let hasExclusiveConflict = false;
 
         reservations.forEach((reservation) => {
-            if (!isDateWithinReservation(night, reservation.check_in_date, reservation.check_out_date)) return;
+            if (!isDateWithinReservation(nightIso, reservation.check_in_date, reservation.check_out_date)) return;
             if (reservation.status === "confirmed" || reservation.status === "owner_contacted") {
                 hardReserved += reservation.pet_count;
                 if (
@@ -103,7 +104,7 @@ export function assertWingAvailability({
             if (
                 exclusiveUse &&
                 reservation.status === "pending_owner_confirmation" &&
-                isHoldActive(reservation.hold_expires_at)
+                isHoldActive(reservation.hold_expires_at, nowTime)
             ) {
                 if (!reservation.tutor_id || reservation.tutor_id !== tutorId) {
                     hasExclusiveConflict = true;
@@ -121,9 +122,10 @@ export function assertWingAvailability({
     });
 }
 
-function isHoldActive(holdExpiresAt: string | null) {
+function isHoldActive(holdExpiresAt: string | null, nowTime: number) {
     if (!holdExpiresAt) return false;
-    return parseISO(holdExpiresAt).getTime() > Date.now();
+    // Fast path native parsing for standard ISO string
+    return new Date(holdExpiresAt).getTime() > nowTime;
 }
 
 function buildNightRange(checkInIso: string, checkOutIso: string) {
@@ -140,20 +142,16 @@ function buildNightRange(checkInIso: string, checkOutIso: string) {
     return range;
 }
 
-function isDateWithinReservation(target: Date, startIso: string, endIso: string) {
-    const start = parseISO(startIso);
-    const end = parseISO(endIso);
-    return target >= start && target < end;
+function isDateWithinReservation(targetIso: string, startIso: string, endIso: string) {
+    return targetIso >= startIso.substring(0, 10) && targetIso < endIso.substring(0, 10);
 }
 
 export function isRangeBlocked(wing: WingWithRelations, checkInIso: string, checkOutIso: string) {
     if (!wing.blocked_periods?.length) return false;
-    const start = parseISO(checkInIso);
-    const end = parseISO(checkOutIso);
+    const startIso = checkInIso.substring(0, 10);
+    const endIso = checkOutIso.substring(0, 10);
 
     return wing.blocked_periods.some((period) => {
-        const blockStart = parseISO(period.start_date);
-        const blockEnd = addDays(parseISO(period.end_date), 1);
-        return blockStart < end && start < blockEnd;
+        return period.start_date.substring(0, 10) < endIso && startIso <= period.end_date.substring(0, 10);
     });
 }

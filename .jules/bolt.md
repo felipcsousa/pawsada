@@ -21,3 +21,6 @@
 ## 2025-03-05 - [Optimize date-fns parseISO Usage]
 **Learning:** Calling `parseISO` from `date-fns` inside a loop (especially for tight iterations across matrices like calendar days) to extract ISO strings is significantly inefficient. Converting strings to Date objects back and forth consumes CPU.
 **Action:** When working with ISO-8601 string dates (e.g. `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss`), utilize string comparison and manipulation using `.substring(0, 10)` rather than executing `parseISO()` to fetch the day representation. This preserves memory and eliminates costly time conversions inside iteration loops.
+## 2024-05-25 - [Optimize date-fns parseISO Usage in nested loop]
+**Learning:** Using `parseISO` inside O(N*M) loops creates a major performance bottleneck due to excessive Date object instantiation and string parsing. ISO 8601 strings (`YYYY-MM-DD`) can be correctly compared lexicographically (A >= B).
+**Action:** Hoist `Date.now()` and utilize string-based comparisons via `.substring(0, 10)` instead of heavy date parsing libraries inside matrix loops.
