@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, act } from "@testing-library/react";
-import React, { useRef } from "react";
+import React from "react";
 import { SignaturePad, type SignaturePadHandle } from "./SignaturePad";
 
 // Mock signature-utils to avoid canvas context issues
@@ -103,6 +103,148 @@ describe("SignaturePad", () => {
     const canvas = document.querySelector("canvas");
     expect(canvas).toBeInTheDocument();
     expect(canvas?.tagName).toBe("CANVAS");
+  });
+
+  describe("accessibility", () => {
+    it("canvas has role='img' and aria-label", () => {
+      render(<SignaturePad onChange={mockOnChange} />);
+
+      const canvas = document.querySelector("canvas")!;
+      expect(canvas).toHaveAttribute("role", "img");
+      expect(canvas).toHaveAttribute("aria-label", "Área de assinatura");
+    });
+  });
+
+  describe("pointerDown enables signature state (bug fix)", () => {
+    it("pointerDown sets hasContent and calls onChange(true)", async () => {
+      render(<SignaturePad onChange={mockOnChange} />);
+
+      const canvas = document.querySelector("canvas")!;
+      const boundingBox = canvas.getBoundingClientRect();
+
+      // Pointer down draws a dot and should set hasContent = true
+      await act(async () => {
+        fireEvent.pointerDown(canvas, {
+          clientX: boundingBox.left + 10,
+          clientY: boundingBox.top + 10,
+          button: 0,
+        });
+      });
+
+      // onChange should be called with true immediately on pointer down
+      expect(mockOnChange).toHaveBeenCalledWith(true);
+
+      // Clear button should now be enabled
+      const clearButton = screen.getByRole("button", { name: /limpar/i });
+      expect(clearButton).not.toBeDisabled();
+    });
+
+    it("pointerDown on disabled pad does not set hasContent", async () => {
+      render(<SignaturePad onChange={mockOnChange} disabled />);
+
+      const canvas = document.querySelector("canvas")!;
+      const boundingBox = canvas.getBoundingClientRect();
+
+      await act(async () => {
+        fireEvent.pointerDown(canvas, {
+          clientX: boundingBox.left + 10,
+          clientY: boundingBox.top + 10,
+          button: 0,
+        });
+      });
+
+      // onChange should NOT be called when disabled
+      expect(mockOnChange).not.toHaveBeenCalled();
+
+      // Clear button should remain disabled
+      const clearButton = screen.getByRole("button", { name: /limpar/i });
+      expect(clearButton).toBeDisabled();
+    });
+  });
+
+  describe("pointerUp reconciliation with canvas pixels", () => {
+    it("confirms hasContent=true when canvas has pixels after drawing", async () => {
+      const { isCanvasEmpty } = jest.requireMock("./signature-utils");
+      // After drawing, canvas is NOT empty
+      (isCanvasEmpty as jest.Mock).mockReturnValue(false);
+
+      render(<SignaturePad onChange={mockOnChange} />);
+
+      const canvas = document.querySelector("canvas")!;
+      const boundingBox = canvas.getBoundingClientRect();
+
+      await act(async () => {
+        fireEvent.pointerDown(canvas, {
+          clientX: boundingBox.left + 10,
+          clientY: boundingBox.top + 10,
+          button: 0,
+        });
+      });
+
+      // Clear any calls from pointerDown to isolate pointerUp behavior
+      mockOnChange.mockClear();
+
+      // Pointer up triggers reconciliation
+      await act(async () => {
+        fireEvent.pointerUp(canvas);
+      });
+
+      // isCanvasEmpty should have been called during reconciliation
+      expect(isCanvasEmpty).toHaveBeenCalled();
+
+      // onChange(true) should be called confirming content is present
+      expect(mockOnChange).toHaveBeenCalledWith(true);
+    });
+
+    it("resets hasContent when canvas is actually empty on pointer up", async () => {
+      const { isCanvasEmpty } = jest.requireMock("./signature-utils");
+      // Canvas is empty despite drawing attempt (edge case)
+      (isCanvasEmpty as jest.Mock).mockReturnValue(true);
+
+      render(<SignaturePad onChange={mockOnChange} />);
+
+      const canvas = document.querySelector("canvas")!;
+      const boundingBox = canvas.getBoundingClientRect();
+
+      await act(async () => {
+        fireEvent.pointerDown(canvas, {
+          clientX: boundingBox.left + 10,
+          clientY: boundingBox.top + 10,
+          button: 0,
+        });
+      });
+
+      // pointerDown optimistically set hasContent=true
+      expect(mockOnChange).toHaveBeenCalledWith(true);
+
+      // Pointer up reconciles — canvas is actually empty
+      await act(async () => {
+        fireEvent.pointerUp(canvas);
+      });
+
+      // Should reconcile back to false
+      expect(mockOnChange).toHaveBeenCalledWith(false);
+
+      // Clear button should be disabled again
+      const clearButton = screen.getByRole("button", { name: /limpar/i });
+      expect(clearButton).toBeDisabled();
+    });
+
+    it("does not reconcile when pointer was not drawing", async () => {
+      const { isCanvasEmpty } = jest.requireMock("./signature-utils");
+
+      render(<SignaturePad onChange={mockOnChange} />);
+
+      const canvas = document.querySelector("canvas")!;
+
+      // Fire pointerUp without any pointerDown (not drawing)
+      await act(async () => {
+        fireEvent.pointerUp(canvas);
+      });
+
+      // isCanvasEmpty should NOT be called (no reconciliation for non-draw)
+      expect(isCanvasEmpty).not.toHaveBeenCalled();
+    });
   });
 
   describe("imperative handle (regression)", () => {

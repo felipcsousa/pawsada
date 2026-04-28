@@ -5,6 +5,9 @@ import { SignatureCaptureSurface } from "./SignatureCaptureSurface";
 // Track clear calls for regression test
 const mockSignaturePadClear = jest.fn();
 
+// Capture onChange callback from SignaturePad mock for testing
+let capturedOnChange: ((hasSignature: boolean) => void) | undefined;
+
 // Mock SignaturePad component with forwardRef to properly handle ref
 jest.mock("@/components/signature/SignaturePad", () => {
   return {
@@ -13,6 +16,9 @@ jest.mock("@/components/signature/SignaturePad", () => {
       { onChange }: { onChange?: (hasSignature: boolean) => void },
       ref: React.ForwardedRef<{ clear: () => void; exportSignature: () => string }>
     ) {
+      React.useEffect(() => {
+        capturedOnChange = onChange;
+      }, [onChange]);
       React.useImperativeHandle(ref, () => ({
         clear: () => mockSignaturePadClear(),
         exportSignature: () => "data:image/png;base64,mock",
@@ -64,6 +70,7 @@ describe("SignatureCaptureSurface", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockSignaturePadClear.mockClear();
+    capturedOnChange = undefined;
   });
 
   it("renders with correct title for check_in", () => {
@@ -146,6 +153,62 @@ describe("SignatureCaptureSurface", () => {
     render(<SignatureCaptureSurface {...defaultProps} signatureKind="check_out" />);
 
     expect(screen.getByText(/Registre a assinatura do responsavel ao confirmar o check-out/i)).toBeInTheDocument();
+  });
+
+  describe("save button enablement tied to signature state", () => {
+    it("save button is disabled when signature is present but name is empty", async () => {
+      render(<SignatureCaptureSurface {...defaultProps} signerName="" />);
+
+      // Simulate SignaturePad detecting content
+      await act(async () => {
+        capturedOnChange?.(true);
+      });
+
+      const saveButton = screen.getByRole("button", { name: /salvar assinatura/i });
+      // Still disabled because name is empty
+      expect(saveButton).toBeDisabled();
+    });
+
+    it("save button is disabled when name is present but no signature", () => {
+      render(<SignatureCaptureSurface {...defaultProps} signerName="John" />);
+
+      const saveButton = screen.getByRole("button", { name: /salvar assinatura/i });
+      // Disabled because no signature yet (capturedOnChange never called)
+      expect(saveButton).toBeDisabled();
+    });
+
+    it("save button enables when both name and signature are present", async () => {
+      render(<SignatureCaptureSurface {...defaultProps} signerName="John" />);
+
+      const saveButton = screen.getByRole("button", { name: /salvar assinatura/i });
+      expect(saveButton).toBeDisabled();
+
+      // Simulate SignaturePad detecting content (e.g., user drew on canvas)
+      await act(async () => {
+        capturedOnChange?.(true);
+      });
+
+      expect(saveButton).not.toBeDisabled();
+    });
+
+    it("save button disables when signature is cleared after being present", async () => {
+      render(<SignatureCaptureSurface {...defaultProps} signerName="John" />);
+
+      // First, enable the save button
+      await act(async () => {
+        capturedOnChange?.(true);
+      });
+
+      const saveButton = screen.getByRole("button", { name: /salvar assinatura/i });
+      expect(saveButton).not.toBeDisabled();
+
+      // Now clear the signature
+      await act(async () => {
+        capturedOnChange?.(false);
+      });
+
+      expect(saveButton).toBeDisabled();
+    });
   });
 
   describe("parent-driven close (regression)", () => {

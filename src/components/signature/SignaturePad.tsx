@@ -34,6 +34,13 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(
     const [hasContent, setHasContent] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
+    // Stable refs to avoid stale closures and unnecessary callback recreation
+    const hasContentRef = useRef(hasContent);
+    hasContentRef.current = hasContent;
+
+    const onChangeRef = useRef(onChange);
+    onChangeRef.current = onChange;
+
     useImperativeHandle(ref, () => ({
       exportSignature: () => {
         const canvas = canvasRef.current;
@@ -62,6 +69,11 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(
         e.preventDefault();
         isDrawingRef.current = true;
         lastPosRef.current = getPointerPos(e);
+
+        // User started drawing — optimistically mark as having content.
+        // handlePointerUp reconciles with actual canvas pixels afterwards.
+        setHasContent(true);
+        onChangeRef.current?.(true);
 
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -101,17 +113,29 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(
         ctx.stroke();
         lastPosRef.current = pos;
 
-        if (!hasContent) {
+        if (!hasContentRef.current) {
           setHasContent(true);
-          onChange?.(true);
+          onChangeRef.current?.(true);
         }
       },
-      [disabled, getPointerPos, hasContent, onChange],
+      [disabled, getPointerPos],
     );
 
     const handlePointerUp = useCallback(() => {
+      const wasDrawing = isDrawingRef.current;
       isDrawingRef.current = false;
       lastPosRef.current = null;
+
+      // Reconcile hasContent with actual canvas pixel state after drawing
+      if (wasDrawing) {
+        const canvas = canvasRef.current;
+        if (canvas) {
+          const empty = isCanvasEmpty(canvas);
+          const actualHasContent = !empty;
+          setHasContent(actualHasContent);
+          onChangeRef.current?.(actualHasContent);
+        }
+      }
     }, []);
 
     const handleClear = useCallback(() => {
@@ -121,8 +145,8 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(
       if (!ctx) return;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       setHasContent(false);
-      onChange?.(false);
-    }, [onChange]);
+      onChangeRef.current?.(false);
+    }, []);
 
     useEffect(() => {
       const container = containerRef.current;
@@ -136,6 +160,13 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(
         for (const entry of entries) {
           const w = entry.contentRect.width;
           setupCanvasSize(canvas, w, height);
+          // setupCanvasSize clears canvas pixels — sync hasContent with actual state
+          const empty = isCanvasEmpty(canvas);
+          const actualHasContent = !empty;
+          if (hasContentRef.current !== actualHasContent) {
+            setHasContent(actualHasContent);
+            onChangeRef.current?.(actualHasContent);
+          }
         }
       });
       observer.observe(container);
@@ -154,6 +185,8 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(
           )}
           <canvas
             ref={canvasRef}
+            role="img"
+            aria-label="Área de assinatura"
             className="touch-none w-full cursor-crosshair"
             style={{ height: `${height}px` }}
             onPointerDown={handlePointerDown}
