@@ -45,6 +45,14 @@ export function TutorCombobox({
     const [results, setResults] = useState<TutorSearchResult[]>([]);
     const [isSearching, setIsSearching] = useState(false);
     const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const createNewTriggeredRef = useRef(false);
+
+    // Reset create-new guard when popover opens
+    useEffect(() => {
+        if (open) {
+            createNewTriggeredRef.current = false;
+        }
+    }, [open]);
 
     // Debounced search
     useEffect(() => {
@@ -87,6 +95,8 @@ export function TutorCombobox({
     };
 
     const handleCreateNew = () => {
+        if (createNewTriggeredRef.current) return;
+        createNewTriggeredRef.current = true;
         onCreateNew(query);
         setQuery("");
         setResults([]);
@@ -224,6 +234,7 @@ export function TutorCombobox({
                                             <CommandItem
                                                 value={query}
                                                 onSelect={handleCreateNew}
+                                                onClick={handleCreateNew}
                                                 className="mt-2 cursor-pointer border-t border-ink-100 bg-brand-50/50"
                                             >
                                                 <Plus className="mr-2 h-4 w-4 text-brand-600" />
