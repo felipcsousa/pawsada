@@ -2,10 +2,14 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import PublicPageSettings from "../PublicPageSettings";
 import { useAuth } from "@/hooks/useAuth";
+import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 // Mock hooks
 jest.mock("@/hooks/useAuth");
+jest.mock("@/hooks/useOnboardingStatus", () => ({
+  useOnboardingStatus: jest.fn(),
+}));
 jest.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast: jest.fn() }),
 }));
@@ -46,6 +50,9 @@ describe("PublicPageSettings Accessibility", () => {
   beforeEach(() => {
     (useAuth as jest.Mock).mockReturnValue({
       user: { id: "user-123", email: "test@example.com" },
+    });
+    (useOnboardingStatus as jest.Mock).mockReturnValue({
+      refetch: jest.fn(),
     });
     (useQueryClient as jest.Mock).mockReturnValue({
       setQueryData: jest.fn(),

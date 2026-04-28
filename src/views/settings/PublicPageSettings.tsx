@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { fetchHotelByOwner, updateHotel, uploadHotelCover, uploadHotelLogo } from "@/domains/hotels";
 import { extractDominantColor } from "@/lib/utils/extractDominantColor";
 import type { HotelRecord } from "@/domains/hotels";
@@ -38,6 +39,7 @@ const PublicPageSettings = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { openOnboardingModal } = useOnboardingExperience();
+  const { refetch: refetchOnboardingStatus } = useOnboardingStatus();
   const [formState, setFormState] = useState<FormState | null>(null);
 
   const { data: hotel, isLoading } = useQuery<HotelRecord | null>({
@@ -238,7 +240,12 @@ const PublicPageSettings = () => {
                 const newPublishedState = !hotel.is_published;
                 queryClient.setQueryData(["hotel:owner", user?.id], { ...hotel, is_published: newPublishedState });
                 updateHotel(hotel.id, { is_published: newPublishedState } as Parameters<typeof updateHotel>[1])
-                  .then(() => {
+                  .then(async () => {
+                    try {
+                      await refetchOnboardingStatus();
+                    } catch {
+                      // Keep the persisted publish state even if the onboarding refresh fails.
+                    }
                     toast({
                       title: newPublishedState ? "Página publicada!" : "Página despublicada",
                       description: newPublishedState ? "Sua página está visível para visitantes." : "Sua página não está mais visível.",
