@@ -124,6 +124,7 @@ function EditClientForm({ client, open, onOpenChange }: { client: ClientWithPets
                     onChange={(e) => setFullName(e.target.value)}
                     required
                     minLength={2}
+                    autoComplete="name"
                 />
             </div>
 
@@ -147,6 +148,7 @@ function EditClientForm({ client, open, onOpenChange }: { client: ClientWithPets
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
                 />
             </div>
 

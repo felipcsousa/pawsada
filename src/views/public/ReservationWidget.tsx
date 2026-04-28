@@ -653,15 +653,15 @@ function ReservationDetailsDialog({
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Nome completo</Label>
-                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como você gostaria de ser chamado?" />
+                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como você gostaria de ser chamado?" autoComplete="name" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="whatsapp">WhatsApp</Label>
-                <Input id="whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="(00) 00000-0000" />
+                <Input id="whatsapp" type="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="(00) 00000-0000" autoComplete="tel" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">E-mail <span className="text-ink-400 font-normal">(opcional)</span></Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Para receber o comprovante" />
+                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Para receber o comprovante" autoComplete="email" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="notes">Observações <span className="text-ink-400 font-normal">(opcional)</span></Label>

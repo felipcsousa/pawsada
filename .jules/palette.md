@@ -37,3 +37,7 @@
 ## 2024-05-27 - AutoComplete for Standard Inputs
 **Learning:** Missing `autoComplete` attributes on standard form fields (like name, phone, and email) force users to manually type repetitive information, especially on mobile devices.
 **Action:** Always add standard `autoComplete` attributes (e.g., `name`, `tel`, `email`) to inputs collecting user data to align with WCAG 1.3.5 (Identify Input Purpose) and provide a smoother user experience.
+
+## 2024-05-18 - Accessibility: Form Input Purpose
+**Learning:** WCAG 1.3.5 (Identify Input Purpose) requires forms to programmaticly declare the type of user information they collect. Using `autoComplete` attributes (like `name`, `tel`, `email`) on inputs (e.g., in `ReservationWidget` and `EditClientDialog`) improves usability for users relying on assistive technology and autofill capabilities.
+**Action:** Always include relevant `autoComplete` attributes on `Input` components collecting user contact and identity information. Ensure `type="tel"` is also used for phone numbers to show the correct virtual keyboard.
