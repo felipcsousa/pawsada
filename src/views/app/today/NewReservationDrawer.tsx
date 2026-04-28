@@ -139,8 +139,12 @@ export function NewReservationDrawer({
   const tutorName = selectedTutor ? selectedTutor.full_name : newTutorData.name;
   const tutorWhatsapp = selectedTutor ? selectedTutor.whatsapp : newTutorData.whatsapp;
   const tutorEmail = selectedTutor ? selectedTutor.email ?? "" : newTutorData.email;
+  const trimmedTutorName = tutorName.trim();
+  const tutorNameError = tutorMode === "create" && trimmedTutorName.length > 0 && trimmedTutorName.length < 3
+    ? "Nome do tutor deve ter pelo menos 3 caracteres"
+    : null;
 
-  const tutorReady = tutorName.trim().length > 2 && whatsappMask(tutorWhatsapp).length >= 10;
+  const tutorReady = trimmedTutorName.length > 2 && whatsappMask(tutorWhatsapp).length >= 10;
 
   const canSubmit =
     Boolean(hotel?.id) &&
@@ -154,7 +158,7 @@ export function NewReservationDrawer({
       return;
     }
     if (!tutorReady) {
-      setTutorError("Selecione um tutor existente ou preencha os dados do novo tutor.");
+      setTutorError(tutorNameError ?? "Selecione um tutor existente ou preencha os dados do novo tutor.");
       return;
     }
     if (allocation.status !== "success") {
@@ -277,14 +281,24 @@ export function NewReservationDrawer({
                 <Input
                   id="today-tutor-name"
                   value={newTutorData.name}
-                  onChange={(event) => setNewTutorData({ ...newTutorData, name: event.target.value })}
+                  onChange={(event) => {
+                    setTutorError(null);
+                    setNewTutorData({ ...newTutorData, name: event.target.value });
+                  }}
                   placeholder="Nome do tutor"
                   autoComplete="name"
+                  aria-invalid={!!tutorNameError}
                 />
+                {tutorNameError && (
+                  <p className="text-xs text-destructive" role="alert">{tutorNameError}</p>
+                )}
                 <Input
                   id="today-tutor-whatsapp"
                   value={newTutorData.whatsapp}
-                  onChange={(event) => setNewTutorData({ ...newTutorData, whatsapp: event.target.value })}
+                  onChange={(event) => {
+                    setTutorError(null);
+                    setNewTutorData({ ...newTutorData, whatsapp: event.target.value });
+                  }}
                   placeholder="WhatsApp (00) 00000-0000"
                   autoComplete="tel"
                 />
@@ -292,7 +306,10 @@ export function NewReservationDrawer({
                   id="today-tutor-email"
                   type="email"
                   value={newTutorData.email}
-                  onChange={(event) => setNewTutorData({ ...newTutorData, email: event.target.value })}
+                  onChange={(event) => {
+                    setTutorError(null);
+                    setNewTutorData({ ...newTutorData, email: event.target.value });
+                  }}
                   placeholder="E-mail (opcional)"
                   autoComplete="email"
                 />

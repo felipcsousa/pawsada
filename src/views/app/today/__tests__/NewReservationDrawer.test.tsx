@@ -95,4 +95,67 @@ describe("NewReservationDrawer", () => {
       expect(createInternalReservation).toHaveBeenCalled();
     });
   });
+
+  it("shows inline error when tutor name has fewer than 3 characters in create mode", () => {
+    render(
+      <NewReservationDrawer
+        open
+        onOpenChange={() => undefined}
+        hotel={{ id: "hotel-1", is_published: true } as unknown as HotelRecord}
+        wings={[
+          {
+            id: "wing-1",
+            name: "Ala Teste",
+          } as unknown as WingAvailabilityPayload,
+        ]}
+        availabilityStart="2024-06-01"
+        availabilityEnd="2024-06-30"
+        onCreated={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("Criar Maria"));
+    fireEvent.change(screen.getByPlaceholderText("Nome do tutor"), { target: { value: "Fe" } });
+    fireEvent.change(screen.getByPlaceholderText("WhatsApp (00) 00000-0000"), { target: { value: "11999990000" } });
+    fireEvent.change(screen.getAllByPlaceholderText(/Nome do pet/i)[0], { target: { value: "Rex" } });
+
+    expect(screen.getByText("Nome do tutor deve ter pelo menos 3 caracteres")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Criar reserva/i })).toBeDisabled();
+  });
+
+  it("removes tutor name error when name is corrected to 3+ characters", () => {
+    render(
+      <NewReservationDrawer
+        open
+        onOpenChange={() => undefined}
+        hotel={{ id: "hotel-1", is_published: true } as unknown as HotelRecord}
+        wings={[
+          {
+            id: "wing-1",
+            name: "Ala Teste",
+          } as unknown as WingAvailabilityPayload,
+        ]}
+        availabilityStart="2024-06-01"
+        availabilityEnd="2024-06-30"
+        onCreated={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("Criar Maria"));
+
+    const tutorNameInput = screen.getByPlaceholderText("Nome do tutor");
+    const submitButton = screen.getByRole("button", { name: /Criar reserva/i });
+
+    fireEvent.change(tutorNameInput, { target: { value: "Fe" } });
+    fireEvent.change(screen.getByPlaceholderText("WhatsApp (00) 00000-0000"), { target: { value: "11999990000" } });
+    fireEvent.change(screen.getAllByPlaceholderText(/Nome do pet/i)[0], { target: { value: "Rex" } });
+
+    expect(screen.getByText("Nome do tutor deve ter pelo menos 3 caracteres")).toBeInTheDocument();
+    expect(submitButton).toBeDisabled();
+
+    fireEvent.change(tutorNameInput, { target: { value: "Felipe" } });
+
+    expect(screen.queryByText("Nome do tutor deve ter pelo menos 3 caracteres")).not.toBeInTheDocument();
+    expect(submitButton).toBeEnabled();
+  });
 });
