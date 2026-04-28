@@ -89,11 +89,12 @@ describe("PublicPageSettings publish sync", () => {
   });
 
   it("calls refetch after successful publish", async () => {
+    const persistedHotel = { ...baseHotel, is_published: true, description: "Persisted description" };
     (useQuery as jest.Mock).mockReturnValue({
       data: baseHotel,
       isLoading: false,
     });
-    (updateHotel as jest.Mock).mockResolvedValue({ ...baseHotel, is_published: true });
+    (updateHotel as jest.Mock).mockResolvedValue(persistedHotel);
 
     render(<PublicPageSettings />);
 
@@ -103,6 +104,8 @@ describe("PublicPageSettings publish sync", () => {
       expect(updateHotel).toHaveBeenCalledWith("hotel-123", { is_published: true });
       expect(refetchOnboardingStatus).toHaveBeenCalledTimes(1);
     });
+    expect(setQueryData).toHaveBeenNthCalledWith(1, ["hotel:owner", "user-123"], { ...baseHotel, is_published: true });
+    expect(setQueryData).toHaveBeenNthCalledWith(2, ["hotel:owner", "user-123"], persistedHotel);
   });
 
   it("waits for onboarding refetch before showing success toast", async () => {
@@ -138,11 +141,12 @@ describe("PublicPageSettings publish sync", () => {
   });
 
   it("calls refetch after successful unpublish", async () => {
+    const persistedHotel = { ...baseHotel, is_published: false, description: "Persisted description" };
     (useQuery as jest.Mock).mockReturnValue({
       data: { ...baseHotel, is_published: true },
       isLoading: false,
     });
-    (updateHotel as jest.Mock).mockResolvedValue({ ...baseHotel, is_published: false });
+    (updateHotel as jest.Mock).mockResolvedValue(persistedHotel);
 
     render(<PublicPageSettings />);
 
@@ -152,6 +156,8 @@ describe("PublicPageSettings publish sync", () => {
       expect(updateHotel).toHaveBeenCalledWith("hotel-123", { is_published: false });
       expect(refetchOnboardingStatus).toHaveBeenCalledTimes(1);
     });
+    expect(setQueryData).toHaveBeenNthCalledWith(1, ["hotel:owner", "user-123"], { ...baseHotel, is_published: false });
+    expect(setQueryData).toHaveBeenNthCalledWith(2, ["hotel:owner", "user-123"], persistedHotel);
   });
 
   it("does not call refetch when publish fails", async () => {
@@ -196,11 +202,12 @@ describe("PublicPageSettings publish sync", () => {
   });
 
   it("keeps the persisted publish state when onboarding refetch fails after success", async () => {
+    const persistedHotel = { ...baseHotel, is_published: true, description: "Persisted description" };
     (useQuery as jest.Mock).mockReturnValue({
       data: baseHotel,
       isLoading: false,
     });
-    (updateHotel as jest.Mock).mockResolvedValue({ ...baseHotel, is_published: true });
+    (updateHotel as jest.Mock).mockResolvedValue(persistedHotel);
     refetchOnboardingStatus.mockRejectedValueOnce(new Error("refresh failed"));
 
     render(<PublicPageSettings />);
@@ -216,7 +223,8 @@ describe("PublicPageSettings publish sync", () => {
       });
     });
 
-    expect(setQueryData).toHaveBeenCalledTimes(1);
-    expect(setQueryData).toHaveBeenCalledWith(["hotel:owner", "user-123"], { ...baseHotel, is_published: true });
+    expect(setQueryData).toHaveBeenCalledTimes(2);
+    expect(setQueryData).toHaveBeenNthCalledWith(1, ["hotel:owner", "user-123"], { ...baseHotel, is_published: true });
+    expect(setQueryData).toHaveBeenNthCalledWith(2, ["hotel:owner", "user-123"], persistedHotel);
   });
 });

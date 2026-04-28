@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { OnboardingStatusProvider } from "../OnboardingStatusContext";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import type { HotelRecord } from "@/lib/supabase/hotels";
@@ -24,6 +25,26 @@ const Consumer = () => {
 };
 
 describe("OnboardingStatusProvider", () => {
+  const renderWithProvider = () => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+        },
+      },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <OnboardingStatusProvider>
+          <Consumer />
+        </OnboardingStatusProvider>
+      </QueryClientProvider>,
+    );
+
+    return queryClient;
+  };
+
   beforeEach(() => {
     fetchHotelByOwnerMock.mockReset();
   });
@@ -31,11 +52,7 @@ describe("OnboardingStatusProvider", () => {
   it("marks onboarding as required when no hotel exists", async () => {
     fetchHotelByOwnerMock.mockResolvedValue(null);
 
-    render(
-      <OnboardingStatusProvider>
-        <Consumer />
-      </OnboardingStatusProvider>,
-    );
+    renderWithProvider();
 
     await waitFor(() => expect(screen.getByTestId("requires").textContent).toBe("yes"));
     expect(screen.getByTestId("draft").textContent).toBe("no");
@@ -45,13 +62,30 @@ describe("OnboardingStatusProvider", () => {
   it("detects published hotels", async () => {
     fetchHotelByOwnerMock.mockResolvedValue({ is_published: true } as HotelRecord);
 
-    render(
-      <OnboardingStatusProvider>
-        <Consumer />
-      </OnboardingStatusProvider>,
-    );
+    renderWithProvider();
 
     await waitFor(() => expect(screen.getByTestId("published").textContent).toBe("yes"));
+    expect(screen.getByTestId("requires").textContent).toBe("no");
+  });
+
+  it("updates status when the hotel owner query cache changes", async () => {
+    const draftHotel = { id: "hotel-123", is_published: false } as HotelRecord;
+    fetchHotelByOwnerMock.mockResolvedValue(draftHotel);
+
+    const queryClient = renderWithProvider();
+
+    await waitFor(() => expect(screen.getByTestId("draft").textContent).toBe("yes"));
+    expect(screen.getByTestId("published").textContent).toBe("no");
+
+    act(() => {
+      queryClient.setQueryData(["hotel:owner", "user-123"], {
+        ...draftHotel,
+        is_published: true,
+      });
+    });
+
+    await waitFor(() => expect(screen.getByTestId("published").textContent).toBe("yes"));
+    expect(screen.getByTestId("draft").textContent).toBe("no");
     expect(screen.getByTestId("requires").textContent).toBe("no");
   });
 });

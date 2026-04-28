@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useMemo } from "react";
 import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { fetchHotelByOwner, type HotelRecord } from "@/domains/hotels";
 import { useAuth } from "@/hooks/useAuth";
 import { getOnboardingTasksProgress, type OnboardingTask } from "@/lib/utils/onboardingMappers";
@@ -24,53 +25,42 @@ export const OnboardingStatusContext = createContext<OnboardingStatusContextValu
 
 export function OnboardingStatusProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const [hotel, setHotel] = useState<HotelRecord | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const hasLoadedOnceRef = useRef(false);
+  const userId = user?.id;
 
-  const loadStatus = useCallback(async () => {
-    if (!user) {
-      setHotel(null);
-      setError(null);
-      setLoading(false);
-      setIsRefreshing(false);
-      hasLoadedOnceRef.current = true;
+  const {
+    data: hotel = null,
+    error: queryError,
+    isFetching,
+    isLoading,
+    refetch: refetchHotel,
+  } = useQuery<HotelRecord | null, Error>({
+    queryKey: ["hotel:owner", userId],
+    queryFn: () => {
+      if (!userId) return null;
+      return fetchHotelByOwner(userId);
+    },
+    enabled: Boolean(userId),
+  });
+
+  const refetch = useCallback(async () => {
+    if (!userId) {
       return;
     }
 
-    try {
-      if (!hasLoadedOnceRef.current) {
-        setLoading(true);
-      } else {
-        setIsRefreshing(true);
-      }
-      setError(null);
-      const record = await fetchHotelByOwner(user.id);
-      setHotel(record ?? null);
-    } catch (err) {
-      setHotel(null);
-      setError(err instanceof Error ? err.message : "Não foi possível carregar o status do hotel.");
-    } finally {
-      hasLoadedOnceRef.current = true;
-      setLoading(false);
-      setIsRefreshing(false);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    loadStatus();
-  }, [loadStatus]);
+    await refetchHotel();
+  }, [refetchHotel, userId]);
 
   const value = useMemo<OnboardingStatusContextValue>(() => {
     const hasPublishedHotel = Boolean(hotel?.is_published);
     const hasDraft = Boolean(hotel && !hotel.is_published);
     const { tasks, allTasksDone } = getOnboardingTasksProgress(hotel);
     const readyToPublish = !hasPublishedHotel && allTasksDone;
+    const loading = Boolean(userId) && isLoading;
+    const error = queryError ? queryError.message : null;
+
     return {
       loading,
-      isRefreshing,
+      isRefreshing: Boolean(userId) && isFetching && !isLoading,
       hotel,
       hasDraft,
       hasPublishedHotel,
@@ -79,9 +69,9 @@ export function OnboardingStatusProvider({ children }: { children: ReactNode }) 
       readyToPublish,
       requiresOnboarding: !hasPublishedHotel && !allTasksDone && !error,
       error,
-      refetch: loadStatus,
+      refetch,
     };
-  }, [error, hotel, isRefreshing, loadStatus, loading]);
+  }, [hotel, isFetching, isLoading, queryError, refetch, userId]);
 
   return (
     <OnboardingStatusContext.Provider value={value}>{children}</OnboardingStatusContext.Provider>

@@ -1,8 +1,9 @@
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Step3Requirements } from "../steps/Step3Requirements";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import type { Step1Data, Step2Data } from "@/lib/schemas/onboardingSchemas";
-import { OnboardingStatusProvider } from "@/contexts/OnboardingStatusContext";
+import { checkSlugAvailability, publishHotel, uploadHotelCover } from "@/domains/hotels";
 
 afterEach(() => {
   act(() => {
@@ -53,6 +54,12 @@ jest.mock("@/components/onboarding/OnboardingSummary", () => ({
   OnboardingSummary: () => <div data-testid="summary" />,
 }));
 
+jest.mock("@/domains/hotels", () => ({
+  checkSlugAvailability: jest.fn(),
+  publishHotel: jest.fn(),
+  uploadHotelCover: jest.fn(),
+}));
+
 const refetchOnboardingStatusMock = jest.fn().mockResolvedValue(undefined);
 
 jest.mock("@/hooks/useOnboardingStatus", () => ({
@@ -71,6 +78,24 @@ jest.mock("@/hooks/useOnboardingStatus", () => ({
 }));
 
 describe("Step3Requirements", () => {
+  const renderWithQueryClient = () => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+        },
+      },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Step3Requirements />
+      </QueryClientProvider>,
+    );
+
+    return queryClient;
+  };
+
   const setupStore = () => {
     act(() => {
       useOnboardingStore.setState({
@@ -84,13 +109,20 @@ describe("Step3Requirements", () => {
   beforeEach(() => {
     refetchOnboardingStatusMock.mockClear();
     refetchOnboardingStatusMock.mockResolvedValue(undefined);
+    (checkSlugAvailability as jest.Mock).mockResolvedValue({ available: true, suggestions: [] });
+    (publishHotel as jest.Mock).mockResolvedValue({
+      id: "hotel-123",
+      slug: "hotel-teste",
+      original_slug: "hotel-teste",
+      is_published: true,
+    });
+    (uploadHotelCover as jest.Mock).mockResolvedValue("https://example.com/cover.webp");
+    jest.spyOn(window, "open").mockImplementation(() => null);
   });
 
   it("updates the onboarding store as the description changes", async () => {
     setupStore();
-    render(
-      <Step3Requirements />
-    );
+    renderWithQueryClient();
 
     const textarea = screen.getByLabelText(/Descreva seu hotel/i);
 
@@ -104,5 +136,33 @@ describe("Step3Requirements", () => {
         "Descrição com pelo menos quarenta caracteres para teste."
       );
     }, { timeout: 3000 });
+  });
+
+  it("stores the published hotel in the owner query cache before refetching onboarding status", async () => {
+    setupStore();
+    const queryClient = renderWithQueryClient();
+    const setQueryDataSpy = jest.spyOn(queryClient, "setQueryData");
+
+    fireEvent.change(screen.getByLabelText(/Descreva seu hotel/i), {
+      target: { value: "Descrição com pelo menos quarenta caracteres para publicar." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Publicar agora/i }));
+
+    await waitFor(() => {
+      expect(publishHotel).toHaveBeenCalled();
+    });
+
+    const publishedHotel = {
+      id: "hotel-123",
+      slug: "hotel-teste",
+      original_slug: "hotel-teste",
+      is_published: true,
+    };
+
+    expect(setQueryDataSpy).toHaveBeenCalledWith(["hotel:owner", "user-1"], publishedHotel);
+    expect(refetchOnboardingStatusMock).toHaveBeenCalledTimes(1);
+    expect(setQueryDataSpy.mock.invocationCallOrder[0]).toBeLessThan(
+      refetchOnboardingStatusMock.mock.invocationCallOrder[0],
+    );
   });
 });

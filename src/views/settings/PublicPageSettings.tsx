@@ -240,7 +240,11 @@ const PublicPageSettings = () => {
                 const newPublishedState = !hotel.is_published;
                 queryClient.setQueryData(["hotel:owner", user?.id], { ...hotel, is_published: newPublishedState });
                 updateHotel(hotel.id, { is_published: newPublishedState } as Parameters<typeof updateHotel>[1])
-                  .then(async () => {
+                  .then(async (updatedHotel) => {
+                    queryClient.setQueryData(
+                      ["hotel:owner", user?.id],
+                      updatedHotel ?? { ...hotel, is_published: newPublishedState },
+                    );
                     try {
                       await refetchOnboardingStatus();
                     } catch {

@@ -1,6 +1,7 @@
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BadgeCheck, CheckCircle2, ExternalLink, Loader2, Rocket, Upload, X, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ const normalizeStep3Values = (values: Partial<Step3Data>): Step3Data => ({
 export function Step3Requirements({ onExit }: { onExit?: () => void }) {
   const router = useRouter();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const { refetch: refetchOnboardingStatus } = useOnboardingStatus();
   const {
     step1Data,
@@ -279,6 +281,7 @@ export function Step3Requirements({ onExit }: { onExit?: () => void }) {
           slug: published.slug,
           originalSlug: published.original_slug,
         });
+        queryClient.setQueryData(["hotel:owner", user.id], published);
       }
 
       const resolvedSlug = published?.slug ?? finalSlug;
