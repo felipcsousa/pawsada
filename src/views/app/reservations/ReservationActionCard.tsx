@@ -342,17 +342,26 @@ function buildActionsForReservation(reservation: ReservationRecord): UnifiedActi
 }
 
 function getContextMessage(reservation: ReservationRecord): string | null {
-    const { status, stay_status, check_in_date, check_out_date } = reservation;
+    const { status, stay_status, check_in_date, check_out_date, check_in_window_start, check_out_window_start } = reservation;
     const effectiveStayStatus = stay_status ?? "not_arrived";
+
+    /** Normalize "HH:mm:ss" or "HH:mm" to "HH:mm" */
+    const toHHMM = (v: string | null): string | null => {
+        if (!v) return null;
+        const m = v.match(/^(\d{2}:\d{2})/);
+        return m ? m[1] : null;
+    };
 
     if (status === "confirmed" && effectiveStayStatus === "not_arrived") {
         const formattedDate = format(parseISO(check_in_date), "dd 'de' MMMM", { locale: ptBR });
-        return `Chegada prevista: ${formattedDate}`;
+        const time = toHHMM(check_in_window_start);
+        return time ? `Chegada prevista: ${formattedDate} às ${time}` : `Chegada prevista: ${formattedDate}`;
     }
 
     if (status === "confirmed" && effectiveStayStatus === "checked_in") {
         const formattedDate = format(parseISO(check_out_date), "dd 'de' MMMM", { locale: ptBR });
-        return `Saída prevista: ${formattedDate}`;
+        const time = toHHMM(check_out_window_start);
+        return time ? `Saída prevista: ${formattedDate} às ${time}` : `Saída prevista: ${formattedDate}`;
     }
 
     return null;

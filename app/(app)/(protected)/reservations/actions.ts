@@ -81,6 +81,7 @@ type UpdateReservationDatesParams = {
   reservationId: string;
   newCheckInDate: string;
   newCheckOutDate: string;
+  newCheckInWindowStart?: string | null;
   recalculatePrice: boolean;
   priceAdjustmentReason?: string | null;
 };
@@ -387,6 +388,7 @@ export async function updateReservationDates(params: UpdateReservationDatesParam
   const updates: TablesUpdate<"hotel_reservations"> = {
     check_in_date: params.newCheckInDate,
     check_out_date: params.newCheckOutDate,
+    check_in_window_start: params.newCheckInWindowStart ?? null,
     updated_at: new Date().toISOString(),
   };
 

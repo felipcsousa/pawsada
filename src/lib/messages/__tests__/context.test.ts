@@ -58,4 +58,71 @@ describe("buildMessageContext", () => {
     expect(context.check_in_time).toBe("14:00");
     expect(context.check_out_time).toBe("12:00");
   });
+
+  it("Given reservation check_in_window_start then uses it over hotel check_in_time", () => {
+    const reservation = baseReservation({
+      check_in_window_start: "16:30",
+    });
+    const hotel = {
+      name: "Hotel",
+      check_in_time: "14:00",
+      check_out_time: "12:00",
+    } as HotelRecord;
+
+    const context = buildMessageContext({ reservation, hotel });
+
+    expect(context.check_in_time).toBe("16:30");
+  });
+
+  it("Given reservation check_in_window_start with seconds then normalizes to HH:mm", () => {
+    const reservation = baseReservation({
+      check_in_window_start: "14:00:00",
+    });
+    const hotel = {
+      name: "Hotel",
+      check_in_time: "12:00",
+      check_out_time: "10:00",
+    } as HotelRecord;
+
+    const context = buildMessageContext({ reservation, hotel });
+
+    expect(context.check_in_time).toBe("14:00");
+  });
+
+  it("Given null reservation window and null hotel time then falls back to 'a combinar'", () => {
+    const reservation = baseReservation();
+    const hotel = {
+      name: "Hotel",
+      check_in_time: null,
+      check_out_time: null,
+    } as unknown as HotelRecord;
+
+    const context = buildMessageContext({ reservation, hotel });
+
+    expect(context.check_in_time).toBe("a combinar");
+    expect(context.check_out_time).toBe("a combinar");
+  });
+
+  it("Given reservation check_out_window_start then uses it over hotel check_out_time", () => {
+    const reservation = baseReservation({
+      check_out_window_start: "11:00",
+    });
+    const hotel = {
+      name: "Hotel",
+      check_in_time: "14:00",
+      check_out_time: "12:00",
+    } as HotelRecord;
+
+    const context = buildMessageContext({ reservation, hotel });
+
+    expect(context.check_out_time).toBe("11:00");
+  });
+
+  it("Given no hotel then falls back to 'a combinar' for times", () => {
+    const reservation = baseReservation();
+    const context = buildMessageContext({ reservation, hotel: null });
+
+    expect(context.check_in_time).toBe("a combinar");
+    expect(context.check_out_time).toBe("a combinar");
+  });
 });

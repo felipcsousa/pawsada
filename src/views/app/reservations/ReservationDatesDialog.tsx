@@ -21,6 +21,7 @@ type ReservationDatesDialogProps = {
     reservationId: string;
     newCheckInDate: string;
     newCheckOutDate: string;
+    newCheckInWindowStart?: string | null;
     recalculatePrice: boolean;
     priceAdjustmentReason?: string | null;
   }) => void;
@@ -35,6 +36,7 @@ export function ReservationDatesDialog({
 }: ReservationDatesDialogProps) {
   const [checkInDate, setCheckInDate] = useState("");
   const [checkOutDate, setCheckOutDate] = useState("");
+  const [checkInWindowStart, setCheckInWindowStart] = useState("");
   const [recalculatePrice, setRecalculatePrice] = useState(true);
   const [priceReason, setPriceReason] = useState("");
 
@@ -42,6 +44,9 @@ export function ReservationDatesDialog({
     if (!reservation) return;
     setCheckInDate(reservation.check_in_date);
     setCheckOutDate(reservation.check_out_date);
+    // Show HH:mm from window_start (which may be null, "HH:mm", or "HH:mm:ss")
+    const normalized = reservation.check_in_window_start?.slice(0, 5) ?? "";
+    setCheckInWindowStart(normalized);
     setRecalculatePrice(true);
     setPriceReason("");
   }, [reservation]);
@@ -104,6 +109,18 @@ export function ReservationDatesDialog({
             onChange={(event) => setCheckOutDate(event.target.value)}
           />
         </div>
+      </div>
+
+      <div className="space-y-1">
+        <Label htmlFor="reservation-checkin-time">Horário previsto de chegada</Label>
+        <Input
+          id="reservation-checkin-time"
+          type="time"
+          value={checkInWindowStart}
+          onChange={(event) => setCheckInWindowStart(event.target.value)}
+          placeholder="Ex.: 14:00"
+        />
+        <p className="text-xs text-ink-500">Deixe vazio para usar o horário padrão do hotel.</p>
       </div>
 
       {datesInvalid ? (
@@ -177,6 +194,7 @@ export function ReservationDatesDialog({
             reservationId: reservation.id,
             newCheckInDate: checkInDate,
             newCheckOutDate: checkOutDate,
+            newCheckInWindowStart: checkInWindowStart || null,
             recalculatePrice,
             priceAdjustmentReason: priceReason.trim() ? priceReason.trim() : null,
           })

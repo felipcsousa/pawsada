@@ -552,6 +552,7 @@ export default function ReservationsPage() {
       reservationId: string;
       newCheckInDate: string;
       newCheckOutDate: string;
+      newCheckInWindowStart?: string | null;
       recalculatePrice: boolean;
       priceAdjustmentReason?: string | null;
     }) => {

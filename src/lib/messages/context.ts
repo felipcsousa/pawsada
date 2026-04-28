@@ -25,6 +25,29 @@ function formatShortDate(isoDate: string) {
   return format(parseISO(isoDate), "dd/MM", { locale: ptBR });
 }
 
+/** Normalizes "HH:mm:ss" or "HH:mm" to "HH:mm". Returns null for empty/null. */
+function normalizeToHHMM(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const match = value.match(/^(\d{2}:\d{2})(?::\d{2})?$/);
+  return match ? match[1] : null;
+}
+
+/** Resolves check-in time: reservation-level takes precedence, then hotel fallback. */
+function resolveCheckInTime(
+  reservationWindowStart: string | null,
+  hotelCheckInTime: string | null | undefined,
+): string {
+  return normalizeToHHMM(reservationWindowStart) ?? normalizeToHHMM(hotelCheckInTime) ?? "a combinar";
+}
+
+/** Resolves check-out time: reservation-level takes precedence, then hotel fallback. */
+function resolveCheckOutTime(
+  reservationWindowStart: string | null,
+  hotelCheckOutTime: string | null | undefined,
+): string {
+  return normalizeToHHMM(reservationWindowStart) ?? normalizeToHHMM(hotelCheckOutTime) ?? "a combinar";
+}
+
 function getPetNames(reservation: ReservationRecord) {
   const details = Array.isArray(reservation.pet_details)
     ? (reservation.pet_details as Array<{ name?: string | null }>)
@@ -49,8 +72,8 @@ export function buildMessageContext({ reservation, hotel, wing }: BuildMessageCo
     nights: String(nights),
     pet_count: petCountLabel,
     pets_summary: petsSummary,
-    check_in_time: hotel?.check_in_time ?? "a combinar",
-    check_out_time: hotel?.check_out_time ?? "a combinar",
+    check_in_time: resolveCheckInTime(reservation.check_in_window_start, hotel?.check_in_time),
+    check_out_time: resolveCheckOutTime(reservation.check_out_window_start, hotel?.check_out_time),
     total_amount: formatCurrencyBRL(reservation.total_amount),
     wing_name: wing?.name ?? "a definir",
   };
