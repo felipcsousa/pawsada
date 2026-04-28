@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
+import { Analytics } from "@/domains/platform/analytics";
 
 export default function ErrorBoundary({
   error,
@@ -13,7 +14,12 @@ export default function ErrorBoundary({
 }) {
   useEffect(() => {
     // Log the error to an error reporting service
-    console.error("Application error:", error);
+    if (process.env.NODE_ENV !== "production") {
+      console.error("Application error:", error);
+    }
+    Analytics.error("application_error", {
+      digest: error.digest,
+    });
   }, [error]);
 
   return (
