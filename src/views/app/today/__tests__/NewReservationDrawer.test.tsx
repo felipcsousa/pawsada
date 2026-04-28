@@ -47,8 +47,8 @@ jest.mock("@/components/ui/drawer", () => ({
 }));
 
 jest.mock("@/components/tutors/TutorCombobox", () => ({
-  TutorCombobox: ({ onCreateNew }: { onCreateNew: (name: string) => void }) => (
-    <button onClick={() => onCreateNew("Maria")}>Criar Maria</button>
+  TutorCombobox: ({ onCreateNew, inline: _inline }: { onCreateNew: (name: string) => void; inline?: boolean }) => (
+    <button data-testid="tutor-combobox" data-inline={_inline ? "true" : undefined} onClick={() => onCreateNew("Maria")}>Criar Maria</button>
   ),
 }));
 
@@ -94,6 +94,28 @@ describe("NewReservationDrawer", () => {
     await waitFor(() => {
       expect(createInternalReservation).toHaveBeenCalled();
     });
+  });
+
+  it("passes inline prop to TutorCombobox to avoid nested popover", () => {
+    render(
+      <NewReservationDrawer
+        open
+        onOpenChange={() => undefined}
+        hotel={{ id: "hotel-1", is_published: true } as unknown as HotelRecord}
+        wings={[
+          {
+            id: "wing-1",
+            name: "Ala Teste",
+          } as unknown as WingAvailabilityPayload,
+        ]}
+        availabilityStart="2024-06-01"
+        availabilityEnd="2024-06-30"
+        onCreated={() => undefined}
+      />,
+    );
+
+    const combobox = screen.getByTestId("tutor-combobox");
+    expect(combobox).toHaveAttribute("data-inline", "true");
   });
 
   it("shows inline error when tutor name has fewer than 3 characters in create mode", () => {

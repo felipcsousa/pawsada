@@ -29,32 +29,17 @@ type TutorComboboxProps = {
     id?: string;
     required?: boolean;
     "aria-invalid"?: boolean;
+    /** When true, renders search input and results inline instead of a floating popover.
+     *  Use inside drawers/sheets to avoid nested floating surface conflicts. */
+    inline?: boolean;
 };
 
-export function TutorCombobox({
-    value,
-    onChange,
-    onCreateNew,
-    hotelId,
-    id,
-    required,
-    "aria-invalid": ariaInvalid,
-}: TutorComboboxProps) {
-    const [open, setOpen] = useState(false);
+function useTutorSearch(hotelId: string) {
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<TutorSearchResult[]>([]);
     const [isSearching, setIsSearching] = useState(false);
     const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-    const createNewTriggeredRef = useRef(false);
 
-    // Reset create-new guard when popover opens
-    useEffect(() => {
-        if (open) {
-            createNewTriggeredRef.current = false;
-        }
-    }, [open]);
-
-    // Debounced search
     useEffect(() => {
         if (debounceTimerRef.current) {
             clearTimeout(debounceTimerRef.current);
@@ -87,6 +72,38 @@ export function TutorCombobox({
         };
     }, [query, hotelId]);
 
+    return { query, setQuery, results, setResults, isSearching };
+}
+
+function formatLastReservation(dateString: string | null) {
+    if (!dateString) return "Sem reservas";
+    try {
+        const date = parseISO(dateString);
+        return format(date, "MMM/yy", { locale: ptBR });
+    } catch {
+        return "Data inválida";
+    }
+}
+
+export function TutorCombobox({
+    value,
+    onChange,
+    onCreateNew,
+    hotelId,
+    id,
+    required,
+    "aria-invalid": ariaInvalid,
+    inline = false,
+}: TutorComboboxProps) {
+    const [open, setOpen] = useState(false);
+    const { query, setQuery, results, setResults, isSearching } = useTutorSearch(hotelId);
+    const createNewTriggeredRef = useRef(false);
+    const clearButtonClassName = "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl opacity-50 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500";
+
+    useEffect(() => {
+        createNewTriggeredRef.current = false;
+    }, [query]);
+
     const handleSelectTutor = (tutor: TutorSearchResult) => {
         onChange(tutor);
         setQuery("");
@@ -109,18 +126,127 @@ export function TutorCombobox({
         setResults([]);
     };
 
-    const formatLastReservation = (dateString: string | null) => {
-        if (!dateString) return "Sem reservas";
-        try {
-            const date = parseISO(dateString);
-            return format(date, "MMM/yy", { locale: ptBR });
-        } catch {
-            return "Data inválida";
-        }
-    };
-
     const showCreateNewOption = query.length >= 2 && results.length === 0 && !isSearching;
 
+    const renderResults = () => (
+        <CommandList>
+            {isSearching ? (
+                <div className="py-6 text-center text-sm text-ink-500">
+                    Buscando...
+                </div>
+            ) : results.length > 0 ? (
+                <CommandGroup>
+                    {results.map((tutor) => (
+                        <CommandItem
+                            key={tutor.id}
+                            value={tutor.full_name}
+                            keywords={[
+                                tutor.whatsapp,
+                                tutor.email ?? "",
+                                String(tutor.pet_count),
+                            ]}
+                            onSelect={() => handleSelectTutor(tutor)}
+                            className="cursor-pointer"
+                        >
+                            <div className="flex flex-1 flex-col gap-1">
+                                <div className="flex items-center gap-2">
+                                    <Check
+                                        className={cn(
+                                            "h-4 w-4",
+                                            value?.id === tutor.id
+                                                ? "opacity-100"
+                                                : "opacity-0"
+                                        )}
+                                    />
+                                    <span className="font-medium">{tutor.full_name}</span>
+                                </div>
+                                <div className="ml-6 flex items-center gap-2 text-xs text-ink-500">
+                                    <span>{tutor.whatsapp}</span>
+                                    {tutor.email && <span>• {tutor.email}</span>}
+                                </div>
+                                <div className="ml-6 flex items-center gap-2 text-xs text-ink-400">
+                                    <span>{tutor.pet_count} pet(s)</span>
+                                    <span>•</span>
+                                    <span>
+                                        Última: {formatLastReservation(tutor.last_reservation_date)}
+                                    </span>
+                                </div>
+                            </div>
+                        </CommandItem>
+                    ))}
+                </CommandGroup>
+            ) : query.length >= 2 ? (
+                <>
+                    <div className="py-6 text-center text-sm text-ink-500">
+                        Nenhum tutor encontrado
+                    </div>
+                    {showCreateNewOption && (
+                        <CommandGroup>
+                            <CommandItem
+                                value={query}
+                                onSelect={handleCreateNew}
+                                onClick={handleCreateNew}
+                                className="mt-2 cursor-pointer border-t border-ink-100 bg-brand-50/50"
+                            >
+                                <Plus className="mr-2 h-4 w-4 text-brand-600" />
+                                <span className="text-brand-700">
+                                    Criar novo tutor &quot;{query}&quot;
+                                </span>
+                            </CommandItem>
+                        </CommandGroup>
+                    )}
+                </>
+            ) : (
+                <div className="py-6 text-center text-sm text-ink-500">
+                    Digite pelo menos 2 caracteres para buscar
+                </div>
+            )}
+        </CommandList>
+    );
+
+    // Inline mode: no Popover, search input and results rendered directly
+    if (inline) {
+        if (value) {
+            return (
+                <div className="flex items-center gap-2">
+                    <span className="flex-1 rounded-xl border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-900">
+                        {value.full_name}
+                    </span>
+                    <button
+                        type="button"
+                        aria-label="Limpar tutor selecionado"
+                        className={clearButtonClassName}
+                        onClick={handleClear}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                handleClear();
+                            }
+                        }}
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
+                </div>
+            );
+        }
+
+        return (
+            <div className="space-y-2">
+                <Command shouldFilter={false} className="rounded-xl border border-ink-200">
+                    <CommandInput
+                        aria-label="Buscar tutor..."
+                        id={id}
+                        placeholder="Buscar por nome, WhatsApp ou e-mail..."
+                        value={query}
+                        onValueChange={setQuery}
+                    />
+                    {query.length >= 2 && renderResults()}
+                </Command>
+            </div>
+        );
+    }
+
+    // Default: Popover mode
     return (
         <div className="space-y-2">
             <Popover open={open} onOpenChange={setOpen}>
@@ -153,7 +279,7 @@ export function TutorCombobox({
                     <button
                         type="button"
                         aria-label="Limpar tutor selecionado"
-                        className="ml-1 shrink-0 rounded-sm p-1 opacity-50 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                        className={cn("ml-1", clearButtonClassName)}
                         onClick={(e) => {
                             e.stopPropagation();
                             handleClear();
@@ -178,79 +304,7 @@ export function TutorCombobox({
                             value={query}
                             onValueChange={setQuery}
                         />
-                        <CommandList>
-                            {isSearching ? (
-                                <div className="py-6 text-center text-sm text-ink-500">
-                                    Buscando...
-                                </div>
-                            ) : results.length > 0 ? (
-                                <CommandGroup>
-                                    {results.map((tutor) => (
-                                        <CommandItem
-                                            key={tutor.id}
-                                            value={tutor.full_name}
-                                            keywords={[
-                                                tutor.whatsapp,
-                                                tutor.email ?? "",
-                                                String(tutor.pet_count),
-                                            ]}
-                                            onSelect={() => handleSelectTutor(tutor)}
-                                            className="cursor-pointer"
-                                        >
-                                            <div className="flex flex-1 flex-col gap-1">
-                                                <div className="flex items-center gap-2">
-                                                    <Check
-                                                        className={cn(
-                                                            "h-4 w-4",
-                                                            value?.id === tutor.id
-                                                                ? "opacity-100"
-                                                                : "opacity-0"
-                                                        )}
-                                                    />
-                                                    <span className="font-medium">{tutor.full_name}</span>
-                                                </div>
-                                                <div className="ml-6 flex items-center gap-2 text-xs text-ink-500">
-                                                    <span>{tutor.whatsapp}</span>
-                                                    {tutor.email && <span>• {tutor.email}</span>}
-                                                </div>
-                                                <div className="ml-6 flex items-center gap-2 text-xs text-ink-400">
-                                                    <span>{tutor.pet_count} pet(s)</span>
-                                                    <span>•</span>
-                                                    <span>
-                                                        Última: {formatLastReservation(tutor.last_reservation_date)}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            ) : query.length >= 2 ? (
-                                <>
-                                    <div className="py-6 text-center text-sm text-ink-500">
-                                        Nenhum tutor encontrado
-                                    </div>
-                                    {showCreateNewOption && (
-                                        <CommandGroup>
-                                            <CommandItem
-                                                value={query}
-                                                onSelect={handleCreateNew}
-                                                onClick={handleCreateNew}
-                                                className="mt-2 cursor-pointer border-t border-ink-100 bg-brand-50/50"
-                                            >
-                                                <Plus className="mr-2 h-4 w-4 text-brand-600" />
-                                                <span className="text-brand-700">
-                                                    Criar novo tutor "{query}"
-                                                </span>
-                                            </CommandItem>
-                                        </CommandGroup>
-                                    )}
-                                </>
-                            ) : (
-                                <div className="py-6 text-center text-sm text-ink-500">
-                                    Digite pelo menos 2 caracteres para buscar
-                                </div>
-                            )}
-                        </CommandList>
+                        {renderResults()}
                     </Command>
                 </PopoverContent>
             </Popover>

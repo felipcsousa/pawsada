@@ -256,6 +256,7 @@ export function NewReservationDrawer({
                     hotelId={hotel?.id || ""}
                     required
                     aria-invalid={!!tutorError}
+                    inline
                   />
                   {tutorError && (
                     <p className="text-xs text-destructive" role="alert">{tutorError}</p>
