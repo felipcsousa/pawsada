@@ -259,5 +259,178 @@ describe("reservations supabase wrapper", () => {
 
             await expect(updateReservationStay(mockParams)).rejects.toThrow("Reserva não encontrada.");
         });
+
+        it("persists check_in_signature_status='collected' when signature was provided", async () => {
+            const mockParams = {
+                id: mockReservationId,
+                stayStatus: "checked_in" as const,
+                checkInSignatureStatus: "collected",
+            };
+
+            const mockCurrentReservation = {
+                id: mockReservationId,
+                stay_status: "not_arrived",
+                hotel_id: mockHotelId,
+                check_in_date: "2023-12-01",
+            };
+
+            const mockUpdatedReservation = {
+                ...mockCurrentReservation,
+                stay_status: "checked_in",
+                check_in_signature_status: "collected",
+            };
+
+            const mockSelect = jest.fn().mockReturnThis();
+            const mockEq = jest.fn().mockReturnThis();
+            const mockUpdate = jest.fn().mockReturnThis();
+
+            const mockMaybeSingle = jest.fn()
+                .mockResolvedValueOnce({ data: mockCurrentReservation, error: null })
+                .mockResolvedValueOnce({ data: mockUpdatedReservation, error: null });
+
+            (supabase.from as jest.Mock).mockReturnValue({
+                select: mockSelect,
+                eq: mockEq,
+                maybeSingle: mockMaybeSingle,
+                update: mockUpdate,
+            });
+
+            const result = await updateReservationStay(mockParams);
+
+            expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({
+                stay_status: "checked_in",
+                check_in_signature_status: "collected",
+            }));
+            expect(result).toEqual(mockUpdatedReservation);
+        });
+
+        it("persists check_in_signature_status='skipped' when no signature was provided", async () => {
+            const mockParams = {
+                id: mockReservationId,
+                stayStatus: "checked_in" as const,
+                checkInSignatureStatus: "skipped",
+            };
+
+            const mockCurrentReservation = {
+                id: mockReservationId,
+                stay_status: "not_arrived",
+                hotel_id: mockHotelId,
+                check_in_date: "2023-12-01",
+            };
+
+            const mockUpdatedReservation = {
+                ...mockCurrentReservation,
+                stay_status: "checked_in",
+                check_in_signature_status: "skipped",
+            };
+
+            const mockSelect = jest.fn().mockReturnThis();
+            const mockEq = jest.fn().mockReturnThis();
+            const mockUpdate = jest.fn().mockReturnThis();
+
+            const mockMaybeSingle = jest.fn()
+                .mockResolvedValueOnce({ data: mockCurrentReservation, error: null })
+                .mockResolvedValueOnce({ data: mockUpdatedReservation, error: null });
+
+            (supabase.from as jest.Mock).mockReturnValue({
+                select: mockSelect,
+                eq: mockEq,
+                maybeSingle: mockMaybeSingle,
+                update: mockUpdate,
+            });
+
+            const result = await updateReservationStay(mockParams);
+
+            expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({
+                stay_status: "checked_in",
+                check_in_signature_status: "skipped",
+            }));
+            expect(result).toEqual(mockUpdatedReservation);
+        });
+
+        it("defaults check_in_signature_status to 'skipped' for checked_in when not provided", async () => {
+            const mockParams = {
+                id: mockReservationId,
+                stayStatus: "checked_in" as const,
+            };
+
+            const mockCurrentReservation = {
+                id: mockReservationId,
+                stay_status: "not_arrived",
+                hotel_id: mockHotelId,
+                check_in_date: "2023-12-01",
+            };
+
+            const mockUpdatedReservation = {
+                ...mockCurrentReservation,
+                stay_status: "checked_in",
+                check_in_signature_status: "skipped",
+            };
+
+            const mockSelect = jest.fn().mockReturnThis();
+            const mockEq = jest.fn().mockReturnThis();
+            const mockUpdate = jest.fn().mockReturnThis();
+
+            const mockMaybeSingle = jest.fn()
+                .mockResolvedValueOnce({ data: mockCurrentReservation, error: null })
+                .mockResolvedValueOnce({ data: mockUpdatedReservation, error: null });
+
+            (supabase.from as jest.Mock).mockReturnValue({
+                select: mockSelect,
+                eq: mockEq,
+                maybeSingle: mockMaybeSingle,
+                update: mockUpdate,
+            });
+
+            await updateReservationStay(mockParams);
+
+            expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({
+                stay_status: "checked_in",
+                check_in_signature_status: "skipped",
+            }));
+        });
+
+        it("omits check_in_signature_status for non-check-in updates when not provided", async () => {
+            const mockParams = {
+                id: mockReservationId,
+                stayStatus: "checked_out" as const,
+            };
+
+            const mockCurrentReservation = {
+                id: mockReservationId,
+                stay_status: "checked_in",
+                hotel_id: mockHotelId,
+                check_in_date: "2023-12-01",
+            };
+
+            const mockUpdatedReservation = {
+                ...mockCurrentReservation,
+                stay_status: "checked_out",
+            };
+
+            const mockSelect = jest.fn().mockReturnThis();
+            const mockEq = jest.fn().mockReturnThis();
+            const mockUpdate = jest.fn().mockReturnThis();
+
+            const mockMaybeSingle = jest.fn()
+                .mockResolvedValueOnce({ data: mockCurrentReservation, error: null })
+                .mockResolvedValueOnce({ data: mockUpdatedReservation, error: null });
+
+            (supabase.from as jest.Mock).mockReturnValue({
+                select: mockSelect,
+                eq: mockEq,
+                maybeSingle: mockMaybeSingle,
+                update: mockUpdate,
+            });
+
+            await updateReservationStay(mockParams);
+
+            expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({
+                stay_status: "checked_out",
+            }));
+
+            const updateCall = mockUpdate.mock.calls[0][0];
+            expect(updateCall).not.toHaveProperty("check_in_signature_status");
+        });
     });
 });

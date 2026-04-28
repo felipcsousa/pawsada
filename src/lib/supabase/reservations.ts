@@ -69,6 +69,7 @@ export type ReservationStayUpdateInput = {
   noShowNote?: string | null;
   checkOutDate?: string | null;
   finalTotalAmount?: number | null;
+  checkInSignatureStatus?: string | null;
 };
 
 const getClient = (client?: SupabaseClient<Database>) => client ?? supabase;
@@ -343,6 +344,12 @@ export async function updateReservationStay(
 
   if (params.finalTotalAmount !== undefined) {
     updates.final_total_amount = params.finalTotalAmount;
+  }
+
+  if (params.checkInSignatureStatus !== undefined) {
+    updates.check_in_signature_status = params.checkInSignatureStatus;
+  } else if (params.stayStatus === "checked_in") {
+    updates.check_in_signature_status = "skipped";
   }
 
   return updateReservation(params.id, updates, client);

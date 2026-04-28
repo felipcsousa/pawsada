@@ -439,6 +439,9 @@ export default function ReservationsPage() {
                 ? payload.checkOutDate ?? reservation.check_out_date
                 : undefined,
             finalTotalAmount: payload.action === "check_out" ? payload.finalTotalAmount : undefined,
+            checkInSignatureStatus: payload.action === "check_in"
+              ? payload.signature ? "collected" : "skipped"
+              : undefined,
           });
 
           if (updated) {

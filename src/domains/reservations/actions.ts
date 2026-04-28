@@ -80,6 +80,7 @@ export async function updateReservationStayAction(params: {
   noShowNote?: string | null;
   checkOutDate?: string | null;
   finalTotalAmount?: number | null;
+  checkInSignatureStatus?: string | null;
 }) {
   const { user, serverClient } = await requireAuth(
     "É preciso estar autenticado para alterar a estadia da reserva.",
@@ -101,5 +102,6 @@ export async function updateReservationStayAction(params: {
     noShowNote: params.noShowNote,
     checkOutDate: params.checkOutDate,
     finalTotalAmount: params.finalTotalAmount,
+    checkInSignatureStatus: params.checkInSignatureStatus,
   }, serverClient);
 }

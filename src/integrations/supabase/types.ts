@@ -270,6 +270,7 @@ export type Database = {
           allocation_group_id: string | null
           check_in_date: string
           check_in_note: string | null
+          check_in_signature_status: string | null
           check_in_window_end: string | null
           check_in_window_start: string | null
           check_out_date: string
@@ -312,6 +313,7 @@ export type Database = {
           allocation_group_id?: string | null
           check_in_date: string
           check_in_note?: string | null
+          check_in_signature_status?: string | null
           check_in_window_end?: string | null
           check_in_window_start?: string | null
           check_out_date: string
@@ -354,6 +356,7 @@ export type Database = {
           allocation_group_id?: string | null
           check_in_date?: string
           check_in_note?: string | null
+          check_in_signature_status?: string | null
           check_in_window_end?: string | null
           check_in_window_start?: string | null
           check_out_date?: string

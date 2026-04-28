@@ -148,4 +148,71 @@ describe("domain reservations server actions", () => {
 
     expect(updateReservationStatus).not.toHaveBeenCalled();
   });
+
+  describe("check-in signature status forwarding", () => {
+    it("forwards checkInSignatureStatus='collected' when signature was provided", async () => {
+      const serverClient = makeServerClient();
+      (requireAuth as jest.Mock).mockResolvedValue({ user: mockUser, serverClient });
+      (updateReservationStay as jest.Mock).mockResolvedValue({ id: "res-1" });
+
+      await updateReservationStayAction({
+        reservationId: "res-1",
+        stayStatus: "checked_in",
+        actualCheckInAt: "2026-04-22T00:00:00.000Z",
+        checkInSignatureStatus: "collected",
+      });
+
+      expect(updateReservationStay).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "res-1",
+          stayStatus: "checked_in",
+          checkInSignatureStatus: "collected",
+        }),
+        serverClient,
+      );
+    });
+
+    it("forwards checkInSignatureStatus='skipped' when no signature was provided", async () => {
+      const serverClient = makeServerClient();
+      (requireAuth as jest.Mock).mockResolvedValue({ user: mockUser, serverClient });
+      (updateReservationStay as jest.Mock).mockResolvedValue({ id: "res-1" });
+
+      await updateReservationStayAction({
+        reservationId: "res-1",
+        stayStatus: "checked_in",
+        actualCheckInAt: "2026-04-22T00:00:00.000Z",
+        checkInSignatureStatus: "skipped",
+      });
+
+      expect(updateReservationStay).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "res-1",
+          stayStatus: "checked_in",
+          checkInSignatureStatus: "skipped",
+        }),
+        serverClient,
+      );
+    });
+
+    it("passes undefined checkInSignatureStatus when not provided", async () => {
+      const serverClient = makeServerClient();
+      (requireAuth as jest.Mock).mockResolvedValue({ user: mockUser, serverClient });
+      (updateReservationStay as jest.Mock).mockResolvedValue({ id: "res-1" });
+
+      await updateReservationStayAction({
+        reservationId: "res-1",
+        stayStatus: "checked_in",
+        actualCheckInAt: "2026-04-22T00:00:00.000Z",
+      });
+
+      expect(updateReservationStay).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "res-1",
+          stayStatus: "checked_in",
+          checkInSignatureStatus: undefined,
+        }),
+        serverClient,
+      );
+    });
+  });
 });

@@ -341,6 +341,18 @@ export function ReservationDetailsDrawer({
                   <p className="text-[10px] text-ink-500 italic">{reservation.no_show_note}</p>
                 </div>
               )}
+              {reservation.actual_check_in_at && (
+                <div className="space-y-1">
+                  <p className="text-[10px] uppercase font-bold text-ink-400">Assinatura do responsável</p>
+                  <p className="text-xs font-semibold text-ink-900">
+                    {reservation.check_in_signature_status === "collected"
+                      ? "Coletada"
+                      : reservation.check_in_signature_status === "skipped"
+                        ? "Não coletada"
+                        : "Sem registro"}
+                  </p>
+                </div>
+              )}
             </div>
             {reservation.final_total_amount !== null && reservation.final_total_amount !== reservation.total_amount && (
               <div className="pt-3 border-t border-ink-100/60 mt-2">

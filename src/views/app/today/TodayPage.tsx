@@ -281,6 +281,7 @@ const TodayPage = () => {
             actualCheckInAt: payload.timestampIso,
             checkedInBy: actorId,
             checkInNote: payload.note ?? null,
+            checkInSignatureStatus: payload.signature ? "collected" : "skipped",
           });
 
           if (updated) {
