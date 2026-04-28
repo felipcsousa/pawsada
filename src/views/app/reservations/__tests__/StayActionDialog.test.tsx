@@ -102,4 +102,96 @@ describe("StayActionDialog", () => {
     const errorMessage = screen.queryByText(/A data\/hora deve ser próxima da data esperada de check-in/i);
     expect(errorMessage).not.toBeInTheDocument();
   });
+
+  it("defaults check-out timestamp to check_out_date noon, not actual_check_in_at", () => {
+    // Regression: when actual_check_out_at is null and actual_check_in_at is set,
+    // the timestamp input should default to a time based on check_out_date,
+    // NOT the check-in timestamp.
+    const reservationWithCheckIn = {
+      ...mockReservation,
+      actual_check_in_at: "2023-10-10T09:00:00Z",
+      actual_check_out_at: null,
+    } as unknown as ReservationRecord;
+
+    const pendingAction: PendingStayAction = {
+      reservation: reservationWithCheckIn,
+      action: "check_out",
+      groupReservations: [],
+    };
+
+    render(
+      <StayActionDialog
+        pendingAction={pendingAction}
+        onClose={mockOnClose}
+        onConfirm={mockOnConfirm}
+        isSubmitting={false}
+      />
+    );
+
+    const dateInput = screen.getByLabelText("Data e hora") as HTMLInputElement;
+
+    // The default should be based on check_out_date (2023-10-15), NOT actual_check_in_at (2023-10-10T09:00).
+    // We check that the date portion of the value is "2023-10-15", not "2023-10-10".
+    expect(dateInput.value).toMatch(/^2023-10-15/);
+  });
+
+  it("clamps same-day checkout default to at least actual_check_in_at", () => {
+    const sameDayReservation = {
+      ...mockReservation,
+      check_in_date: "2023-10-15",
+      check_out_date: "2023-10-15",
+      actual_check_in_at: "2023-10-15T16:00:00.000Z",
+      actual_check_out_at: null,
+    } as unknown as ReservationRecord;
+
+    const pendingAction: PendingStayAction = {
+      reservation: sameDayReservation,
+      action: "check_out",
+      groupReservations: [],
+    };
+
+    render(
+      <StayActionDialog
+        pendingAction={pendingAction}
+        onClose={mockOnClose}
+        onConfirm={mockOnConfirm}
+        isSubmitting={false}
+      />
+    );
+
+    const dateInput = screen.getByLabelText("Data e hora") as HTMLInputElement;
+
+    expect(dateInput.value).toMatch(/^2023-10-15/);
+
+    const errorEl = screen.queryByText(/O horário de check-out não pode ser anterior ao check-in real/i);
+    expect(errorEl).not.toBeInTheDocument();
+  });
+
+  it("preserves actual_check_out_at as default when it exists", () => {
+    const reservationWithCheckOut = {
+      ...mockReservation,
+      actual_check_in_at: "2023-10-10T09:00:00Z",
+      actual_check_out_at: "2023-10-15T14:30:00Z",
+    } as unknown as ReservationRecord;
+
+    const pendingAction: PendingStayAction = {
+      reservation: reservationWithCheckOut,
+      action: "check_out",
+      groupReservations: [],
+    };
+
+    render(
+      <StayActionDialog
+        pendingAction={pendingAction}
+        onClose={mockOnClose}
+        onConfirm={mockOnConfirm}
+        isSubmitting={false}
+      />
+    );
+
+    const dateInput = screen.getByLabelText("Data e hora") as HTMLInputElement;
+
+    // Should use the existing actual_check_out_at timestamp
+    expect(dateInput.value).toMatch(/^2023-10-15/);
+  });
 });

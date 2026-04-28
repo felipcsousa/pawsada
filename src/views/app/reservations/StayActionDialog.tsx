@@ -61,11 +61,22 @@ export function StayActionDialog({
   useEffect(() => {
     if (!reservation || !action) return;
     const now = new Date().toISOString();
+    const checkOutDateDefault = reservation.check_out_date
+      ? (() => {
+          const noonIso = reservation.check_out_date + "T12:00:00";
+          if (reservation.actual_check_in_at) {
+            return new Date(noonIso).getTime() < new Date(reservation.actual_check_in_at).getTime()
+              ? reservation.actual_check_in_at
+              : noonIso;
+          }
+          return noonIso;
+        })()
+      : now;
     const timestampDefault =
       action === "check_in"
         ? reservation.actual_check_in_at ?? now
         : action === "check_out"
-          ? reservation.actual_check_out_at ?? reservation.actual_check_in_at ?? now
+          ? reservation.actual_check_out_at ?? checkOutDateDefault
           : now;
     setTimestampLocal(toLocalDateTimeInput(timestampDefault));
     setCheckOutDate(reservation.check_out_date ?? "");
