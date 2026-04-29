@@ -188,6 +188,21 @@ jest.mock("@/domains/reservations", () => {
       startIso: "2025-01-06",
       endIso: "2025-01-20",
     }),
+    // Invalidation helpers – pass through to real implementations
+    invalidateReservationQueries: jest.fn((_qc: any, targets: any[]) => {
+      targets.forEach(({ queryKey }: any) => { _qc.invalidateQueries({ queryKey }); });
+    }),
+    todayBaseTargets: jest.fn((p: any) => [
+      { queryKey: ["today:reservations", p.hotelId, p.reservationRangeStart, p.reservationRangeEnd] },
+      { queryKey: ["hotel:reservations"] },
+      { queryKey: ["today:activity", p.hotelId, p.activitySince] },
+    ]),
+    todayStayTargets: jest.fn((p: any) => [
+      { queryKey: ["today:reservations", p.hotelId, p.reservationRangeStart, p.reservationRangeEnd] },
+      { queryKey: ["hotel:reservations"] },
+      { queryKey: ["today:activity", p.hotelId, p.activitySince] },
+      ...p.updatedReservationIds.filter(Boolean).map((id: string) => ({ queryKey: ["reservation:events", id] })),
+    ]),
     ReservationRecord: undefined as any,
     WingAvailabilityPayload: undefined as any,
   };

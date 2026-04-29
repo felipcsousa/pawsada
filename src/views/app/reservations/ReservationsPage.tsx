@@ -20,6 +20,12 @@ import {
 } from "@/domains/reservations";
 import { getAvailabilityWindow } from "@/domains/reservations";
 import {
+  invalidateReservationQueries,
+  reservationsFullTargets,
+  reservationsStayTargets,
+  reservationsCreateTargets,
+} from "@/domains/reservations";
+import {
   RESERVATION_FILTERS
 } from "../reservations/constants";
 import {
@@ -336,13 +342,14 @@ export default function ReservationsPage() {
       }),
     onSuccess: (_, variables) => {
       toast({ title: "Status atualizado", description: "Reserva atualizada com sucesso." });
-      queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
-      queryClient.invalidateQueries({
-        queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
-      });
-      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
-      queryClient.invalidateQueries({ queryKey: ["reservation:events", variables.id] });
+      invalidateReservationQueries(queryClient, reservationsFullTargets({
+        hotelId: hotel?.id,
+        startIso,
+        endIso,
+        availabilityStart: availabilityStartIso,
+        availabilityEnd: availabilityEndIso,
+        reservationId: variables.id,
+      }));
       setSelectedReservation((current) =>
         current && current.id === variables.id ? { ...current, status: variables.target } : current,
       );
@@ -470,17 +477,14 @@ export default function ReservationsPage() {
     },
     onSuccess: (updatedReservations) => {
       toast({ title: "Estadia atualizada", description: "Check-in/check-out registrado com sucesso." });
-      queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
-      queryClient.invalidateQueries({
-        queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
-      });
-      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
-      updatedReservations.forEach((updated) => {
-        if (updated?.id) {
-          queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
-        }
-      });
+      invalidateReservationQueries(queryClient, reservationsStayTargets({
+        hotelId: hotel?.id,
+        startIso,
+        endIso,
+        availabilityStart: availabilityStartIso,
+        availabilityEnd: availabilityEndIso,
+        updatedReservationIds: updatedReservations.map((r) => r?.id),
+      }));
       setSelectedReservation((current) => {
         if (!current) return current;
         const updated = updatedReservations.find((item) => item?.id === current.id);
@@ -529,13 +533,14 @@ export default function ReservationsPage() {
     },
     onSuccess: (updated) => {
       toast({ title: "Ala atualizada", description: "A reserva foi movida com sucesso." });
-      queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
-      queryClient.invalidateQueries({
-        queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
-      });
-      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
-      queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
+      invalidateReservationQueries(queryClient, reservationsFullTargets({
+        hotelId: hotel?.id,
+        startIso,
+        endIso,
+        availabilityStart: availabilityStartIso,
+        availabilityEnd: availabilityEndIso,
+        reservationId: updated.id,
+      }));
       setSelectedReservation((current) => (current?.id === updated.id ? { ...current, ...updated } : current));
     },
     onError: (error) => {
@@ -564,13 +569,14 @@ export default function ReservationsPage() {
     },
     onSuccess: (updated) => {
       toast({ title: "Datas atualizadas", description: "O período da reserva foi ajustado." });
-      queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
-      queryClient.invalidateQueries({
-        queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
-      });
-      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
-      queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
+      invalidateReservationQueries(queryClient, reservationsFullTargets({
+        hotelId: hotel?.id,
+        startIso,
+        endIso,
+        availabilityStart: availabilityStartIso,
+        availabilityEnd: availabilityEndIso,
+        reservationId: updated.id,
+      }));
       setSelectedReservation((current) => (current?.id === updated.id ? { ...current, ...updated } : current));
     },
     onError: (error) => {
@@ -598,13 +604,14 @@ export default function ReservationsPage() {
     },
     onSuccess: (updated) => {
       toast({ title: "Pets atualizados", description: "Dados dos pets salvos com sucesso." });
-      queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
-      queryClient.invalidateQueries({
-        queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
-      });
-      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
-      queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
+      invalidateReservationQueries(queryClient, reservationsFullTargets({
+        hotelId: hotel?.id,
+        startIso,
+        endIso,
+        availabilityStart: availabilityStartIso,
+        availabilityEnd: availabilityEndIso,
+        reservationId: updated.id,
+      }));
       setSelectedReservation((current) => (current?.id === updated.id ? { ...current, ...updated } : current));
     },
     onError: (error) => {
@@ -682,10 +689,13 @@ export default function ReservationsPage() {
   const isLoading = loadingHotel || loadingReservations;
 
   const handleReservationCreated = () => {
-    queryClient.invalidateQueries({ queryKey: ["hotel:reservations", hotel?.id, startIso, endIso] });
-    queryClient.invalidateQueries({
-      queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
-    });
+    invalidateReservationQueries(queryClient, reservationsCreateTargets({
+      hotelId: hotel?.id,
+      startIso,
+      endIso,
+      availabilityStart: availabilityStartIso,
+      availabilityEnd: availabilityEndIso,
+    }));
   };
 
   return (

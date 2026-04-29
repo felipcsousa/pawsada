@@ -46,3 +46,15 @@ export {
   SIGNATURE_CONSENT_TEXT,
   SIGNATURE_CONSENT_VERSION,
 } from "@/domains/reservations/signature-consent";
+
+export {
+  type InvalidationTarget,
+  invalidateReservationQueries,
+  todayBaseTargets,
+  todayStayTargets,
+  reservationsFullTargets,
+  reservationsStayTargets,
+  reservationsCreateTargets,
+  calendarStatusTargets,
+  calendarStayTargets,
+} from "@/domains/reservations/queryInvalidation";

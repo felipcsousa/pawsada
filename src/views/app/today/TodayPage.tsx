@@ -19,6 +19,7 @@ import { fetchHotelActivity, fetchReservations, updateReservationStay, type Rese
 import { buildWingCalendar, createCapacityContext } from "@/domains/reservations";
 import { type WingAvailabilityPayload } from "@/domains/reservations";
 import { getAvailabilityWindow } from "@/domains/reservations";
+import { invalidateReservationQueries, todayBaseTargets, todayStayTargets } from "@/domains/reservations";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext";
 import { cn } from "@/lib/utils";
@@ -255,9 +256,12 @@ const TodayPage = () => {
   };
 
   const handleBookingCreated = () => {
-    queryClient.invalidateQueries({ queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso] });
-    queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
-    queryClient.invalidateQueries({ queryKey: ["today:activity", hotelRecord?.id, activitySinceIso] });
+    invalidateReservationQueries(queryClient, todayBaseTargets({
+      hotelId: hotelRecord?.id,
+      reservationRangeStart: reservationRangeStartIso,
+      reservationRangeEnd: availabilityEndIso,
+      activitySince: activitySinceIso,
+    }));
   };
 
   const stayMutation = useMutation({
@@ -311,14 +315,13 @@ const TodayPage = () => {
     onSuccess: (updatedReservations) => {
       hookToast({ title: "Check-in registrado", description: "Chegada confirmada com sucesso." });
       Analytics.track("quick_checkin_completed", { reservation_count: updatedReservations.length });
-      queryClient.invalidateQueries({ queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso] });
-      queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:activity", hotelRecord?.id, activitySinceIso] });
-      updatedReservations.forEach((updated) => {
-        if (updated?.id) {
-          queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
-        }
-      });
+      invalidateReservationQueries(queryClient, todayStayTargets({
+        hotelId: hotelRecord?.id,
+        reservationRangeStart: reservationRangeStartIso,
+        reservationRangeEnd: availabilityEndIso,
+        activitySince: activitySinceIso,
+        updatedReservationIds: updatedReservations.map((r) => r?.id),
+      }));
     },
     onError: (error) => {
       hookToast({
@@ -328,9 +331,12 @@ const TodayPage = () => {
       });
       Analytics.track("quick_checkin_failed");
       // Invalidate queries so UI reflects any partially persisted updates
-      queryClient.invalidateQueries({ queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso] });
-      queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:activity", hotelRecord?.id, activitySinceIso] });
+      invalidateReservationQueries(queryClient, todayBaseTargets({
+        hotelId: hotelRecord?.id,
+        reservationRangeStart: reservationRangeStartIso,
+        reservationRangeEnd: availabilityEndIso,
+        activitySince: activitySinceIso,
+      }));
     },
     onSettled: () => {
       setPendingStayAction(null);

@@ -24,6 +24,11 @@ import {
   type ReservationRecord,
   type ReservationStatus,
 } from "@/domains/reservations";
+import {
+  invalidateReservationQueries,
+  calendarStatusTargets,
+  calendarStayTargets,
+} from "@/domains/reservations";
 import { updateReservationStatusAction, updateReservationStayAction } from "@/domains/reservations/actions";
 import { buildCalendarMonthModel } from "./utils";
 import type { CalendarStatusFilter } from "./types";
@@ -98,10 +103,7 @@ export default function CalendarPage() {
     },
     onSuccess: (_, variables) => {
       toast({ title: "Status atualizado", description: "Reserva atualizada com sucesso." });
-      queryClient.invalidateQueries({ queryKey: ["calendar:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
+      invalidateReservationQueries(queryClient, calendarStatusTargets());
       setSelectedReservation((current) =>
         current && current.id === variables.id ? { ...current, status: variables.target } : current,
       );
@@ -159,15 +161,9 @@ export default function CalendarPage() {
     },
     onSuccess: (updatedReservations) => {
       toast({ title: "Estadia atualizada", description: "Check-in/check-out registrado com sucesso." });
-      queryClient.invalidateQueries({ queryKey: ["calendar:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["hotel:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:reservations"] });
-      queryClient.invalidateQueries({ queryKey: ["today:activity"] });
-      updatedReservations.forEach((updated) => {
-        if (updated?.id) {
-          queryClient.invalidateQueries({ queryKey: ["reservation:events", updated.id] });
-        }
-      });
+      invalidateReservationQueries(queryClient, calendarStayTargets({
+        updatedReservationIds: updatedReservations.map((r) => r?.id),
+      }));
       setSelectedReservation((current) => {
         if (!current) return current;
         const updated = updatedReservations.find((item) => item?.id === current.id);
