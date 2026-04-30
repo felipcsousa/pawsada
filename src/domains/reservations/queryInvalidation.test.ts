@@ -9,6 +9,7 @@ import {
   calendarStatusTargets,
   calendarStayTargets,
 } from "./queryInvalidation";
+import { reservationKeys } from "./queryKeys";
 
 describe("queryInvalidation", () => {
   let queryClient: QueryClient;
@@ -63,9 +64,9 @@ describe("queryInvalidation", () => {
       });
 
       expect(targets).toEqual([
-        { queryKey: ["today:reservations", "h1", "2025-01-06", "2025-01-20"] },
-        { queryKey: ["hotel:reservations"] },
-        { queryKey: ["today:activity", "h1", "2025-01-10T00:00:00Z"] },
+        { queryKey: reservationKeys.todayReservations("h1", "2025-01-06", "2025-01-20") },
+        { queryKey: reservationKeys.allByHotel() },
+        { queryKey: reservationKeys.todayActivity("h1", "2025-01-10T00:00:00Z") },
       ]);
     });
 
@@ -93,11 +94,11 @@ describe("queryInvalidation", () => {
       });
 
       expect(targets).toEqual([
-        { queryKey: ["today:reservations", "h1", "s", "e"] },
-        { queryKey: ["hotel:reservations"] },
-        { queryKey: ["today:activity", "h1", "a"] },
-        { queryKey: ["reservation:events", "r1"] },
-        { queryKey: ["reservation:events", "r2"] },
+        { queryKey: reservationKeys.todayReservations("h1", "s", "e") },
+        { queryKey: reservationKeys.allByHotel() },
+        { queryKey: reservationKeys.todayActivity("h1", "a") },
+        { queryKey: reservationKeys.eventsById("r1") },
+        { queryKey: reservationKeys.eventsById("r2") },
       ]);
     });
 
@@ -131,11 +132,11 @@ describe("queryInvalidation", () => {
       });
 
       expect(targets).toEqual([
-        { queryKey: ["hotel:reservations", "h1", "2025-01-01", "2025-01-31"] },
-        { queryKey: ["hotel:reservations-availability", "h1", "2025-01-01", "2025-01-31"] },
-        { queryKey: ["today:reservations"] },
-        { queryKey: ["today:activity"] },
-        { queryKey: ["reservation:events", "r1"] },
+        { queryKey: reservationKeys.byHotelAndWindow("h1", "2025-01-01", "2025-01-31") },
+        { queryKey: reservationKeys.availabilityByHotelAndWindow("h1", "2025-01-01", "2025-01-31") },
+        { queryKey: reservationKeys.allTodayReservations() },
+        { queryKey: reservationKeys.allTodayActivity() },
+        { queryKey: reservationKeys.eventsById("r1") },
       ]);
     });
   });
@@ -152,12 +153,12 @@ describe("queryInvalidation", () => {
       });
 
       expect(targets).toEqual([
-        { queryKey: ["hotel:reservations", "h1", "s", "e"] },
-        { queryKey: ["hotel:reservations-availability", "h1", "as", "ae"] },
-        { queryKey: ["today:reservations"] },
-        { queryKey: ["today:activity"] },
-        { queryKey: ["reservation:events", "r1"] },
-        { queryKey: ["reservation:events", "r2"] },
+        { queryKey: reservationKeys.byHotelAndWindow("h1", "s", "e") },
+        { queryKey: reservationKeys.availabilityByHotelAndWindow("h1", "as", "ae") },
+        { queryKey: reservationKeys.allTodayReservations() },
+        { queryKey: reservationKeys.allTodayActivity() },
+        { queryKey: reservationKeys.eventsById("r1") },
+        { queryKey: reservationKeys.eventsById("r2") },
       ]);
     });
   });
@@ -173,8 +174,8 @@ describe("queryInvalidation", () => {
       });
 
       expect(targets).toEqual([
-        { queryKey: ["hotel:reservations", "h1", "s", "e"] },
-        { queryKey: ["hotel:reservations-availability", "h1", "as", "ae"] },
+        { queryKey: reservationKeys.byHotelAndWindow("h1", "s", "e") },
+        { queryKey: reservationKeys.availabilityByHotelAndWindow("h1", "as", "ae") },
       ]);
 
       const hasToday = targets.some((t) => (t.queryKey[0] as string).startsWith("today:"));
@@ -193,10 +194,10 @@ describe("queryInvalidation", () => {
       const targets = calendarStatusTargets();
 
       expect(targets).toEqual([
-        { queryKey: ["calendar:reservations"] },
-        { queryKey: ["hotel:reservations"] },
-        { queryKey: ["today:reservations"] },
-        { queryKey: ["today:activity"] },
+        { queryKey: reservationKeys.allCalendarReservations() },
+        { queryKey: reservationKeys.allByHotel() },
+        { queryKey: reservationKeys.allTodayReservations() },
+        { queryKey: reservationKeys.allTodayActivity() },
       ]);
 
       const hasEvents = targets.some((t) => t.queryKey[0] === "reservation:events");
@@ -211,12 +212,12 @@ describe("queryInvalidation", () => {
       });
 
       expect(targets).toEqual([
-        { queryKey: ["calendar:reservations"] },
-        { queryKey: ["hotel:reservations"] },
-        { queryKey: ["today:reservations"] },
-        { queryKey: ["today:activity"] },
-        { queryKey: ["reservation:events", "r1"] },
-        { queryKey: ["reservation:events", "r3"] },
+        { queryKey: reservationKeys.allCalendarReservations() },
+        { queryKey: reservationKeys.allByHotel() },
+        { queryKey: reservationKeys.allTodayReservations() },
+        { queryKey: reservationKeys.allTodayActivity() },
+        { queryKey: reservationKeys.eventsById("r1") },
+        { queryKey: reservationKeys.eventsById("r3") },
       ]);
     });
   });

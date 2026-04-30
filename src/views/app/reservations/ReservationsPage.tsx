@@ -9,14 +9,15 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useReservationWindow } from "@/hooks/useReservationWindow";
 import { useToast } from "@/hooks/use-toast";
-import { fetchHotelByOwner } from "@/domains/hotels";
-import { fetchWingsByHotel, type WingWithRelations } from "@/domains/wings";
+import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
+import { fetchWingsByHotel, type WingWithRelations, wingKeys } from "@/domains/wings";
 import {
   fetchReservations,
   updateReservationStay,
   updateReservationStatus,
   type ReservationRecord,
   type ReservationStatus,
+  reservationKeys,
 } from "@/domains/reservations";
 import { getAvailabilityWindow } from "@/domains/reservations";
 import {
@@ -125,13 +126,13 @@ export default function ReservationsPage() {
   );
 
   const { data: hotel, isLoading: loadingHotel } = useQuery({
-    queryKey: ["hotel:owner", user?.id],
+    queryKey: hotelKeys.byOwner(user?.id),
     queryFn: () => fetchHotelByOwner(user!.id),
     enabled: Boolean(user?.id),
   });
 
   const { data: wings = [] } = useQuery({
-    queryKey: ["hotel:wings", hotel?.id],
+    queryKey: wingKeys.byHotel(hotel?.id),
     queryFn: () => fetchWingsByHotel(hotel!.id),
     enabled: Boolean(hotel?.id),
   });
@@ -140,7 +141,7 @@ export default function ReservationsPage() {
     data: reservations = [],
     isLoading: loadingReservations,
   } = useQuery({
-    queryKey: ["hotel:reservations", hotel?.id, startIso, endIso],
+    queryKey: reservationKeys.byHotelAndWindow(hotel?.id, startIso, endIso),
     queryFn: () =>
       fetchReservations({
         hotelId: hotel!.id,
@@ -156,7 +157,7 @@ export default function ReservationsPage() {
     data: availabilityReservations = [],
     isLoading: loadingAvailability,
   } = useQuery({
-    queryKey: ["hotel:reservations-availability", hotel?.id, availabilityStartIso, availabilityEndIso],
+    queryKey: reservationKeys.availabilityByHotelAndWindow(hotel?.id, availabilityStartIso, availabilityEndIso),
     queryFn: () =>
       fetchReservations({
         hotelId: hotel!.id,

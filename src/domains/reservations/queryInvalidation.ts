@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { reservationKeys } from "@/domains/reservations/queryKeys";
 
 /**
  * A single cache-invalidation target consumed by `invalidateReservationQueries`.
@@ -36,9 +37,9 @@ export function todayBaseTargets(p: {
   activitySince: string;
 }): InvalidationTarget[] {
   return [
-    { queryKey: ["today:reservations", p.hotelId, p.reservationRangeStart, p.reservationRangeEnd] },
-    { queryKey: ["hotel:reservations"] },
-    { queryKey: ["today:activity", p.hotelId, p.activitySince] },
+    { queryKey: reservationKeys.todayReservations(p.hotelId, p.reservationRangeStart, p.reservationRangeEnd) },
+    { queryKey: reservationKeys.allByHotel() },
+    { queryKey: reservationKeys.todayActivity(p.hotelId, p.activitySince) },
   ];
 }
 
@@ -54,7 +55,7 @@ export function todayStayTargets(p: {
     ...todayBaseTargets(p),
     ...p.updatedReservationIds
       .filter((id): id is string => Boolean(id))
-      .map((id) => ({ queryKey: ["reservation:events", id] })),
+      .map((id) => ({ queryKey: reservationKeys.eventsById(id) })),
   ];
 }
 
@@ -68,11 +69,11 @@ export function reservationsFullTargets(p: {
   reservationId: string;
 }): InvalidationTarget[] {
   return [
-    { queryKey: ["hotel:reservations", p.hotelId, p.startIso, p.endIso] },
-    { queryKey: ["hotel:reservations-availability", p.hotelId, p.availabilityStart, p.availabilityEnd] },
-    { queryKey: ["today:reservations"] },
-    { queryKey: ["today:activity"] },
-    { queryKey: ["reservation:events", p.reservationId] },
+    { queryKey: reservationKeys.byHotelAndWindow(p.hotelId, p.startIso, p.endIso) },
+    { queryKey: reservationKeys.availabilityByHotelAndWindow(p.hotelId, p.availabilityStart, p.availabilityEnd) },
+    { queryKey: reservationKeys.allTodayReservations() },
+    { queryKey: reservationKeys.allTodayActivity() },
+    { queryKey: reservationKeys.eventsById(p.reservationId) },
   ];
 }
 
@@ -86,13 +87,13 @@ export function reservationsStayTargets(p: {
   updatedReservationIds: (string | undefined)[];
 }): InvalidationTarget[] {
   return [
-    { queryKey: ["hotel:reservations", p.hotelId, p.startIso, p.endIso] },
-    { queryKey: ["hotel:reservations-availability", p.hotelId, p.availabilityStart, p.availabilityEnd] },
-    { queryKey: ["today:reservations"] },
-    { queryKey: ["today:activity"] },
+    { queryKey: reservationKeys.byHotelAndWindow(p.hotelId, p.startIso, p.endIso) },
+    { queryKey: reservationKeys.availabilityByHotelAndWindow(p.hotelId, p.availabilityStart, p.availabilityEnd) },
+    { queryKey: reservationKeys.allTodayReservations() },
+    { queryKey: reservationKeys.allTodayActivity() },
     ...p.updatedReservationIds
       .filter((id): id is string => Boolean(id))
-      .map((id) => ({ queryKey: ["reservation:events", id] })),
+      .map((id) => ({ queryKey: reservationKeys.eventsById(id) })),
   ];
 }
 
@@ -105,18 +106,18 @@ export function reservationsCreateTargets(p: {
   availabilityEnd: string;
 }): InvalidationTarget[] {
   return [
-    { queryKey: ["hotel:reservations", p.hotelId, p.startIso, p.endIso] },
-    { queryKey: ["hotel:reservations-availability", p.hotelId, p.availabilityStart, p.availabilityEnd] },
+    { queryKey: reservationKeys.byHotelAndWindow(p.hotelId, p.startIso, p.endIso) },
+    { queryKey: reservationKeys.availabilityByHotelAndWindow(p.hotelId, p.availabilityStart, p.availabilityEnd) },
   ];
 }
 
 /** Calendar page: status targets (no per-reservation events). */
 export function calendarStatusTargets(): InvalidationTarget[] {
   return [
-    { queryKey: ["calendar:reservations"] },
-    { queryKey: ["hotel:reservations"] },
-    { queryKey: ["today:reservations"] },
-    { queryKey: ["today:activity"] },
+    { queryKey: reservationKeys.allCalendarReservations() },
+    { queryKey: reservationKeys.allByHotel() },
+    { queryKey: reservationKeys.allTodayReservations() },
+    { queryKey: reservationKeys.allTodayActivity() },
   ];
 }
 
@@ -128,6 +129,6 @@ export function calendarStayTargets(p: {
     ...calendarStatusTargets(),
     ...p.updatedReservationIds
       .filter((id): id is string => Boolean(id))
-      .map((id) => ({ queryKey: ["reservation:events", id] })),
+      .map((id) => ({ queryKey: reservationKeys.eventsById(id) })),
   ];
 }

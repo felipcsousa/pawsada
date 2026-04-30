@@ -8,6 +8,8 @@ export {
   updateReservationStay,
 } from "@/lib/supabase/reservations";
 
+export { reservationKeys } from "@/domains/reservations/queryKeys";
+
 // Server actions – import directly from "@/domains/reservations/actions" in consumers
 
 export {

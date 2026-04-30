@@ -41,10 +41,12 @@ jest.mock("@/hooks/useOnboardingStore", () => ({
 }));
 
 jest.mock("@/domains/hotels", () => ({
+  ...jest.requireActual("@/domains/hotels"),
   fetchHotelByOwner: jest.fn().mockResolvedValue({ id: "hotel-1", name: "Test Hotel" }),
 }));
 
 jest.mock("@/domains/wings", () => ({
+  ...jest.requireActual("@/domains/wings"),
   fetchWingsByHotel: jest.fn().mockResolvedValue([]),
 }));
 
@@ -179,6 +181,7 @@ jest.mock("@/domains/reservations", () => {
   ];
 
   return {
+    ...jest.requireActual("@/domains/reservations"),
     fetchReservations: jest.fn().mockResolvedValue(testReservations),
     fetchHotelActivity: jest.fn().mockResolvedValue([]),
     updateReservationStay: jest.fn(),
@@ -294,6 +297,9 @@ jest.mock("../today/utils", () => ({
   }),
 }));
 
+// Import factory for test assertions
+import { reservationKeys } from "@/domains/reservations/queryKeys";
+
 // Import the component after mocks
 import TodayPage from "../today/TodayPage";
 
@@ -398,13 +404,13 @@ describe("TodayDashboard – stayMutation partial failure", () => {
     // THE BUG: onError does NOT invalidate queries, so the cache stays stale.
     // After the fix, the following assertions should pass:
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: ["today:reservations", "hotel-1", "2025-01-06", "2025-01-20"],
+      queryKey: reservationKeys.todayReservations("hotel-1", "2025-01-06", "2025-01-20"),
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: ["hotel:reservations"],
+      queryKey: reservationKeys.allByHotel(),
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: ["today:activity", "hotel-1", "2025-01-10T00:00:00Z"],
+      queryKey: reservationKeys.todayActivity("hotel-1", "2025-01-10T00:00:00Z"),
     });
   });
 

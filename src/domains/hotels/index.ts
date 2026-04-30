@@ -10,3 +10,5 @@ export {
   uploadHotelCover,
   uploadHotelLogo,
 } from "@/lib/supabase/hotels";
+
+export { hotelKeys } from "@/domains/hotels/queryKeys";

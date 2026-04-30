@@ -188,6 +188,7 @@ import { fetchHotelByOwner } from "@/lib/supabase/hotels";
 import { fetchReservations } from "@/lib/supabase/reservations";
 import { updateReservationStatusAction, updateReservationStayAction } from "@/domains/reservations/actions";
 import { fetchWingsByHotel } from "@/lib/supabase/wings";
+import { reservationKeys } from "@/domains/reservations/queryKeys";
 
 describe("CalendarPage Quick Actions", () => {
   const mockUser = { 
@@ -614,10 +615,10 @@ describe("CalendarPage Quick Actions", () => {
 
       // Should invalidate relevant queries
       await waitFor(() => {
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["calendar:reservations"] });
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["hotel:reservations"] });
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["today:reservations"] });
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["today:activity"] });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: reservationKeys.allCalendarReservations() });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: reservationKeys.allByHotel() });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: reservationKeys.allTodayReservations() });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: reservationKeys.allTodayActivity() });
       });
 
       invalidateSpy.mockRestore();
@@ -651,10 +652,10 @@ describe("CalendarPage Quick Actions", () => {
 
       // Should invalidate relevant queries
       await waitFor(() => {
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["calendar:reservations"] });
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["hotel:reservations"] });
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["today:reservations"] });
-        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["today:activity"] });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: reservationKeys.allCalendarReservations() });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: reservationKeys.allByHotel() });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: reservationKeys.allTodayReservations() });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: reservationKeys.allTodayActivity() });
       });
 
       invalidateSpy.mockRestore();

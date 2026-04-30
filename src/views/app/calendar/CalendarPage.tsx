@@ -17,12 +17,13 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
-import { fetchHotelByOwner } from "@/domains/hotels";
-import { fetchWingsByHotel } from "@/domains/wings";
+import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
+import { fetchWingsByHotel, wingKeys } from "@/domains/wings";
 import { 
   fetchReservations, 
   type ReservationRecord,
   type ReservationStatus,
+  reservationKeys,
 } from "@/domains/reservations";
 import {
   invalidateReservationQueries,
@@ -56,13 +57,13 @@ export default function CalendarPage() {
   const [pendingStayAction, setPendingStayAction] = useState<PendingStayAction | null>(null);
 
   const { data: hotel, isLoading: loadingHotel } = useQuery({
-    queryKey: ["hotel:owner", user?.id],
+    queryKey: hotelKeys.byOwner(user?.id),
     queryFn: () => fetchHotelByOwner(user!.id),
     enabled: Boolean(user?.id),
   });
 
   const { data: wings = [], isLoading: loadingWings } = useQuery({
-    queryKey: ["hotel:wings", hotel?.id],
+    queryKey: wingKeys.byHotel(hotel?.id),
     queryFn: () => fetchWingsByHotel(hotel!.id),
     enabled: Boolean(hotel?.id),
   });
@@ -71,7 +72,7 @@ export default function CalendarPage() {
   const endDate = useMemo(() => format(endOfMonth(visibleMonth), "yyyy-MM-dd"), [visibleMonth]);
 
   const { data: reservations = [], isLoading: loadingReservations } = useQuery({
-    queryKey: ["calendar:reservations", hotel?.id, startDate, endDate],
+    queryKey: reservationKeys.calendarByHotelAndMonth(hotel?.id, startDate, endDate),
     queryFn: () =>
       fetchReservations({
         hotelId: hotel!.id,

@@ -13,9 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { fetchHotelByOwner } from "@/domains/hotels";
-import { fetchWingsByHotel } from "@/domains/wings";
-import { fetchHotelActivity, fetchReservations, updateReservationStay, type ReservationRecord } from "@/domains/reservations";
+import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
+import { fetchWingsByHotel, wingKeys } from "@/domains/wings";
+import { fetchHotelActivity, fetchReservations, updateReservationStay, type ReservationRecord, reservationKeys } from "@/domains/reservations";
 import { buildWingCalendar, createCapacityContext } from "@/domains/reservations";
 import { type WingAvailabilityPayload } from "@/domains/reservations";
 import { getAvailabilityWindow } from "@/domains/reservations";
@@ -103,19 +103,19 @@ const TodayPage = () => {
       : "Preencha as informações essenciais para liberar reservas e a página pública.";
 
   const { data: hotelRecord } = useQuery({
-    queryKey: ["hotel:owner", user?.id],
+    queryKey: hotelKeys.byOwner(user?.id),
     queryFn: () => fetchHotelByOwner(user!.id),
     enabled: Boolean(user?.id),
   });
 
   const { data: wings = [], isLoading: loadingWings } = useQuery({
-    queryKey: ["hotel:wings", hotelRecord?.id, "active"],
+    queryKey: wingKeys.activeByHotel(hotelRecord?.id),
     queryFn: () => fetchWingsByHotel(hotelRecord!.id, undefined, { onlyActive: true }),
     enabled: Boolean(hotelRecord?.id),
   });
 
   const { data: reservations = [], isLoading: loadingReservations } = useQuery({
-    queryKey: ["today:reservations", hotelRecord?.id, reservationRangeStartIso, availabilityEndIso],
+    queryKey: reservationKeys.todayReservations(hotelRecord?.id, reservationRangeStartIso, availabilityEndIso),
     queryFn: () =>
       fetchReservations({
         hotelId: hotelRecord!.id,
@@ -131,7 +131,7 @@ const TodayPage = () => {
     isLoading: loadingActivity,
     error: activityError,
   } = useQuery({
-    queryKey: ["today:activity", hotelRecord?.id, activitySinceIso],
+    queryKey: reservationKeys.todayActivity(hotelRecord?.id, activitySinceIso),
     queryFn: () =>
       fetchHotelActivity({
         hotelId: hotelRecord!.id,
