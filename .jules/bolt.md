@@ -24,3 +24,6 @@
 ## 2024-05-25 - [Optimize date-fns parseISO Usage in nested loop]
 **Learning:** Using `parseISO` inside O(N*M) loops creates a major performance bottleneck due to excessive Date object instantiation and string parsing. ISO 8601 strings (`YYYY-MM-DD`) can be correctly compared lexicographically (A >= B).
 **Action:** Hoist `Date.now()` and utilize string-based comparisons via `.substring(0, 10)` instead of heavy date parsing libraries inside matrix loops.
+## 2025-02-28 - Consolidate chained array methods for multiple metrics
+**Learning:** Computing multiple derived metrics from a single array using sequential, chained array methods (e.g., executing `.filter()` followed by `.reduce()`, or running multiple independent `.filter()` operations on the same array) is a common anti-pattern that creates unnecessary intermediate array allocations and inflates time complexity from O(N) to O(K*N) where K is the number of operations.
+**Action:** Consolidate multiple passes into a single `for...of` loop or a single `.reduce()` pass.

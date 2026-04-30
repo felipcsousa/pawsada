@@ -204,27 +204,38 @@ const TodayPage = () => {
   );
 
   const overview = useMemo(() => {
-    const checkins = reservations.filter(
-      (reservation) =>
-        reservation.status === "confirmed" &&
-        (reservation.stay_status ?? "not_arrived") === "not_arrived" &&
-        reservation.check_in_date === todayIso,
-    ).length;
-    const checkouts = reservations.filter(
-      (reservation) =>
-        (reservation.stay_status ?? "not_arrived") === "checked_in" && reservation.check_out_date === todayIso,
-    ).length;
-    const pending = reservations.filter((reservation) => reservation.status === "pending_owner_confirmation").length;
-    const inHousePets = reservations
-      .filter((reservation) => (reservation.stay_status ?? "not_arrived") === "checked_in")
-      .reduce((sum, reservation) => sum + reservation.pet_count, 0);
-    const totalRevenue = reservations.reduce(
-      (sum, reservation) => sum + (reservation.final_total_amount ?? reservation.total_amount ?? 0),
-      0,
-    );
-    // Only count capacity from managed wings (capacity_control=true)
-    const managedWings = wings.filter((wing) => wing.capacity_control !== false);
-    const totalCapacity = managedWings.reduce((sum, wing) => sum + (wing.max_pets ?? 0), 0);
+    // ⚡ Bolt Optimization: Replace multiple O(N) array passes with a single loop to compute overview metrics
+    let checkins = 0;
+    let checkouts = 0;
+    let pending = 0;
+    let inHousePets = 0;
+    let totalRevenue = 0;
+
+    for (const reservation of reservations) {
+      const stayStatus = reservation.stay_status ?? "not_arrived";
+
+      if (reservation.status === "confirmed" && stayStatus === "not_arrived" && reservation.check_in_date === todayIso) {
+        checkins++;
+      }
+      if (stayStatus === "checked_in" && reservation.check_out_date === todayIso) {
+        checkouts++;
+      }
+      if (reservation.status === "pending_owner_confirmation") {
+        pending++;
+      }
+      if (stayStatus === "checked_in") {
+        inHousePets += reservation.pet_count;
+      }
+      totalRevenue += reservation.final_total_amount ?? reservation.total_amount ?? 0;
+    }
+
+    let totalCapacity = 0;
+    for (const wing of wings) {
+      if (wing.capacity_control !== false) {
+        totalCapacity += wing.max_pets ?? 0;
+      }
+    }
+
     const occupancyRate = totalCapacity > 0 ? Math.min(100, Math.round((inHousePets / totalCapacity) * 100)) : 0;
 
     return {
