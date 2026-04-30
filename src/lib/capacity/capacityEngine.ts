@@ -1,12 +1,24 @@
 import { addDays, eachDayOfInterval, parseISO } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
-import type { ReservationRecord } from "@/lib/supabase/reservations";
 import type {
   BlockedPeriodRecord,
   PricingTierRecord,
   SpecialRateRecord,
   WingRecord,
 } from "@/lib/supabase/wings";
+
+/**
+ * Narrow reservation shape for availability building.
+ * Only the fields actually read by the capacity engine are required.
+ */
+export type AvailabilityReservation = {
+  wing_id: string | null;
+  check_in_date: string;
+  check_out_date: string;
+  pet_count: number;
+  status: string;
+  hold_expires_at: string | null;
+};
 
 export type CapacityStatus = "available" | "limited" | "full" | "blocked";
 
@@ -49,7 +61,7 @@ export type StayQuote = {
 
 type BuildCalendarInput = {
   wing: WingRecord;
-  reservations: ReservationRecord[];
+  reservations: AvailabilityReservation[];
   blockedPeriods: BlockedPeriodRecord[];
   startDate: string;
   endDate: string;

@@ -13,7 +13,6 @@ export { reservationKeys } from "@/domains/reservations/queryKeys";
 // Server actions – import directly from "@/domains/reservations/actions" in consumers
 
 export {
-  type WingAvailabilityPayload,
   type AllocationResult,
   determineAllocation,
   getAllocationValidationMessage,
@@ -27,9 +26,16 @@ export {
 } from "@/lib/reservations/availabilityWindow";
 
 export {
-  createCapacityContext,
   buildWingCalendar,
 } from "@/lib/capacity/capacityEngine";
+
+export {
+  type WingAvailabilityPayload,
+  type AvailabilityReservation,
+  type CapacityContext,
+  buildAvailabilityPayloads,
+  createCapacityContext,
+} from "@/domains/reservations/buildAvailabilityPayloads";
 
 export {
   internalReservationSchema,

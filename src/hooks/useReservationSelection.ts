@@ -7,8 +7,8 @@ import {
     getAllocationValidationMessage,
     addDaysISO,
     buildNightRange,
-    type WingAvailabilityPayload,
 } from "@/lib/reservations/newReservationHelpers";
+import { type WingAvailabilityPayload } from "@/domains/reservations";
 
 export type ReservationSelectionProps = {
     wings: WingAvailabilityPayload[];

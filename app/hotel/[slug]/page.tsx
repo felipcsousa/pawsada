@@ -5,10 +5,9 @@ import { Card } from "@/components/ui/card";
 import { getSupabaseStaticClient } from "@/integrations/supabase/serverClient";
 import type { Tables } from "@/integrations/supabase/types";
 import type { WingWithRelations } from "@/lib/supabase/wings";
-import type { ReservationRecord } from "@/lib/supabase/reservations";
-import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
-import { getAvailabilityWindow } from "@/lib/reservations/availabilityWindow";
-import ReservationWidget, { type WingAvailabilityPayload } from "@/views/public/ReservationWidget";
+import { buildAvailabilityPayloads, type WingAvailabilityPayload, type AvailabilityReservation } from "@/domains/reservations";
+import { getAvailabilityWindow } from "@/domains/reservations";
+import ReservationWidget from "@/views/public/ReservationWidget";
 import {
   Building2,
   Check,
@@ -137,17 +136,13 @@ const PublicHotelPage = async ({ params }: { params: Promise<{ slug: string }> }
     fetchReservations(data.id, availabilityStartIso, availabilityEndIso),
   ]);
 
-  const wingsWithAvailability: WingAvailabilityPayload[] = wings.map((wing) => ({
-    ...wing,
-    availability: buildWingCalendar({
-      wing,
-      reservations: reservations as unknown as ReservationRecord[],
-      blockedPeriods: wing.blocked_periods ?? [],
-      startDate: availabilityStartIso,
-      endDate: availabilityEndIso,
-      alertThreshold: data.capacity_alert_threshold ?? 80,
-    }),
-  }));
+  const wingsWithAvailability: WingAvailabilityPayload[] = buildAvailabilityPayloads({
+    wings,
+    reservations: reservations as AvailabilityReservation[],
+    startDate: availabilityStartIso,
+    endDate: availabilityEndIso,
+    alertThreshold: data.capacity_alert_threshold ?? 80,
+  });
 
   const accentColor = data.accent_color || "#7C3AED";
   const address = data.address as {

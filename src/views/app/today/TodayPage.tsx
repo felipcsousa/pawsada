@@ -16,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
 import { fetchWingsByHotel, wingKeys } from "@/domains/wings";
 import { fetchHotelActivity, fetchReservations, updateReservationStay, type ReservationRecord, reservationKeys } from "@/domains/reservations";
-import { buildWingCalendar, createCapacityContext } from "@/domains/reservations";
+import { buildAvailabilityPayloads, createCapacityContext } from "@/domains/reservations";
 import { type WingAvailabilityPayload } from "@/domains/reservations";
 import { getAvailabilityWindow } from "@/domains/reservations";
 import { invalidateReservationQueries, todayBaseTargets, todayStayTargets } from "@/domains/reservations";
@@ -141,34 +141,19 @@ const TodayPage = () => {
     enabled: Boolean(hotelRecord?.id),
   });
 
-  const reservationsByWing = useMemo(() => {
-    const map = new Map<string, ReservationRecord[]>();
-    reservations.forEach((r) => {
-      if (!r.wing_id) return;
-      const list = map.get(r.wing_id) ?? [];
-      list.push(r);
-      map.set(r.wing_id, list);
-    });
-    return map;
-  }, [reservations]);
-
   const wingsWithAvailability = useMemo<WingAvailabilityPayload[]>(() => {
     if (!wings.length) return [];
-    return wings.map((wing) => ({
-      ...wing,
-      availability: buildWingCalendar({
-        wing,
-        reservations: reservationsByWing.get(wing.id) ?? [],
-        blockedPeriods: wing.blocked_periods ?? [],
-        startDate: reservationRangeStartIso,
-        endDate: availabilityEndIso,
-        alertThreshold: hotelRecord?.capacity_alert_threshold ?? 80,
-        context: capacityContext,
-      }),
-    }));
+    return buildAvailabilityPayloads({
+      wings,
+      reservations,
+      startDate: reservationRangeStartIso,
+      endDate: availabilityEndIso,
+      alertThreshold: hotelRecord?.capacity_alert_threshold ?? 80,
+      context: capacityContext,
+    });
   }, [
     wings,
-    reservationsByWing,
+    reservations,
     reservationRangeStartIso,
     availabilityEndIso,
     hotelRecord?.capacity_alert_threshold,

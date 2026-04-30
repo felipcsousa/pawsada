@@ -17,7 +17,7 @@ import { calculateStayQuote } from "@/lib/capacity/capacityEngine";
 import {
   addDaysISO,
   type WingAvailabilityPayload,
-} from "@/lib/reservations/newReservationHelpers";
+} from "@/domains/reservations";
 import { wingPricingFingerprint } from "@/lib/reservations/pricingFingerprint";
 import { Loader2, PawPrint, Users, CalendarDays, AlertCircle } from "lucide-react";
 import { createInternalReservation } from "./serverActions";

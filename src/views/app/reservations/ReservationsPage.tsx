@@ -18,9 +18,10 @@ import {
   type ReservationRecord,
   type ReservationStatus,
   reservationKeys,
-} from "@/domains/reservations";
-import { getAvailabilityWindow } from "@/domains/reservations";
-import {
+  getAvailabilityWindow,
+  buildAvailabilityPayloads,
+  createCapacityContext,
+  type WingAvailabilityPayload,
   invalidateReservationQueries,
   reservationsFullTargets,
   reservationsStayTargets,
@@ -41,8 +42,6 @@ import { ReservationKpiSection } from "../reservations/ReservationKpiSection";
 import { ReservationFilterSection } from "../reservations/ReservationFilterSection";
 import { ReservationListSection } from "../reservations/ReservationListSection";
 import { ReservationWindowSelector } from "../reservations/ReservationWindowSelector";
-import type { WingAvailabilityPayload } from "@/domains/reservations";
-import { buildWingCalendar, createCapacityContext } from "@/domains/reservations";
 
 const NewReservationDrawer = dynamic(() =>
   import("@/views/app/today/NewReservationDrawer").then((mod) => mod.NewReservationDrawer)
@@ -173,34 +172,19 @@ export default function ReservationsPage() {
     return map;
   }, [wings]);
 
-  const reservationsByWing = useMemo(() => {
-    const map = new Map<string, ReservationRecord[]>();
-    availabilityReservations.forEach((r) => {
-      if (!r.wing_id) return;
-      const list = map.get(r.wing_id) ?? [];
-      list.push(r);
-      map.set(r.wing_id, list);
-    });
-    return map;
-  }, [availabilityReservations]);
-
   const wingsWithAvailability = useMemo<WingAvailabilityPayload[]>(() => {
     if (!wings.length || !shouldFetchAvailability) return [];
-    return wings.map((wing) => ({
-      ...wing,
-      availability: buildWingCalendar({
-        wing,
-        reservations: reservationsByWing.get(wing.id) ?? [],
-        blockedPeriods: wing.blocked_periods ?? [],
-        startDate: availabilityStartIso,
-        endDate: availabilityEndIso,
-        alertThreshold: hotel?.capacity_alert_threshold ?? 80,
-        context: capacityContext,
-      }),
-    }));
+    return buildAvailabilityPayloads({
+      wings,
+      reservations: availabilityReservations,
+      startDate: availabilityStartIso,
+      endDate: availabilityEndIso,
+      alertThreshold: hotel?.capacity_alert_threshold ?? 80,
+      context: capacityContext,
+    });
   }, [
     wings,
-    reservationsByWing,
+    availabilityReservations,
     availabilityStartIso,
     availabilityEndIso,
     hotel?.capacity_alert_threshold,
