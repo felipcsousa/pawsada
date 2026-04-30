@@ -1,8 +1,8 @@
 import { eachDayOfInterval, format, formatDistanceToNowStrict, parseISO, subDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import type { ReservationRecord, ReservationStatus } from "@/lib/supabase/reservations";
+import type { ReservationRecord, ReservationStatus } from "@/domains/reservations";
 import type { ActivityItem } from "../dashboard/ActivityFeed";
-import type { HotelActivityEvent } from "@/lib/supabase/reservations";
+import type { HotelActivityEvent } from "@/domains/reservations";
 import type { WingAvailabilityPayload } from "@/domains/reservations";
 
 const WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];

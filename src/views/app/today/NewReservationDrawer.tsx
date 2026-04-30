@@ -13,12 +13,12 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import type { HotelRecord } from "@/lib/supabase/hotels";
-import { calculateStayQuote } from "@/lib/capacity/capacityEngine";
+import { calculateStayQuote } from "@/domains/reservations";
 import {
   addDaysISO,
   type WingAvailabilityPayload,
 } from "@/domains/reservations";
-import { wingPricingFingerprint } from "@/lib/reservations/pricingFingerprint";
+import { wingPricingFingerprint } from "@/domains/reservations";
 import { Loader2, PawPrint, Users, CalendarDays, AlertCircle } from "lucide-react";
 import { createInternalReservation } from "./serverActions";
 import type { Database } from "@/integrations/supabase/types";

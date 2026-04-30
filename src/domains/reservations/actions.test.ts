@@ -3,13 +3,13 @@ import {
   updateReservationStayAction,
 } from "@/domains/reservations/actions";
 import { requireAuth } from "@/lib/actions/commonActionUtils";
-import { updateReservationStatus, updateReservationStay } from "@/lib/supabase/reservations";
+import { updateReservationStatus, updateReservationStay } from "@/domains/reservations/repositories/reservations";
 
 jest.mock("@/lib/actions/commonActionUtils", () => ({
   requireAuth: jest.fn(),
 }));
 
-jest.mock("@/lib/supabase/reservations", () => ({
+jest.mock("@/domains/reservations/repositories/reservations", () => ({
   updateReservationStatus: jest.fn(),
   updateReservationStay: jest.fn(),
 }));

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { ReservationRecord } from "@/lib/supabase/reservations";
+import type { ReservationRecord } from "@/domains/reservations";
 
 type PetForm = {
   name: string;

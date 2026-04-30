@@ -19,7 +19,7 @@ import {
   addDaysISO,
   type WingAvailabilityPayload,
 } from "@/domains/reservations";
-import { wingPricingFingerprint } from "@/lib/reservations/pricingFingerprint";
+import { wingPricingFingerprint } from "@/domains/reservations";
 
 export type { WingAvailabilityPayload };
 

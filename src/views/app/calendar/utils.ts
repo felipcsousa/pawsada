@@ -7,7 +7,7 @@ import {
   isSameMonth,
   addDays,
 } from "date-fns";
-import type { ReservationRecord, ReservationStatus } from "@/lib/supabase/reservations";
+import type { ReservationRecord, ReservationStatus } from "@/domains/reservations";
 import type { CalendarDayMetrics, CalendarMonthModel, CalendarStatusFilter } from "./types";
 import { getCalendarQuickAction } from "./actionRules";
 

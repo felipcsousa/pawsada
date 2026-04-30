@@ -9,7 +9,7 @@ import {
   areReservationWindowsEqual,
   buildReservationWindow,
   type ReservationWindow,
-} from "@/lib/reservations/reservationWindow";
+} from "@/domains/reservations";
 
 type UseReservationWindowParams = {
   userId?: string | null;

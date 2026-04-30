@@ -1,4 +1,4 @@
-import type { ReservationRecord, ReservationStatus } from "@/lib/supabase/reservations";
+import type { ReservationRecord, ReservationStatus } from "@/domains/reservations";
 import type { ReservationAction } from "@/views/app/reservations/types";
 import { STATUS_ACTIONS } from "@/views/app/reservations/constants";
 

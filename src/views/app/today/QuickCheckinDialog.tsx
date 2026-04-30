@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search, CalendarDays, PawPrint, Users, X } from "lucide-react";
-import { ReservationRecord } from "@/lib/supabase/reservations";
+import { ReservationRecord } from "@/domains/reservations";
 import { formatDateRange, formatPetSummary, formatWhatsapp } from "../reservations/utils";
 import { STATUS_META, STAY_STATUS_META } from "../reservations/constants";
 import { cn } from "@/lib/utils";

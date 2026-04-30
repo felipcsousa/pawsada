@@ -5,7 +5,7 @@ import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Check, Circle, AlertCircle, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ReservationRecord, ReservationEventRecord } from "@/lib/supabase/reservations";
+import type { ReservationRecord, ReservationEventRecord } from "@/domains/reservations";
 
 type FlowStepState = "completed" | "current" | "upcoming" | "skipped";
 

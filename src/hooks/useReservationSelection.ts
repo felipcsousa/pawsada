@@ -1,14 +1,14 @@
 import { useState, useMemo, useEffect } from "react";
 import type { Database } from "@/integrations/supabase/types";
-import { calculateStayQuote } from "@/lib/capacity/capacityEngine";
+import { calculateStayQuote } from "@/domains/reservations";
 import {
     deriveSpeciesOptions,
     determineAllocation,
     getAllocationValidationMessage,
     addDaysISO,
     buildNightRange,
-} from "@/lib/reservations/newReservationHelpers";
-import { type WingAvailabilityPayload } from "@/domains/reservations";
+    type WingAvailabilityPayload,
+} from "@/domains/reservations";
 
 export type ReservationSelectionProps = {
     wings: WingAvailabilityPayload[];

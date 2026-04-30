@@ -3,17 +3,17 @@
 import { createSupabaseServerClient } from "@/integrations/supabase/serverClient";
 import { supabaseServiceRole } from "@/integrations/supabase/serviceRoleClient";
 import type { Database, Tables, TablesInsert, TablesUpdate, Json } from "@/integrations/supabase/types";
-import { calculateStayQuote, wingSupportsRequest } from "@/lib/capacity/capacityEngine";
+import { calculateStayQuote, wingSupportsRequest } from "@/domains/reservations";
 import {
   assertWingAvailability,
   fetchWingReservations,
   isRangeBlocked,
-} from "@/lib/reservations/reservationValidation";
-import { validateCheckoutExtension as coreValidateCheckoutExtension } from "@/lib/reservations/checkoutValidation";
-import type { ReservationPetDetail } from "@/lib/supabase/reservations";
+} from "@/domains/reservations";
+import { validateCheckoutExtension as coreValidateCheckoutExtension } from "@/domains/reservations";
+import type { ReservationPetDetail } from "@/domains/reservations";
 import { ensurePetsForTutor, getPetRecordByDescriptor } from "@/lib/supabase/pets";
 import { requireAuth } from "@/lib/actions/commonActionUtils";
-import type { MessageTemplateId } from "@/lib/messages/templates";
+import type { MessageTemplateId } from "@/domains/reservations";
 
 
 

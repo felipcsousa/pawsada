@@ -30,7 +30,7 @@ import {
   buildReservationWindowFromOffsets,
   buildReservationWindow,
   type ReservationWindow,
-} from "@/lib/reservations/reservationWindow";
+} from "@/domains/reservations";
 import { formatDisplayDate } from "./utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarDays, MapPin, PawPrint, ClipboardList, User, Phone } from "lucide-react";
-import { ReservationRecord, fetchReservationEvents } from "@/lib/supabase/reservations";
+import { ReservationRecord, fetchReservationEvents } from "@/domains/reservations";
 import { WingWithRelations } from "@/lib/supabase/wings";
 import type { HotelRecord } from "@/lib/supabase/hotels";
 import { useToast } from "@/hooks/use-toast";
@@ -26,7 +26,7 @@ import {
   formatCurrencyBRL
 } from "./utils";
 import { cn } from "@/lib/utils";
-import { type MessageTemplateId } from "@/lib/messages/templates";
+import { type MessageTemplateId } from "@/domains/reservations";
 import { ReservationStatusTimeline } from "./ReservationStatusTimeline";
 import { ReservationActionCard } from "./ReservationActionCard";
 import { QuickMessagesCard } from "./QuickMessagesCard";

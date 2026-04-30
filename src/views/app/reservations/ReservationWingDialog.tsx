@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { ReservationRecord } from "@/lib/supabase/reservations";
+import type { ReservationRecord } from "@/domains/reservations";
 import type { WingWithRelations } from "@/lib/supabase/wings";
-import { wingSupportsRequest } from "@/lib/capacity/capacityEngine";
+import { wingSupportsRequest } from "@/domains/reservations";
 import { cn } from "@/lib/utils";
 
 type ReservationWingDialogProps = {

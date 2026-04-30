@@ -5,7 +5,7 @@ import { ptBR } from "date-fns/locale";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
-import type { ReservationRecord } from "@/lib/supabase/reservations";
+import type { ReservationRecord } from "@/domains/reservations";
 import { getCalendarQuickAction } from "../actionRules";
 
 interface CalendarDayAgendaProps {

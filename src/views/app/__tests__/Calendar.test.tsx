@@ -16,7 +16,7 @@ jest.mock("@/hooks/use-toast", () => ({
 }));
 
 jest.mock("@/lib/supabase/hotels");
-jest.mock("@/lib/supabase/reservations");
+jest.mock("@/domains/reservations/repositories/reservations");
 jest.mock("@/lib/supabase/wings");
 
 // Mock server actions — calendar now uses server actions for mutations
@@ -185,7 +185,7 @@ jest.mock("@/components/ui/skeleton", () => ({
 import CalendarPage from "../calendar/CalendarPage";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchHotelByOwner } from "@/lib/supabase/hotels";
-import { fetchReservations } from "@/lib/supabase/reservations";
+import { fetchReservations } from "@/domains/reservations/repositories/reservations";
 import { updateReservationStatusAction, updateReservationStayAction } from "@/domains/reservations/actions";
 import { fetchWingsByHotel } from "@/lib/supabase/wings";
 import { reservationKeys } from "@/domains/reservations/queryKeys";

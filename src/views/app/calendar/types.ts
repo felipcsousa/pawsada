@@ -1,4 +1,4 @@
-import type { ReservationRecord, ReservationStatus } from "@/lib/supabase/reservations";
+import type { ReservationRecord, ReservationStatus } from "@/domains/reservations";
 
 export type CalendarStatusFilter = "all" | ReservationStatus;
 

@@ -6,7 +6,7 @@ import { ptBR } from "date-fns/locale";
 import { LogIn, LogOut, UserX, RotateCcw, MessageSquare, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { ReservationRecord, ReservationStatus, ReservationStayStatus } from "@/lib/supabase/reservations";
+import type { ReservationRecord, ReservationStatus, ReservationStayStatus } from "@/domains/reservations";
 import type { ReservationAction, ReservationStayAction } from "./types";
 
 interface UnifiedAction {

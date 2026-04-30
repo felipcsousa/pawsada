@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Phone, Mail, MessageCircle, Dog, Cat, Calendar, X, Pencil, Plus } from "lucide-react";
 import { ClientWithPets, Pet } from "./types";
-import { fetchReservations, ReservationRecord } from "@/lib/supabase/reservations";
+import { fetchReservations, ReservationRecord } from "@/domains/reservations";
 import { EditClientDialog } from "./EditClientDialog";
 import { PetFormDialog } from "./PetFormDialog";
 import { useIsMobile } from "@/hooks/use-mobile";

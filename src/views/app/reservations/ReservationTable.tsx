@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { ReservationRecord } from "@/lib/supabase/reservations";
+import { ReservationRecord } from "@/domains/reservations";
 import { STATUS_META, SOURCE_LABEL, STAY_STATUS_META } from "./constants";
 import { cn } from "@/lib/utils";
 import { format, parseISO } from "date-fns";

@@ -1,8 +1,8 @@
 "use server";
 
 import { requireAuth } from "@/lib/actions/commonActionUtils";
-import { updateReservationStatus, updateReservationStay } from "@/lib/supabase/reservations";
-import type { ReservationStatus, ReservationStayStatus } from "@/lib/supabase/reservations";
+import { updateReservationStatus, updateReservationStay } from "@/domains/reservations/repositories/reservations";
+import type { ReservationStatus, ReservationStayStatus } from "@/domains/reservations/repositories/reservations";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 

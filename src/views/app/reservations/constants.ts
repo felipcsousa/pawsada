@@ -1,5 +1,5 @@
 import { MessageSquare, CheckCircle2, XCircle, RotateCcw, AlertTriangle, Clock3 } from "lucide-react";
-import { ReservationStatus, ReservationStayStatus } from "@/lib/supabase/reservations";
+import { ReservationStatus, ReservationStayStatus } from "@/domains/reservations";
 import { ReservationFilter, ReservationAction } from "./types";
 
 export const RESERVATION_FILTERS: ReservationFilter[] = [

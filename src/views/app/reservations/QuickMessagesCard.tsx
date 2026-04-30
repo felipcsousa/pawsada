@@ -9,15 +9,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { buildMessageContext } from "@/lib/messages/context";
-import { renderMessage } from "@/lib/messages/renderer";
-import { buildWhatsAppUrl } from "@/lib/messages/whatsapp";
 import {
+    buildMessageContext,
+    renderMessage,
+    buildWhatsAppUrl,
     getTemplatesForReservation,
     type MessageTemplate,
     type MessageTemplateId,
-} from "@/lib/messages/templates";
-import type { ReservationRecord, ReservationEventRecord } from "@/lib/supabase/reservations";
+} from "@/domains/reservations";
+import type { ReservationRecord, ReservationEventRecord } from "@/domains/reservations";
 import type { HotelRecord } from "@/lib/supabase/hotels";
 import type { WingWithRelations } from "@/lib/supabase/wings";
 

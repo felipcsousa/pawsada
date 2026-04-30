@@ -12,18 +12,18 @@ jest.mock("@/hooks/use-toast", () => ({
   useToast: () => ({ toast }),
 }));
 
-jest.mock("@/lib/messages/context", () => ({
+jest.mock("@/domains/reservations/messaging/context", () => ({
   buildMessageContext: ({ reservation }: { reservation: { tutor_name: string } }) => ({
     tutorName: reservation.tutor_name,
   }),
 }));
 
-jest.mock("@/lib/messages/renderer", () => ({
+jest.mock("@/domains/reservations/messaging/renderer", () => ({
   renderMessage: (body: string, context: { tutorName: string }) =>
     body.replace("{{tutorName}}", context.tutorName),
 }));
 
-jest.mock("@/lib/messages/templates", () => ({
+jest.mock("@/domains/reservations/messaging/templates", () => ({
   getTemplatesForReservation: () => [
     {
       id: "owner_confirmation_pending",
@@ -33,7 +33,7 @@ jest.mock("@/lib/messages/templates", () => ({
   ],
 }));
 
-jest.mock("@/lib/messages/whatsapp", () => ({
+jest.mock("@/domains/reservations/messaging/whatsapp", () => ({
   buildWhatsAppUrl: (_phone: string, message: string) => `https://wa.me/test?text=${encodeURIComponent(message)}`,
 }));
 

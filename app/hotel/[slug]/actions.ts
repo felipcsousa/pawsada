@@ -4,8 +4,8 @@ import { headers } from "next/headers";
 import { createSupabaseServerClient } from "@/integrations/supabase/serverClient";
 import { supabaseServiceRole } from "@/integrations/supabase/serviceRoleClient";
 import type { Tables } from "@/integrations/supabase/types";
-import { publicReservationSchema } from "@/lib/reservations/reservationSchemas";
-import { processReservationCreation } from "@/lib/reservations/createReservationFlow";
+import { publicReservationSchema } from "@/domains/reservations";
+import { processReservationCreation } from "@/domains/reservations";
 import {
   checkRateLimit,
   getClientIp,
