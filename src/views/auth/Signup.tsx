@@ -113,6 +113,13 @@ export default function Signup() {
       }}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+        <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-4">
+          <p className="text-sm font-semibold text-brand-700">Benefícios de lançamento incluídos</p>
+          <p className="mt-1 text-sm text-ink-700">
+            Crie sua conta para ativar automaticamente as condições especiais de lançamento durante o onboarding.
+          </p>
+        </div>
+
         <AuthField
           id="name"
           label="Nome completo"

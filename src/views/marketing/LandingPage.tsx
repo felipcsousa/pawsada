@@ -16,13 +16,10 @@ import {
   Clock,
   ArrowRight,
   PlayCircle,
-  Check,
-  Zap
+  Check
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type FaqItem } from "@/views/marketing/LandingFaq";
-import { BetaSection } from "@/views/marketing/BetaProgramSection";
-import { BETA_FAQS } from "@/views/marketing/data/betaFaqs";
 import dashboardMockup from "@/assets/dashboard-mockup.png";
 import checkinMockup from "@/assets/checkin-mockup.png";
 
@@ -63,8 +60,8 @@ const LandingPage = () => {
 
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm animate-fade-in">
               <span className="flex h-2 w-2 rounded-full bg-success"></span>
-              <span className="text-sm font-medium text-white/90">Novo: Programa Beta aberto</span>
-              <a href="#beta" className="text-xs bg-white/20 hover:bg-white/30 text-white px-2 py-0.5 rounded-full transition-colors">
+              <span className="text-sm font-medium text-white/90">Novo: condições de lançamento no cadastro</span>
+              <a href="/auth/signup" className="text-xs bg-white/20 hover:bg-white/30 text-white px-2 py-0.5 rounded-full transition-colors">
                 Saiba mais →
               </a>
             </div>
@@ -84,8 +81,8 @@ const LandingPage = () => {
                 className="h-14 px-8 rounded-full bg-white text-brand-600 hover:bg-brand-50 text-base font-semibold shadow-[0_4px_14px_0_rgba(0,0,0,0.1)] transition-transform hover:-translate-y-0.5"
                 asChild
               >
-                <a href="#beta">
-                  Participar do Beta
+                <a href="/auth/signup">
+                  Criar conta grátis
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </a>
               </Button>
@@ -295,9 +292,6 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* 3.5 Beta Program Section */}
-      <BetaSection />
-
       {/* 4. Stats Section */}
       <section className="py-24 bg-white border-y border-ink-100">
         <div className="container mx-auto px-4">
@@ -420,28 +414,6 @@ const LandingPage = () => {
                 <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> API de Integração</li>
               </ul>
             </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ Beta Section */}
-      <section id="faq-beta" className="py-24 bg-brand-50/50">
-        <div className="container mx-auto px-4">
-          <div className="grid lg:grid-cols-3 gap-12 max-w-6xl mx-auto">
-            <div className="lg:col-span-1">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-brand-100 text-brand-700 rounded-lg text-sm font-medium mb-4">
-                <Zap className="w-4 h-4" />
-                Programa Beta
-              </div>
-              <h2 className="text-3xl font-bold text-ink-900 mb-4 font-display">Dúvidas sobre o Beta</h2>
-              <p className="text-ink-600 mb-6">
-                Tire suas dúvidas sobre como funciona o programa beta do Pawsada.
-              </p>
-            </div>
-
-            <div className="lg:col-span-2">
-              <LandingFaq faqs={BETA_FAQS} />
-            </div>
           </div>
         </div>
       </section>

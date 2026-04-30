@@ -79,6 +79,7 @@ describe("Signup Component", () => {
     renderSignup();
 
     expect(screen.getByRole("heading", { name: /criar conta grátis/i })).toBeInTheDocument();
+    expect(screen.getByText(/benefícios de lançamento incluídos/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/nome completo/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/e-mail/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^senha$/i)).toBeInTheDocument();
