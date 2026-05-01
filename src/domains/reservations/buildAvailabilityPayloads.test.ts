@@ -1,8 +1,7 @@
 import { buildAvailabilityPayloads } from "./buildAvailabilityPayloads";
-import { buildWingCalendar } from "@/lib/capacity/capacityEngine";
+import { buildWingCalendar } from "@/domains/reservations/services/capacityEngine";
 
-// Mock the capacity engine to keep tests focused on buildAvailabilityPayloads logic
-jest.mock("@/lib/capacity/capacityEngine", () => ({
+jest.mock("@/domains/reservations/services/capacityEngine", () => ({
   buildWingCalendar: jest.fn(),
   createCapacityContext: jest.fn(),
 }));
@@ -28,7 +27,7 @@ function makeWing(overrides = {}): import("@/lib/supabase/wings").WingWithRelati
   };
 }
 
-function makeReservation(overrides: { id: string; wing_id: string } = { id: "res-1", wing_id: "wing-1" }): import("@/lib/capacity/capacityEngine").AvailabilityReservation {
+function makeReservation(overrides: { id: string; wing_id: string } = { id: "res-1", wing_id: "wing-1" }): import("@/domains/reservations/services/capacityEngine").AvailabilityReservation {
   return {
     id: overrides.id,
     wing_id: overrides.wing_id,
@@ -41,7 +40,7 @@ function makeReservation(overrides: { id: string; wing_id: string } = { id: "res
   };
 }
 
-function mockCalendar(days: import("@/lib/capacity/capacityEngine").WingAvailabilityDay[]) {
+function mockCalendar(days: import("@/domains/reservations/services/capacityEngine").WingAvailabilityDay[]) {
   mockBuildWingCalendar.mockReturnValue(days);
 }
 

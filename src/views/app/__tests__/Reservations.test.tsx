@@ -65,7 +65,7 @@ jest.mock("@/domains/reservations/services/availabilityWindow", () => ({
 }));
 
 // Mock capacity engine helpers (called in useMemo, safe with empty wings)
-jest.mock("@/lib/capacity/capacityEngine", () => ({
+jest.mock("@/domains/reservations/services/capacityEngine", () => ({
     createCapacityContext: jest.fn(() => ({})),
     buildWingCalendar: jest.fn(() => []),
 }));

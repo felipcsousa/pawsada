@@ -1,4 +1,4 @@
-import { buildWingCalendar, createCapacityContext } from "@/lib/capacity/capacityEngine";
+import { buildWingCalendar, createCapacityContext } from "@/domains/reservations/services/capacityEngine";
 import type { ReservationRecord } from "@/lib/supabase/reservations";
 import type { BlockedPeriodRecord, WingRecord } from "@/lib/supabase/wings";
 
@@ -31,8 +31,8 @@ const baseReservation: ReservationRecord = {
   status: "confirmed",
   source: "internal",
   stay_status: "not_arrived",
-  check_in_date: "2024-03-10", // Check-in
-  check_out_date: "2024-03-12", // Check-out (2 nights: 10th, 11th)
+  check_in_date: "2024-03-10",
+  check_out_date: "2024-03-12",
   check_in_window_start: null,
   check_in_window_end: null,
   check_out_window_start: null,
@@ -70,7 +70,7 @@ const blockedPeriod: BlockedPeriodRecord = {
   id: "block-1",
   wing_id: baseWing.id,
   start_date: "2024-03-15",
-  end_date: "2024-03-16", // Inclusive end
+  end_date: "2024-03-16",
   reason: "Maintenance",
   created_at: "2024-01-01T00:00:00.000Z",
   created_by: null,
@@ -87,23 +87,18 @@ describe("capacityEngine Optimization Verification", () => {
       alertThreshold: 80,
     });
 
-    // 2024-03-09: Before check-in (Empty)
     const day9 = calendar.find((d) => d.date === "2024-03-09");
     expect(day9?.hardReservedPets).toBe(0);
 
-    // 2024-03-10: Check-in day (Occupied)
     const day10 = calendar.find((d) => d.date === "2024-03-10");
     expect(day10?.hardReservedPets).toBe(1);
 
-    // 2024-03-11: Middle day (Occupied)
     const day11 = calendar.find((d) => d.date === "2024-03-11");
     expect(day11?.hardReservedPets).toBe(1);
 
-    // 2024-03-12: Check-out day (Empty - Exclusive End)
     const day12 = calendar.find((d) => d.date === "2024-03-12");
     expect(day12?.hardReservedPets).toBe(0);
 
-    // 2024-03-13: After check-out (Empty)
     const day13 = calendar.find((d) => d.date === "2024-03-13");
     expect(day13?.hardReservedPets).toBe(0);
   });
@@ -118,19 +113,15 @@ describe("capacityEngine Optimization Verification", () => {
       alertThreshold: 80,
     });
 
-    // 2024-03-14: Free
     const day14 = calendar.find((d) => d.date === "2024-03-14");
     expect(day14?.status).not.toBe("blocked");
 
-    // 2024-03-15: Blocked Start
     const day15 = calendar.find((d) => d.date === "2024-03-15");
     expect(day15?.status).toBe("blocked");
 
-    // 2024-03-16: Blocked End (Inclusive)
     const day16 = calendar.find((d) => d.date === "2024-03-16");
     expect(day16?.status).toBe("blocked");
 
-    // 2024-03-17: Free
     const day17 = calendar.find((d) => d.date === "2024-03-17");
     expect(day17?.status).not.toBe("blocked");
   });
@@ -142,12 +133,10 @@ describe("Capacity Context Optimization", () => {
     const endDate = "2024-03-13";
     const context = createCapacityContext(startDate, endDate);
 
-    // Verify context structure
-    expect(context.intervalDates).toHaveLength(5); // 09, 10, 11, 12, 13
+    expect(context.intervalDates).toHaveLength(5);
     expect(context.dateToIndex.get("2024-03-09")).toBe(0);
     expect(context.dateToIndex.get("2024-03-13")).toBe(4);
 
-    // Call buildWingCalendar with context
     const calendar1 = buildWingCalendar({
       wing: baseWing,
       reservations: [baseReservation],
@@ -158,14 +147,12 @@ describe("Capacity Context Optimization", () => {
       context,
     });
 
-    // Verify result is correct
     const day10 = calendar1.find((d) => d.date === "2024-03-10");
     expect(day10?.hardReservedPets).toBe(1);
 
-    // Call again with same context (simulating loop)
     const calendar2 = buildWingCalendar({
       wing: baseWing,
-      reservations: [], // Empty reservations
+      reservations: [],
       blockedPeriods: [],
       startDate,
       endDate,

@@ -1,4 +1,4 @@
-import { buildWingCalendar, wingSupportsRequest } from "@/lib/capacity/capacityEngine";
+import { buildWingCalendar, wingSupportsRequest } from "@/domains/reservations/services/capacityEngine";
 import type { ReservationRecord } from "@/lib/supabase/reservations";
 import type { WingRecord } from "@/lib/supabase/wings";
 

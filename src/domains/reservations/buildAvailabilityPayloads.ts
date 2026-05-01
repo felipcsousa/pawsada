@@ -3,8 +3,8 @@ import {
   createCapacityContext,
   type CapacityContext,
   type AvailabilityReservation,
-} from "@/lib/capacity/capacityEngine";
-import type { WingAvailabilityDay } from "@/lib/capacity/capacityEngine";
+  type WingAvailabilityDay,
+} from "@/domains/reservations/services/capacityEngine";
 import type { WingWithRelations } from "@/lib/supabase/wings";
 
 export type WingAvailabilityPayload = WingWithRelations & {
