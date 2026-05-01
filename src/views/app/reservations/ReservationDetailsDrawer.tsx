@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CalendarDays, MapPin, PawPrint, ClipboardList, User, Phone } from "lucide-react";
-import { ReservationRecord, fetchReservationEvents } from "@/domains/reservations";
+import { ReservationRecord, reservationKeys, fetchReservationEvents } from "@/domains/reservations";
 import { WingWithRelations } from "@/lib/supabase/wings";
 import type { HotelRecord } from "@/lib/supabase/hotels";
 import { useToast } from "@/hooks/use-toast";
@@ -63,7 +63,7 @@ export function ReservationDetailsDrawer({
   const { toast } = useToast();
   const reservationId = reservation?.id ?? null;
   const { data: events = [], isLoading: loadingEvents } = useQuery({
-    queryKey: ["reservation:events", reservationId],
+    queryKey: reservationKeys.eventsById(reservationId!),
     queryFn: () => fetchReservationEvents(reservationId!),
     enabled: Boolean(reservationId),
   });

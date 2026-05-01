@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Step3Requirements } from "../steps/Step3Requirements";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import type { Step1Data, Step2Data } from "@/lib/schemas/onboardingSchemas";
-import { checkSlugAvailability, publishHotel, uploadHotelCover } from "@/domains/hotels";
+import { checkSlugAvailability, hotelKeys, publishHotel, uploadHotelCover } from "@/domains/hotels";
 
 afterEach(() => {
   act(() => {
@@ -55,6 +55,7 @@ jest.mock("@/components/onboarding/OnboardingSummary", () => ({
 }));
 
 jest.mock("@/domains/hotels", () => ({
+  ...jest.requireActual("@/domains/hotels"),
   checkSlugAvailability: jest.fn(),
   publishHotel: jest.fn(),
   uploadHotelCover: jest.fn(),
@@ -159,7 +160,7 @@ describe("Step3Requirements", () => {
       is_published: true,
     };
 
-    expect(setQueryDataSpy).toHaveBeenCalledWith(["hotel:owner", "user-1"], publishedHotel);
+    expect(setQueryDataSpy).toHaveBeenCalledWith(hotelKeys.byOwner("user-1"), publishedHotel);
     expect(refetchOnboardingStatusMock).toHaveBeenCalledTimes(1);
     expect(setQueryDataSpy.mock.invocationCallOrder[0]).toBeLessThan(
       refetchOnboardingStatusMock.mock.invocationCallOrder[0],

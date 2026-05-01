@@ -14,7 +14,7 @@ import { useOnboardingStore } from "@/domains/onboarding";
 import { step3Schema, type Step3Data } from "@/domains/onboarding";
 import { toast } from "sonner";
 import { generateSlug } from "@/lib/utils/slug";
-import { checkSlugAvailability, publishHotel, uploadHotelCover } from "@/domains/hotels";
+import { checkSlugAvailability, hotelKeys, publishHotel, uploadHotelCover } from "@/domains/hotels";
 import type { HotelDraftInput } from "@/domains/hotels";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboardingStatus } from "@/domains/onboarding";
@@ -281,7 +281,7 @@ export function Step3Requirements({ onExit }: { onExit?: () => void }) {
           slug: published.slug,
           originalSlug: published.original_slug,
         });
-        queryClient.setQueryData(["hotel:owner", user.id], published);
+        queryClient.setQueryData(hotelKeys.byOwner(user.id), published);
       }
 
       const resolvedSlug = published?.slug ?? finalSlug;

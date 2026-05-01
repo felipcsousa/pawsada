@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { Phone, Mail, MessageCircle, Dog, Cat, Calendar, X, Pencil, Plus } from "lucide-react";
 import { ClientWithPets, Pet } from "./types";
 import { fetchReservations, ReservationRecord } from "@/domains/reservations";
+import { clientKeys } from "@/domains/clients";
 import { EditClientDialog } from "./EditClientDialog";
 import { PetFormDialog } from "./PetFormDialog";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -111,7 +112,7 @@ function ClientDetailsContent({
     onEditPet,
 }: ClientDetailsContentProps) {
     const { data: reservations = [] } = useQuery({
-        queryKey: ["client:reservations", hotelId, client.id],
+        queryKey: clientKeys.reservationsByTutor(hotelId!, client.id),
         queryFn: () =>
             fetchReservations({
                 hotelId: hotelId!,

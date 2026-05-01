@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { OnboardingStatusProvider } from "../OnboardingStatusContext";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import type { HotelRecord } from "@/lib/supabase/hotels";
+import { hotelKeys } from "@/domains/hotels";
 
 jest.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({ user: { id: "user-123" } }),
@@ -78,7 +79,7 @@ describe("OnboardingStatusProvider", () => {
     expect(screen.getByTestId("published").textContent).toBe("no");
 
     act(() => {
-      queryClient.setQueryData(["hotel:owner", "user-123"], {
+      queryClient.setQueryData(hotelKeys.byOwner("user-123"), {
         ...draftHotel,
         is_published: true,
       });

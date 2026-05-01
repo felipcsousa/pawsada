@@ -13,6 +13,7 @@ import { Plus, Trash2, Dog, Cat, Loader2 } from "lucide-react";
 import { createClientAction, CreateClientInput } from "../../../../app/(app)/(protected)/clients/actions";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { clientKeys } from "@/domains/clients";
 
 type PetDraft = {
     name: string;
@@ -156,7 +157,7 @@ function NewClientForm({
         onSuccess: (result) => {
             if (result.success) {
                 toast.success("Cliente cadastrado com sucesso!");
-                queryClient.invalidateQueries({ queryKey: ["hotel:clients"] });
+                queryClient.invalidateQueries({ queryKey: clientKeys.allByHotel() });
                 resetForm();
                 onOpenChange(false);
             } else {

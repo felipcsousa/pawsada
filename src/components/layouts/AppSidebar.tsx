@@ -17,7 +17,7 @@ import { LayoutDashboard } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useUserMeta } from "@/hooks/useUserMeta";
 import { UserMenuItems } from "./UserMenuItems";
-import { fetchHotelByOwner, type HotelRecord } from "@/domains/hotels";
+import { fetchHotelByOwner, hotelKeys, type HotelRecord } from "@/domains/hotels";
 import { APP_NAV_ITEMS } from "@/components/layouts/app-nav";
 
 export function AppSidebar() {
@@ -27,7 +27,7 @@ export function AppSidebar() {
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   const { data: hotel } = useQuery<HotelRecord | null>({
-    queryKey: ["hotel:owner", user?.id],
+    queryKey: hotelKeys.byOwner(user?.id),
     queryFn: () => fetchHotelByOwner(user!.id),
     enabled: Boolean(user?.id),
   });

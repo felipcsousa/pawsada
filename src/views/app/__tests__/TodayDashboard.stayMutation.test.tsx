@@ -51,6 +51,7 @@ jest.mock("@/domains/wings", () => ({
 }));
 
 jest.mock("@/domains/reservations", () => {
+  const actual = jest.requireActual("@/domains/reservations");
   const testReservations = [
     {
       id: "res-1",
@@ -181,7 +182,7 @@ jest.mock("@/domains/reservations", () => {
   ];
 
   return {
-    ...jest.requireActual("@/domains/reservations"),
+    ...actual,
     fetchReservations: jest.fn().mockResolvedValue(testReservations),
     fetchHotelActivity: jest.fn().mockResolvedValue([]),
     updateReservationStay: jest.fn(),
@@ -191,20 +192,19 @@ jest.mock("@/domains/reservations", () => {
       startIso: "2025-01-06",
       endIso: "2025-01-20",
     }),
-    // Invalidation helpers – pass through to real implementations
     invalidateReservationQueries: jest.fn((_qc: any, targets: any[]) => {
       targets.forEach(({ queryKey }: any) => { _qc.invalidateQueries({ queryKey }); });
     }),
     todayBaseTargets: jest.fn((p: any) => [
-      { queryKey: ["today:reservations", p.hotelId, p.reservationRangeStart, p.reservationRangeEnd] },
-      { queryKey: ["hotel:reservations"] },
-      { queryKey: ["today:activity", p.hotelId, p.activitySince] },
+      { queryKey: actual.reservationKeys.todayReservations(p.hotelId, p.reservationRangeStart, p.reservationRangeEnd) },
+      { queryKey: actual.reservationKeys.allByHotel() },
+      { queryKey: actual.reservationKeys.todayActivity(p.hotelId, p.activitySince) },
     ]),
     todayStayTargets: jest.fn((p: any) => [
-      { queryKey: ["today:reservations", p.hotelId, p.reservationRangeStart, p.reservationRangeEnd] },
-      { queryKey: ["hotel:reservations"] },
-      { queryKey: ["today:activity", p.hotelId, p.activitySince] },
-      ...p.updatedReservationIds.filter(Boolean).map((id: string) => ({ queryKey: ["reservation:events", id] })),
+      { queryKey: actual.reservationKeys.todayReservations(p.hotelId, p.reservationRangeStart, p.reservationRangeEnd) },
+      { queryKey: actual.reservationKeys.allByHotel() },
+      { queryKey: actual.reservationKeys.todayActivity(p.hotelId, p.activitySince) },
+      ...p.updatedReservationIds.filter(Boolean).map((id: string) => ({ queryKey: actual.reservationKeys.eventsById(id) })),
     ]),
     ReservationRecord: undefined as any,
     WingAvailabilityPayload: undefined as any,

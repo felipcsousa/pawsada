@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
-import { fetchHotelByOwner, updateHotel, uploadHotelCover, uploadHotelLogo } from "@/domains/hotels";
+import { fetchHotelByOwner, hotelKeys, updateHotel, uploadHotelCover, uploadHotelLogo } from "@/domains/hotels";
 import { extractDominantColor } from "@/lib/utils/extractDominantColor";
 import type { HotelRecord } from "@/domains/hotels";
 import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext";
@@ -43,7 +43,7 @@ const PublicPageSettings = () => {
   const [formState, setFormState] = useState<FormState | null>(null);
 
   const { data: hotel, isLoading } = useQuery<HotelRecord | null>({
-    queryKey: ["hotel:owner", user?.id],
+    queryKey: hotelKeys.byOwner(user?.id),
     queryFn: () => fetchHotelByOwner(user!.id),
     enabled: Boolean(user?.id),
   });
@@ -71,7 +71,7 @@ const PublicPageSettings = () => {
   const mutation = useMutation({
     mutationFn: (updates: Partial<FormState>) => updateHotel(hotel!.id, updates),
     onSuccess: (data: HotelRecord | null) => {
-      queryClient.setQueryData(["hotel:owner", user?.id], data);
+      queryClient.setQueryData(hotelKeys.byOwner(user?.id), data);
       setFormState((prev) => prev ? { ...prev, ...data } : prev);
       triggerDebouncedToast();
     },
@@ -238,11 +238,11 @@ const PublicPageSettings = () => {
               className="rounded-full shadow-sm gap-2"
               onClick={() => {
                 const newPublishedState = !hotel.is_published;
-                queryClient.setQueryData(["hotel:owner", user?.id], { ...hotel, is_published: newPublishedState });
+                queryClient.setQueryData(hotelKeys.byOwner(user?.id), { ...hotel, is_published: newPublishedState });
                 updateHotel(hotel.id, { is_published: newPublishedState } as Parameters<typeof updateHotel>[1])
                   .then(async (updatedHotel) => {
                     queryClient.setQueryData(
-                      ["hotel:owner", user?.id],
+                      hotelKeys.byOwner(user?.id),
                       updatedHotel ?? { ...hotel, is_published: newPublishedState },
                     );
                     try {
@@ -256,7 +256,7 @@ const PublicPageSettings = () => {
                     });
                   })
                   .catch(() => {
-                    queryClient.setQueryData(["hotel:owner", user?.id], hotel);
+                    queryClient.setQueryData(hotelKeys.byOwner(user?.id), hotel);
                     toast({ title: "Erro ao atualizar", variant: "destructive" });
                   });
               }}

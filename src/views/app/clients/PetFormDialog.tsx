@@ -30,6 +30,7 @@ import {
 import { toast } from "sonner";
 import { Pet } from "./types";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { clientKeys } from "@/domains/clients";
 
 interface PetFormDialogProps {
     tutorId: string;
@@ -106,7 +107,7 @@ function PetForm({ tutorId, pet, open, onOpenChange }: { tutorId: string; pet?: 
         onSuccess: (result) => {
             if (result.success) {
                 toast.success("Pet adicionado com sucesso!");
-                queryClient.invalidateQueries({ queryKey: ["hotel:clients"] });
+                queryClient.invalidateQueries({ queryKey: clientKeys.allByHotel() });
                 onOpenChange(false);
             } else {
                 toast.error(result.error ?? "Erro ao adicionar pet");
@@ -122,7 +123,7 @@ function PetForm({ tutorId, pet, open, onOpenChange }: { tutorId: string; pet?: 
         onSuccess: (result) => {
             if (result.success) {
                 toast.success("Pet atualizado com sucesso!");
-                queryClient.invalidateQueries({ queryKey: ["hotel:clients"] });
+                queryClient.invalidateQueries({ queryKey: clientKeys.allByHotel() });
                 onOpenChange(false);
             } else {
                 toast.error(result.error ?? "Erro ao atualizar pet");

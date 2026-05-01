@@ -26,6 +26,7 @@ import { updateClientAction, UpdateClientInput } from "../../../../app/(app)/(pr
 import { toast } from "sonner";
 import { ClientWithPets } from "./types";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { clientKeys } from "@/domains/clients";
 
 interface EditClientDialogProps {
     client: ClientWithPets | null;
@@ -89,7 +90,7 @@ function EditClientForm({ client, open, onOpenChange }: { client: ClientWithPets
         onSuccess: (result) => {
             if (result.success) {
                 toast.success("Cliente atualizado com sucesso!");
-                queryClient.invalidateQueries({ queryKey: ["hotel:clients"] });
+                queryClient.invalidateQueries({ queryKey: clientKeys.allByHotel() });
                 onOpenChange(false);
             } else {
                 toast.error(result.error ?? "Erro ao atualizar cliente");

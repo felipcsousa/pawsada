@@ -7,10 +7,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchHotelByOwner } from "@/domains/hotels";
+import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
 import {
   deleteWing,
   fetchWingsByHotel,
+  wingKeys,
   type WingWithRelations,
   upsertWing,
 } from "@/domains/wings";
@@ -134,13 +135,13 @@ export default function CapacitySettings() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const { data: hotel } = useQuery({
-    queryKey: ["hotel:owner", user?.id],
+    queryKey: hotelKeys.byOwner(user?.id),
     queryFn: () => fetchHotelByOwner(user!.id),
     enabled: Boolean(user?.id),
   });
 
   const { data: wings = [], isLoading: loadingWings } = useQuery({
-    queryKey: ["hotel:wings", hotel?.id],
+    queryKey: wingKeys.byHotel(hotel?.id),
     queryFn: () => fetchWingsByHotel(hotel!.id),
     enabled: Boolean(hotel?.id),
   });
@@ -230,7 +231,7 @@ export default function CapacitySettings() {
     },
     onSuccess: (data) => {
       toast({ title: "Capacidade salva" });
-      queryClient.invalidateQueries({ queryKey: ["hotel:wings", hotel?.id] });
+      queryClient.invalidateQueries({ queryKey: wingKeys.byHotel(hotel?.id) });
       if (data) {
         setIsCreatingNewWing(false);
         setSelectedWing(data);
@@ -258,7 +259,7 @@ export default function CapacitySettings() {
     try {
       await deleteWing(wingToDelete);
       toast({ title: "Ala removida" });
-      queryClient.invalidateQueries({ queryKey: ["hotel:wings", hotel?.id] });
+      queryClient.invalidateQueries({ queryKey: wingKeys.byHotel(hotel?.id) });
       if (selectedWing?.id === wingToDelete) {
         setIsCreatingNewWing(false);
         setSelectedWing(null);

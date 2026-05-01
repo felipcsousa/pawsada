@@ -3,7 +3,7 @@
 import { createContext, useCallback, useMemo } from "react";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { fetchHotelByOwner, type HotelRecord } from "@/domains/hotels";
+import { fetchHotelByOwner, hotelKeys, type HotelRecord } from "@/domains/hotels";
 import { useAuth } from "@/hooks/useAuth";
 import { getOnboardingTasksProgress, type OnboardingTask } from "@/lib/utils/onboardingMappers";
 
@@ -34,7 +34,7 @@ export function OnboardingStatusProvider({ children }: { children: ReactNode }) 
     isLoading,
     refetch: refetchHotel,
   } = useQuery<HotelRecord | null, Error>({
-    queryKey: ["hotel:owner", userId],
+    queryKey: hotelKeys.byOwner(userId),
     queryFn: () => {
       if (!userId) return null;
       return fetchHotelByOwner(userId);

@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useDebounce } from "@/hooks/useDebounce";
-import { fetchHotelByOwner } from "@/domains/hotels";
+import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
+import { clientKeys } from "@/domains/clients";
 import { fetchClients } from "./api";
 import { ClientWithPets, ClientFilterKey, CLIENT_FILTERS } from "./types";
 import { ClientListSection } from "./ClientListSection";
@@ -32,7 +33,7 @@ export default function ClientsPage() {
     };
 
     const { data: hotel, isLoading: loadingHotel } = useQuery({
-        queryKey: ["hotel:owner", user?.id],
+        queryKey: hotelKeys.byOwner(user?.id),
         queryFn: () => fetchHotelByOwner(user!.id),
         enabled: Boolean(user?.id),
     });
@@ -41,7 +42,7 @@ export default function ClientsPage() {
         data: clients = [],
         isLoading: loadingClients,
     } = useQuery({
-        queryKey: ["hotel:clients", hotel?.id, debouncedSearchQuery],
+        queryKey: clientKeys.byHotelAndSearch(hotel?.id, debouncedSearchQuery),
         queryFn: () =>
             fetchClients({
                 hotelId: hotel!.id,

@@ -4,7 +4,7 @@ import PublicPageSettings from "../PublicPageSettings";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { updateHotel } from "@/domains/hotels";
+import { updateHotel, hotelKeys } from "@/domains/hotels";
 
 const toastMock = jest.fn();
 
@@ -104,8 +104,8 @@ describe("PublicPageSettings publish sync", () => {
       expect(updateHotel).toHaveBeenCalledWith("hotel-123", { is_published: true });
       expect(refetchOnboardingStatus).toHaveBeenCalledTimes(1);
     });
-    expect(setQueryData).toHaveBeenNthCalledWith(1, ["hotel:owner", "user-123"], { ...baseHotel, is_published: true });
-    expect(setQueryData).toHaveBeenNthCalledWith(2, ["hotel:owner", "user-123"], persistedHotel);
+    expect(setQueryData).toHaveBeenNthCalledWith(1, hotelKeys.byOwner("user-123"), { ...baseHotel, is_published: true });
+    expect(setQueryData).toHaveBeenNthCalledWith(2, hotelKeys.byOwner("user-123"), persistedHotel);
   });
 
   it("waits for onboarding refetch before showing success toast", async () => {
@@ -156,8 +156,8 @@ describe("PublicPageSettings publish sync", () => {
       expect(updateHotel).toHaveBeenCalledWith("hotel-123", { is_published: false });
       expect(refetchOnboardingStatus).toHaveBeenCalledTimes(1);
     });
-    expect(setQueryData).toHaveBeenNthCalledWith(1, ["hotel:owner", "user-123"], { ...baseHotel, is_published: false });
-    expect(setQueryData).toHaveBeenNthCalledWith(2, ["hotel:owner", "user-123"], persistedHotel);
+    expect(setQueryData).toHaveBeenNthCalledWith(1, hotelKeys.byOwner("user-123"), { ...baseHotel, is_published: false });
+    expect(setQueryData).toHaveBeenNthCalledWith(2, hotelKeys.byOwner("user-123"), persistedHotel);
   });
 
   it("does not call refetch when publish fails", async () => {
@@ -176,8 +176,8 @@ describe("PublicPageSettings publish sync", () => {
     });
 
     expect(refetchOnboardingStatus).not.toHaveBeenCalled();
-    expect(setQueryData).toHaveBeenNthCalledWith(1, ["hotel:owner", "user-123"], { ...baseHotel, is_published: true });
-    expect(setQueryData).toHaveBeenNthCalledWith(2, ["hotel:owner", "user-123"], baseHotel);
+    expect(setQueryData).toHaveBeenNthCalledWith(1, hotelKeys.byOwner("user-123"), { ...baseHotel, is_published: true });
+    expect(setQueryData).toHaveBeenNthCalledWith(2, hotelKeys.byOwner("user-123"), baseHotel);
   });
 
   it("does not call refetch when unpublish fails and rolls back optimistic state", async () => {
@@ -197,8 +197,8 @@ describe("PublicPageSettings publish sync", () => {
     });
 
     expect(refetchOnboardingStatus).not.toHaveBeenCalled();
-    expect(setQueryData).toHaveBeenNthCalledWith(1, ["hotel:owner", "user-123"], { ...publishedHotel, is_published: false });
-    expect(setQueryData).toHaveBeenNthCalledWith(2, ["hotel:owner", "user-123"], publishedHotel);
+    expect(setQueryData).toHaveBeenNthCalledWith(1, hotelKeys.byOwner("user-123"), { ...publishedHotel, is_published: false });
+    expect(setQueryData).toHaveBeenNthCalledWith(2, hotelKeys.byOwner("user-123"), publishedHotel);
   });
 
   it("keeps the persisted publish state when onboarding refetch fails after success", async () => {
@@ -224,7 +224,7 @@ describe("PublicPageSettings publish sync", () => {
     });
 
     expect(setQueryData).toHaveBeenCalledTimes(2);
-    expect(setQueryData).toHaveBeenNthCalledWith(1, ["hotel:owner", "user-123"], { ...baseHotel, is_published: true });
-    expect(setQueryData).toHaveBeenNthCalledWith(2, ["hotel:owner", "user-123"], persistedHotel);
+    expect(setQueryData).toHaveBeenNthCalledWith(1, hotelKeys.byOwner("user-123"), { ...baseHotel, is_published: true });
+    expect(setQueryData).toHaveBeenNthCalledWith(2, hotelKeys.byOwner("user-123"), persistedHotel);
   });
 });
