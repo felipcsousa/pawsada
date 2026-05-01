@@ -13,7 +13,7 @@ jest.mock("@/lib/utils/slug", () => ({
     suggestAlternativeSlugs: jest.fn().mockReturnValue(["mock-slug-1"]),
 }));
 
-describe("hotels supabase wrapper", () => {
+describe("hotels domain repository", () => {
     const mockOwnerId = "owner-123";
     const mockHotelId = "hotel-456";
 

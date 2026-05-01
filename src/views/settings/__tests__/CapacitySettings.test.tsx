@@ -14,10 +14,12 @@ jest.mock("@/hooks/use-mobile", () => ({
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
-jest.mock("@/lib/supabase/hotels", () => ({
+jest.mock("@/domains/hotels", () => ({
+  ...jest.requireActual("@/domains/hotels"),
   fetchHotelByOwner: jest.fn(),
 }));
-jest.mock("@/lib/supabase/wings", () => ({
+jest.mock("@/domains/wings", () => ({
+  ...jest.requireActual("@/domains/wings"),
   fetchWingsByHotel: jest.fn(),
   deleteWing: jest.fn(),
   upsertWing: jest.fn(),

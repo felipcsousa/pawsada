@@ -18,8 +18,8 @@ import {
     type MessageTemplateId,
 } from "@/domains/reservations";
 import type { ReservationRecord, ReservationEventRecord } from "@/domains/reservations";
-import type { HotelRecord } from "@/lib/supabase/hotels";
-import type { WingWithRelations } from "@/lib/supabase/wings";
+import type { HotelRecord } from "@/domains/hotels";
+import type { WingWithRelations } from "@/domains/wings";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

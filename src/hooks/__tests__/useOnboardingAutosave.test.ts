@@ -2,12 +2,16 @@ import { renderHook, act } from "@testing-library/react";
 import { useOnboardingAutosave } from "../useOnboardingAutosave";
 import { useAuth } from "../useAuth";
 import { useOnboardingStore } from "../useOnboardingStore";
-import { saveHotelDraft } from "@/lib/supabase/hotels";
+import { saveHotelDraft } from "@/domains/hotels";
 
 // Mocks
 jest.mock("../useAuth");
 jest.mock("../useOnboardingStore");
-jest.mock("@/lib/supabase/hotels");
+jest.mock("@/domains/hotels", () => ({
+    ...jest.requireActual("@/domains/hotels"),
+    fetchHotelByOwner: jest.fn(),
+    saveHotelDraft: jest.fn(),
+}));
 
 describe("useOnboardingAutosave", () => {
     const mockUser = { id: "user-123" };

@@ -1,8 +1,8 @@
 import { differenceInCalendarDays, parseISO, format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { ReservationRecord } from "@/domains/reservations";
-import type { HotelRecord } from "@/lib/supabase/hotels";
-import type { WingWithRelations } from "@/lib/supabase/wings";
+import type { HotelRecord } from "@/domains/hotels";
+import type { WingWithRelations } from "@/domains/wings";
 
 export type MessageContext = Record<string, string>;
 

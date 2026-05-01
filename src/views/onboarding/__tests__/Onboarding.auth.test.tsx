@@ -2,14 +2,15 @@ import { render, screen, waitFor } from "@testing-library/react";
 import Onboarding from "../Onboarding";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
-import { fetchHotelByOwner } from "@/lib/supabase/hotels";
+import { fetchHotelByOwner } from "@/domains/hotels";
 
 jest.mock("@/hooks/useAuth");
 jest.mock("@/hooks/useOnboardingStore");
 jest.mock("@/hooks/useOnboardingAutosave", () => ({
   useOnboardingAutosave: () => ({ flushPending: jest.fn() }),
 }));
-jest.mock("@/lib/supabase/hotels", () => ({
+jest.mock("@/domains/hotels", () => ({
+  ...jest.requireActual("@/domains/hotels"),
   fetchHotelByOwner: jest.fn(),
 }));
 jest.mock("@/contexts/OnboardingExperienceContext", () => ({

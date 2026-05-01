@@ -11,7 +11,7 @@ import { ReservationRecord } from "@/domains/reservations";
 import { formatDateRange, formatPetSummary, formatWhatsapp } from "../reservations/utils";
 import { STATUS_META, STAY_STATUS_META } from "../reservations/constants";
 import { cn } from "@/lib/utils";
-import { WingRecord } from "@/lib/supabase/wings";
+import { WingRecord } from "@/domains/wings";
 import { Analytics } from "@/domains/platform/analytics";
 
 type QuickCheckinDialogProps = {

@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import type { HotelRecord } from "@/lib/supabase/hotels";
+import type { HotelRecord } from "@/domains/hotels";
 import { calculateStayQuote } from "@/domains/reservations";
 import {
   addDaysISO,

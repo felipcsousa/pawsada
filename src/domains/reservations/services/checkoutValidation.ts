@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { assertWingAvailability, fetchWingReservations } from "@/domains/reservations/services/reservationValidation";
-import type { WingWithRelations } from "@/lib/supabase/wings";
+import type { WingWithRelations } from "@/domains/wings";
 
 /**
  * LOOP-05: Validates that extending a checkout date doesn't cause overbooking.

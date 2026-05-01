@@ -52,9 +52,15 @@ const mockToast = jest.fn();
 jest.mock("@/hooks/use-toast", () => ({
     useToast: () => ({ toast: mockToast }),
 }));
-jest.mock("@/lib/supabase/hotels");
+jest.mock("@/domains/hotels", () => ({
+    ...jest.requireActual("@/domains/hotels"),
+    fetchHotelByOwner: jest.fn(),
+}));
 jest.mock("@/domains/reservations/repositories/reservations");
-jest.mock("@/lib/supabase/wings");
+jest.mock("@/domains/wings", () => ({
+    ...jest.requireActual("@/domains/wings"),
+    fetchWingsByHotel: jest.fn(),
+}));
 
 // Mock availability window to return deterministic dates for cache-key assertions
 jest.mock("@/domains/reservations/services/availabilityWindow", () => ({
@@ -213,9 +219,9 @@ jest.mock("lucide-react", () => ({
 
 import ReservationsPage from "../reservations/ReservationsPage";
 import { useAuth } from "@/hooks/useAuth";
-import { fetchHotelByOwner } from "@/lib/supabase/hotels";
+import { fetchHotelByOwner } from "@/domains/hotels";
 import { fetchReservations } from "@/domains/reservations/repositories/reservations";
-import { fetchWingsByHotel } from "@/lib/supabase/wings";
+import { fetchWingsByHotel } from "@/domains/wings";
 import { reservationKeys } from "@/domains/reservations/queryKeys";
 import { updateReservationStatus, updateReservationStay } from "@/domains/reservations/repositories/reservations";
 import { updateReservationWing } from "@/../app/(app)/(protected)/reservations/actions";

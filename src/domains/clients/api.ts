@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { ClientWithPets, Pet, PetTutor, Tutor } from "./types";
+import type { ClientWithPets, Pet, PetTutor, Tutor } from "@/domains/clients/types";
 
 interface FetchClientsOptions {
     hotelId: string;

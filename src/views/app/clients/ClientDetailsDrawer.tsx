@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Phone, Mail, MessageCircle, Dog, Cat, Calendar, X, Pencil, Plus } from "lucide-react";
-import { ClientWithPets, Pet } from "./types";
+import type { ClientWithPets, Pet } from "@/domains/clients";
 import { fetchReservations, ReservationRecord } from "@/domains/reservations";
 import { clientKeys } from "@/domains/clients";
 import { EditClientDialog } from "./EditClientDialog";

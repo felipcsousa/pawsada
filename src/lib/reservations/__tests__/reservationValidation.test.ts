@@ -1,7 +1,7 @@
 import { assertWingAvailability, isRangeBlocked, fetchWingReservations } from "@/lib/reservations/reservationValidation";
 import type { ReservationStatus } from "@/lib/reservations/reservationValidation";
 import type { WingReservationSnapshot } from "@/lib/reservations/reservationValidation";
-import type { WingWithRelations } from "@/lib/supabase/wings";
+import type { WingWithRelations } from "@/domains/wings";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 

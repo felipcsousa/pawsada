@@ -1,7 +1,7 @@
 import { addDays, eachDayOfInterval, parseISO, format } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
 import type { WingAvailabilityDay } from "@/domains/reservations/services/capacityEngine";
-import type { WingWithRelations } from "@/lib/supabase/wings";
+import type { WingWithRelations } from "@/domains/wings";
 
 export type WingAvailabilityPayload = WingWithRelations & {
   availability: WingAvailabilityDay[];

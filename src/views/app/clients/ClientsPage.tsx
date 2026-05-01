@@ -8,9 +8,13 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useDebounce } from "@/hooks/useDebounce";
 import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
-import { clientKeys } from "@/domains/clients";
-import { fetchClients } from "./api";
-import { ClientWithPets, ClientFilterKey, CLIENT_FILTERS } from "./types";
+import {
+    CLIENT_FILTERS,
+    clientKeys,
+    fetchClients,
+    type ClientFilterKey,
+    type ClientWithPets,
+} from "@/domains/clients";
 import { ClientListSection } from "./ClientListSection";
 import { ClientDetailsDrawer } from "./ClientDetailsDrawer";
 import { ClientFilterSection } from "./ClientFilterSection";

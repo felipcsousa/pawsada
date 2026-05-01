@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { getSupabaseStaticClient } from "@/integrations/supabase/serverClient";
 import type { Tables } from "@/integrations/supabase/types";
-import type { WingWithRelations } from "@/lib/supabase/wings";
+import type { WingWithRelations } from "@/domains/wings";
 import { buildAvailabilityPayloads, type WingAvailabilityPayload, type AvailabilityReservation } from "@/domains/reservations";
 import { getAvailabilityWindow } from "@/domains/reservations";
 import ReservationWidget from "@/views/public/ReservationWidget";

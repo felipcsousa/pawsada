@@ -1,4 +1,4 @@
-import { ClientWithPets } from "./types";
+import type { ClientWithPets } from "@/domains/clients";
 import { cn } from "@/lib/utils";
 import { ChevronRight, Dog, Cat } from "lucide-react";
 

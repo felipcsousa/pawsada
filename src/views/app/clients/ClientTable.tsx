@@ -1,4 +1,4 @@
-import { ClientWithPets } from "./types";
+import type { ClientWithPets } from "@/domains/clients";
 import {
     Table,
     TableBody,

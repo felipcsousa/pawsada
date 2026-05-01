@@ -1,4 +1,4 @@
-import { ClientFilterKey, CLIENT_FILTERS } from "./types";
+import { CLIENT_FILTERS, type ClientFilterKey } from "@/domains/clients";
 import { cn } from "@/lib/utils";
 
 interface ClientFilterSectionProps {

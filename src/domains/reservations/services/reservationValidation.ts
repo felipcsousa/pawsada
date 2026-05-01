@@ -1,7 +1,7 @@
 import { addDays, parseISO } from "date-fns";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import type { WingWithRelations } from "@/lib/supabase/wings";
+import type { WingWithRelations } from "@/domains/wings";
 
 export type ReservationStatus = Database["public"]["Enums"]["reservation_status"];
 

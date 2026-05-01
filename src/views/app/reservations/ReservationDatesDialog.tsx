@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ReservationRecord } from "@/domains/reservations";
-import type { WingWithRelations } from "@/lib/supabase/wings";
+import type { WingWithRelations } from "@/domains/wings";
 import { calculateStayQuote } from "@/domains/reservations";
 import { formatCurrencyBRL } from "./utils";
 

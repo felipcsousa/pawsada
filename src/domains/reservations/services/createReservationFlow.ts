@@ -3,7 +3,7 @@ import { addHours } from "date-fns";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/integrations/supabase/types";
 import type { ReservationPetDetail } from "@/domains/reservations/repositories/reservations";
-import type { WingWithRelations } from "@/lib/supabase/wings";
+import type { WingWithRelations } from "@/domains/wings";
 import {
   assertWingAvailability,
   fetchWingReservations,

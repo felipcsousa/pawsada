@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ClientTable } from "../ClientTable";
-import type { ClientWithPets } from "../types";
+import type { ClientWithPets } from "@/domains/clients";
 
 const mockClients: ClientWithPets[] = [
   {

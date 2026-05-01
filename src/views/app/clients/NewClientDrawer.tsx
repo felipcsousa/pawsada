@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, Dog, Cat, Loader2 } from "lucide-react";
-import { createClientAction, CreateClientInput } from "../../../../app/(app)/(protected)/clients/actions";
+import { createClientAction, type CreateClientInput } from "@/domains/clients/actions";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { clientKeys } from "@/domains/clients";

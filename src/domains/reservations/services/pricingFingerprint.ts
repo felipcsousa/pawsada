@@ -1,5 +1,5 @@
 import type { WingAvailabilityPayload } from "@/domains/reservations/services/newReservationHelpers";
-import type { PricingTierRecord, SpecialRateRecord } from "@/lib/supabase/wings";
+import type { PricingTierRecord, SpecialRateRecord } from "@/domains/wings";
 
 function stringifySorted(value: unknown): string {
   if (value === null || value === undefined) return "";

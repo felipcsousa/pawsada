@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { OnboardingStatusProvider } from "../OnboardingStatusContext";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
-import type { HotelRecord } from "@/lib/supabase/hotels";
+import type { HotelRecord } from "@/domains/hotels";
 import { hotelKeys } from "@/domains/hotels";
 
 jest.mock("@/hooks/useAuth", () => ({
@@ -10,7 +10,8 @@ jest.mock("@/hooks/useAuth", () => ({
 }));
 
 const fetchHotelByOwnerMock = jest.fn();
-jest.mock("@/lib/supabase/hotels", () => ({
+jest.mock("@/domains/hotels", () => ({
+  ...jest.requireActual("@/domains/hotels"),
   fetchHotelByOwner: (...args: unknown[]) => fetchHotelByOwnerMock(...args),
 }));
 

@@ -5,7 +5,7 @@ import type {
   PricingTierRecord,
   SpecialRateRecord,
   WingRecord,
-} from "@/lib/supabase/wings";
+} from "@/domains/wings";
 
 /**
  * Narrow reservation shape for availability building.

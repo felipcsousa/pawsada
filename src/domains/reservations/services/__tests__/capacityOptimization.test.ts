@@ -1,6 +1,6 @@
 import { buildWingCalendar, createCapacityContext } from "@/domains/reservations/services/capacityEngine";
 import type { ReservationRecord } from "@/lib/supabase/reservations";
-import type { BlockedPeriodRecord, WingRecord } from "@/lib/supabase/wings";
+import type { BlockedPeriodRecord, WingRecord } from "@/domains/wings";
 
 const baseWing: WingRecord = {
   id: "wing-opt-1",

@@ -16,7 +16,7 @@ jest.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }));
 
-jest.mock('../../../../../app/(app)/(protected)/clients/actions', () => ({
+jest.mock("@/domains/clients/actions", () => ({
   createClientAction: jest.fn(),
 }));
 

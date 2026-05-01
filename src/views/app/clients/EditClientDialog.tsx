@@ -22,9 +22,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
-import { updateClientAction, UpdateClientInput } from "../../../../app/(app)/(protected)/clients/actions";
+import { updateClientAction, type UpdateClientInput } from "@/domains/clients/actions";
 import { toast } from "sonner";
-import { ClientWithPets } from "./types";
+import type { ClientWithPets } from "@/domains/clients";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { clientKeys } from "@/domains/clients";
 

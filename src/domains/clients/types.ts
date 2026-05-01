@@ -1,4 +1,4 @@
-import { Tables } from "@/integrations/supabase/types";
+import type { Tables } from "@/integrations/supabase/types";
 
 // Base types from Supabase
 export type Tutor = Tables<"hotel_tutors">;

@@ -8,7 +8,7 @@ jest.mock("@/domains/reservations/services/capacityEngine", () => ({
 
 const mockBuildWingCalendar = buildWingCalendar as jest.Mock;
 
-function makeWing(overrides = {}): import("@/lib/supabase/wings").WingWithRelations {
+function makeWing(overrides = {}): import("@/domains/wings").WingWithRelations {
   return {
     id: "wing-1",
     name: "Wing One",

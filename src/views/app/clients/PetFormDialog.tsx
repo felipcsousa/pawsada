@@ -23,12 +23,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Loader2 } from "lucide-react";
 import {
     addPetToClientAction,
+    type AddPetInput,
     updatePetAction,
-    AddPetInput,
-    UpdatePetInput,
-} from "../../../../app/(app)/(protected)/clients/actions";
+    type UpdatePetInput,
+} from "@/domains/clients/actions";
 import { toast } from "sonner";
-import { Pet } from "./types";
+import type { Pet } from "@/domains/clients";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { clientKeys } from "@/domains/clients";
 

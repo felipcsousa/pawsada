@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { buildHotelUpsertPayload, type HotelDraftInput } from "@/lib/supabase/hotels";
+import { buildHotelUpsertPayload, type HotelDraftInput } from "@/domains/hotels";
 import type { Database } from "@/integrations/supabase/types";
 import { hotelDraftSchema } from "@/lib/schemas/api";
 import { checkRateLimit, getClientIp, RATE_LIMITS } from "@/lib/rateLimit";

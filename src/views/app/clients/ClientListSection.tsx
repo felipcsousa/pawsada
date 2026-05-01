@@ -1,4 +1,4 @@
-import { ClientWithPets } from "./types";
+import type { ClientWithPets } from "@/domains/clients";
 import { CompactClientCard } from "./CompactClientCard";
 import { ClientTable } from "./ClientTable";
 import { Users } from "lucide-react";

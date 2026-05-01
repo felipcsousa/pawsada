@@ -9,6 +9,6 @@ export {
   updateHotel,
   uploadHotelCover,
   uploadHotelLogo,
-} from "@/lib/supabase/hotels";
+} from "@/domains/hotels/repositories/hotels";
 
 export { hotelKeys } from "@/domains/hotels/queryKeys";
