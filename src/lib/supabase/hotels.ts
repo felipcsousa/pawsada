@@ -1,5 +1,4 @@
 export {
-  buildHotelUpsertPayload,
   checkSlugAvailability,
   fetchHotelByOwner,
   publishHotel,
@@ -9,7 +8,11 @@ export {
   uploadHotelLogo,
 } from "@/domains/hotels/repositories/hotels";
 
+export {
+  buildHotelUpsertPayload,
+  type HotelDraftInput,
+} from "@/domains/hotels/payloads";
+
 export type {
-  HotelDraftInput,
   HotelRecord,
 } from "@/domains/hotels/repositories/hotels";

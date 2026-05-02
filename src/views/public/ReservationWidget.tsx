@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import type { Database } from "@/integrations/supabase/types";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
-import { submitReservationRequest } from "@/domains/public-page";
+import { submitReservationRequest } from "@/views/public/serverActions";
 import { useReservationSelection } from "@/hooks/useReservationSelection";
 import { Loader2 } from "lucide-react";
 import {

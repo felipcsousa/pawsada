@@ -1,12 +1,11 @@
 import Image from "next/image";
-import { unstable_cache } from "next/cache";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { getSupabaseStaticClient } from "@/integrations/supabase/serverClient";
-import type { Tables } from "@/integrations/supabase/types";
-import type { WingWithRelations } from "@/domains/wings";
-import { buildAvailabilityPayloads, type WingAvailabilityPayload, type AvailabilityReservation } from "@/domains/reservations";
 import { getAvailabilityWindow } from "@/domains/reservations";
+import {
+  fetchPublishedHotelBySlug,
+  getPublicHotelPageData,
+} from "@/domains/public-page";
 import ReservationWidget from "@/views/public/ReservationWidget";
 import {
   Building2,
@@ -26,7 +25,7 @@ export const revalidate = 300;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const data = await fetchHotel(slug);
+  const data = await fetchPublishedHotelBySlug(slug);
   if (!data) return { title: "Hotel não encontrado" };
   return {
     title: `${data.name} - Pawsada`,
@@ -48,68 +47,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-const fetchHotel = unstable_cache(async (slug: string) => {
-  const { data, error } = await getSupabaseStaticClient()
-    .from("hotels")
-    .select("*")
-    .eq("slug", slug)
-    .eq("is_published", true)
-    .maybeSingle();
-
-  if (error && error.code !== "PGRST116") {
-    throw error;
-  }
-
-  return data as Tables<"hotels"> | null;
-}, ["hotel-by-slug"], { revalidate });
-
-const fetchWings = unstable_cache(async (hotelId: string) => {
-  const { data, error } = await getSupabaseStaticClient()
-    .from("hotel_wings")
-    .select("*, special_rates:hotel_wing_special_rates(*), pricing_tiers:hotel_wing_pricing_tiers(*), blocked_periods:hotel_wing_blocked_periods(*)")
-    .eq("hotel_id", hotelId)
-    .eq("is_active", true)
-    .order("max_pets", { ascending: false });
-
-  if (error) {
-    throw error;
-  }
-
-  return (data ?? []) as WingWithRelations[];
-}, ["hotel-wings"], { revalidate });
-
-type PublicAvailabilityRow = {
-  wing_id: string;
-  check_in_date: string;
-  check_out_date: string;
-  pet_count: number;
-  status: string;
-  hold_expires_at: string | null;
-};
-
-async function fetchReservations(
-  hotelId: string,
-  availabilityStartIso: string,
-  availabilityEndIso: string,
-) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (getSupabaseStaticClient() as any)
-    .rpc("get_hotel_availability", {
-      p_hotel_id: hotelId,
-      p_start_date: availabilityStartIso,
-      p_end_date: availabilityEndIso,
-    });
-
-  if (error) {
-    throw error;
-  }
-
-  return (data ?? []) as PublicAvailabilityRow[];
-}
-
-const formatWhatsapp = (whatsapp: string) =>
-  whatsapp.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
-
 const DOG_SIZE_LABELS: Record<string, string> = {
   small: "Pequeno",
   medium: "Médio",
@@ -123,26 +60,14 @@ const formatDogSizes = (sizes: string[] | null | undefined): string => {
 
 const PublicHotelPage = async ({ params }: { params: Promise<{ slug: string }> }) => {
   const { slug } = await params;
-  const data = await fetchHotel(slug);
+  const { startIso: availabilityStartIso, endIso: availabilityEndIso } = getAvailabilityWindow();
+  const pageData = await getPublicHotelPageData(slug, availabilityStartIso, availabilityEndIso);
 
-  if (!data) {
+  if (!pageData) {
     notFound();
   }
 
-  const { startIso: availabilityStartIso, endIso: availabilityEndIso } = getAvailabilityWindow();
-
-  const [wings, reservations] = await Promise.all([
-    fetchWings(data.id),
-    fetchReservations(data.id, availabilityStartIso, availabilityEndIso),
-  ]);
-
-  const wingsWithAvailability: WingAvailabilityPayload[] = buildAvailabilityPayloads({
-    wings,
-    reservations: reservations as AvailabilityReservation[],
-    startDate: availabilityStartIso,
-    endDate: availabilityEndIso,
-    alertThreshold: data.capacity_alert_threshold ?? 80,
-  });
+  const { hotel: data, wingsWithAvailability } = pageData;
 
   const accentColor = data.accent_color || "#7C3AED";
   const address = data.address as {

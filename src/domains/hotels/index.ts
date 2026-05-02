@@ -1,7 +1,5 @@
 export {
-  type HotelDraftInput,
   type HotelRecord,
-  buildHotelUpsertPayload,
   checkSlugAvailability,
   fetchHotelByOwner,
   publishHotel,
@@ -10,5 +8,10 @@ export {
   uploadHotelCover,
   uploadHotelLogo,
 } from "@/domains/hotels/repositories/hotels";
+
+export {
+  type HotelDraftInput,
+  buildHotelUpsertPayload,
+} from "@/domains/hotels/payloads";
 
 export { hotelKeys } from "@/domains/hotels/queryKeys";
