@@ -1,4 +1,4 @@
-import type { ReservationRecord } from "@/lib/supabase/reservations";
+import type { ReservationRecord } from "@/domains/reservations";
 import type { ReservationAction } from "@/views/app/reservations/types";
 import { STATUS_ACTIONS } from "@/views/app/reservations/constants";
 import { getCalendarQuickAction, CalendarQuickAction } from "../actionRules";

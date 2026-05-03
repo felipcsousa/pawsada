@@ -1,7 +1,7 @@
 import { describe, it, expect, jest } from "@jest/globals";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { CalendarDayAgenda } from "../CalendarDayAgenda";
-import type { ReservationRecord } from "@/lib/supabase/reservations";
+import type { ReservationRecord } from "@/domains/reservations";
 
 describe("CalendarDayAgenda", () => {
   const mockReservations: ReservationRecord[] = [

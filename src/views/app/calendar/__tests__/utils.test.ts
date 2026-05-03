@@ -4,7 +4,7 @@ import {
   buildCalendarMonthModel,
   type BuildCalendarMonthModelParams,
 } from "../utils";
-import type { ReservationRecord, ReservationStatus } from "@/lib/supabase/reservations";
+import type { ReservationRecord, ReservationStatus } from "@/domains/reservations";
 
 describe("buildCalendarMonthModel", () => {
   const createReservation = (

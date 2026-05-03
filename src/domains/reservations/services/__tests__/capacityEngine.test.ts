@@ -1,5 +1,5 @@
 import { buildWingCalendar, wingSupportsRequest } from "@/domains/reservations/services/capacityEngine";
-import type { ReservationRecord } from "@/lib/supabase/reservations";
+import type { ReservationRecord } from "@/domains/reservations";
 import type { WingRecord } from "@/domains/wings";
 
 const baseWing: WingRecord = {

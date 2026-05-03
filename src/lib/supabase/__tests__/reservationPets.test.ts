@@ -1,4 +1,4 @@
-import { linkPetsToReservation } from "@/lib/supabase/reservationPets";
+import { linkPetsToReservation } from "@/domains/reservations";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 

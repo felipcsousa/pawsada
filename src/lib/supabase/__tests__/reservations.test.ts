@@ -1,4 +1,4 @@
-import { createReservation, fetchReservations, updateReservationStatus, updateReservationStay, ReservationInput, ReservationStatus } from "../reservations";
+import { createReservation, fetchReservations, updateReservationStatus, updateReservationStay, type ReservationInput, type ReservationStatus } from "@/domains/reservations";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
