@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { WingWithRelations } from "@/domains/wings";
-import type { ReservationCreationPayload } from "@/lib/reservations/createReservationFlow";
-import { processReservationCreation } from "@/lib/reservations/createReservationFlow";
+import type { ReservationCreationPayload } from "@/domains/reservations/services/createReservationFlow";
+import { processReservationCreation } from "@/domains/reservations/services/createReservationFlow";
 
 const mockWing: WingWithRelations = {
   id: "wing-1",
