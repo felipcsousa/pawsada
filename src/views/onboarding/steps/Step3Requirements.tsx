@@ -62,6 +62,7 @@ export function Step3Requirements({ onExit }: { onExit?: () => void }) {
   }, [slug, slugInput]);
 
   const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue, getValues } = useForm<Step3Data>({
+    mode: "onChange",
     resolver: zodResolver(step3Schema),
     defaultValues: step3Data
       ? {

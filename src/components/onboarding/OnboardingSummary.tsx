@@ -3,6 +3,20 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Step1Data, Step2Data, Step3Data } from "@/lib/schemas/onboardingSchemas";
 
+function formatPhone(digits: string): string {
+  const d = digits.replace(/\D/g, "");
+  // Landline: (XX) XXXX-XXXX (10 digits)
+  if (d.length === 10) {
+    return d.replace(/(\d{2})(\d{4})(\d{4})/, "($1) $2-$3");
+  }
+  // Mobile: (XX) XXXXX-XXXX (11 digits)
+  if (d.length === 11) {
+    return d.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
+  }
+  // Fallback: return as-is
+  return digits;
+}
+
 interface OnboardingSummaryProps {
   step1Data: Step1Data;
   step2Data: Step2Data;
@@ -51,7 +65,7 @@ export function OnboardingSummary({ step1Data, step2Data, step3Data }: Onboardin
           <Phone className="w-5 h-5 text-brand-400 mt-0.5 flex-shrink-0" />
           <div>
             <p className="text-sm text-ink-700">
-              {step1Data.whatsapp.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3')}
+              {formatPhone(step1Data.whatsapp)}
               <Badge variant="secondary" className="ml-2 text-xs">
                 {step1Data.showWhatsappPublic ? "Visível" : "Oculto"}
               </Badge>

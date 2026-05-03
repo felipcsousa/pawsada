@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,11 +13,55 @@ import type { OnboardingAutosaveResult } from "@/hooks/useOnboardingAutosave";
 import { step1Schema, type Step1Data } from "@/lib/schemas/onboardingSchemas";
 import { fetchAddressByCEP } from "@/lib/utils/addressUtils";
 import { toast } from "sonner";
+import { maskValue } from "@/components/ui/masked-input";
 
 type Step1IdentityProps = {
   onFlushDraft?: () => Promise<OnboardingAutosaveResult>;
   onExit?: () => void;
 };
+
+/** Convert canonical (digits-only) store values to masked format for form display. */
+function toMaskedDefaults(data: Step1Data): Step1Data {
+  return {
+    ...data,
+    address: {
+      ...data.address,
+      cep: data.address.cep ? maskValue(data.address.cep, "cep") : "",
+      state: data.address.state ? maskValue(data.address.state, "uf") : "",
+    },
+    whatsapp: data.whatsapp ? maskValue(data.whatsapp, "phone") : "",
+  };
+}
+
+/**
+ * Convert masked form values to canonical format for store persistence.
+ * Mirrors the schema's .transform() steps: cep → digits, whatsapp → digits.
+ * This ensures the store always holds post-transform (canonical) values
+ * regardless of whether data arrives via live-sync watch or onSubmit.
+ */
+function toCanonicalForm(values: Partial<Step1Data>): Step1Data {
+  const cep = values.address?.cep ? values.address.cep.replace(/\D/g, "") : "";
+  const whatsapp = values.whatsapp ? values.whatsapp.replace(/\D/g, "") : "";
+  return {
+    hotelName: values.hotelName ?? "",
+    address: {
+      cep,
+      street: values.address?.street ?? "",
+      number: values.address?.number ?? "",
+      complement: values.address?.complement,
+      neighborhood: values.address?.neighborhood ?? "",
+      city: values.address?.city ?? "",
+      state: values.address?.state ?? "",
+    },
+    whatsapp,
+    showWhatsappPublic: values.showWhatsappPublic ?? true,
+    showEmailPublic: values.showEmailPublic ?? true,
+    showHoursPublic: values.showHoursPublic ?? true,
+    email: values.email ?? "",
+    checkInTime: values.checkInTime ?? "14:00",
+    checkOutTime: values.checkOutTime ?? "12:00",
+  };
+}
 
 export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
   const router = useRouter();
@@ -26,15 +70,16 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
   const [isSaving, setIsSaving] = useState(false);
   const cepRequestIdRef = useRef(0);
 
-  const { register, handleSubmit, formState: { errors, isSubmitting }, setValue, watch, getValues } = useForm<Step1Data>({
+  const { register, handleSubmit, formState: { errors, isSubmitting }, setValue, watch, getValues, reset } = useForm<Step1Data>({
+    mode: "onChange",
     resolver: zodResolver(step1Schema),
     defaultValues: step1Data
-      ? {
+      ? toMaskedDefaults({
         ...step1Data,
         showWhatsappPublic: step1Data.showWhatsappPublic ?? true,
         showEmailPublic: step1Data.showEmailPublic ?? true,
-        showHoursPublic: step1Data.showHoursPublic ?? true
-      }
+        showHoursPublic: step1Data.showHoursPublic ?? true,
+      })
       : {
         hotelName: '',
         address: {
@@ -56,9 +101,38 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
       }
   });
 
+  const isSelfUpdateRef = useRef(false);
+
+  const hydrateFromStore = useCallback((data: Step1Data) => {
+    reset(toMaskedDefaults({
+      ...data,
+      showWhatsappPublic: data.showWhatsappPublic ?? true,
+      showEmailPublic: data.showEmailPublic ?? true,
+      showHoursPublic: data.showHoursPublic ?? true,
+    }));
+  }, [reset]);
+
+  useEffect(() => {
+    if (isSelfUpdateRef.current) {
+      isSelfUpdateRef.current = false;
+      return;
+    }
+    if (step1Data) {
+      hydrateFromStore(step1Data);
+    }
+  }, [step1Data, hydrateFromStore]);
+
   const showWhatsappPublic = watch('showWhatsappPublic');
   const showEmailPublic = watch('showEmailPublic');
   const showHoursPublic = watch('showHoursPublic');
+
+  useEffect(() => {
+    const subscription = watch((values) => {
+      isSelfUpdateRef.current = true;
+      updateStep1Data(toCanonicalForm(values as Partial<Step1Data>));
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, updateStep1Data]);
 
   const handleCEPBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
     const cep = e.target.value.replace(/\D/g, '');
@@ -89,7 +163,9 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
   };
 
   const onSubmit = (data: Step1Data) => {
-    updateStep1Data(data);
+    // data comes from handleSubmit which already ran the schema transforms,
+    // so cep/whatsapp are already canonical. Use toCanonicalForm for safety.
+    updateStep1Data(toCanonicalForm(data));
     markStepComplete(1);
     setCurrentStep(2);
     toast.success('Passo 1 concluído!');
@@ -102,8 +178,8 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
     }
 
     const values = getValues();
-    const parsed = step1Schema.safeParse(values);
-    updateStep1Data(parsed.success ? parsed.data : values);
+    // Always canonicalize before storing, regardless of schema parse outcome
+    updateStep1Data(toCanonicalForm(values));
 
     setIsSaving(true);
     const result = await onFlushDraft();

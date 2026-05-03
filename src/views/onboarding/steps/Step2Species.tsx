@@ -1,6 +1,6 @@
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,7 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
   const [isSaving, setIsSaving] = useState(false);
 
   const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue, getValues } = useForm<Step2Data>({
+    mode: "onChange",
     resolver: zodResolver(step2Schema),
     defaultValues: step2Data || {
       acceptsDogs: false,
@@ -36,6 +37,14 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
   const acceptsDogs = watch('acceptsDogs');
   const acceptsCats = watch('acceptsCats');
 
+  // Live-sync form values to Zustand store so data is preserved on back navigation
+  useEffect(() => {
+    const subscription = watch((values) => {
+      updateStep2Data(values as Step2Data);
+    });
+    return () => subscription.unsubscribe();
+  }, [watch, updateStep2Data]);
+
   const onSubmit = (data: Step2Data) => {
     updateStep2Data(data);
     markStepComplete(2);
@@ -44,6 +53,8 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
   };
 
   const handleBack = () => {
+    const values = getValues();
+    updateStep2Data(values);
     setCurrentStep(1);
   };
 

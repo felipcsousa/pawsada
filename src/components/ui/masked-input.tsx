@@ -82,6 +82,17 @@ const MaskedInput = React.forwardRef<HTMLInputElement, MaskedInputProps>(
       return raw ? maskValue(raw, mask) : "";
     });
 
+    // Sync internal state when uncontrolled defaultValue changes across re-renders
+    // (e.g., react-hook-form reset() or remount with new defaults)
+    const prevDefaultValueRef = React.useRef(defaultValue);
+    React.useEffect(() => {
+      if (!isControlled && prevDefaultValueRef.current !== defaultValue) {
+        prevDefaultValueRef.current = defaultValue;
+        const raw = defaultValue != null ? String(defaultValue) : "";
+        setInternalValue(raw ? maskValue(raw, mask) : "");
+      }
+    }, [defaultValue, isControlled, mask]);
+
     const inputRef = React.useRef<HTMLInputElement | null>(null);
     const callbackRef = React.useCallback(
       (node: HTMLInputElement | null) => {
@@ -137,4 +148,4 @@ const MaskedInput = React.forwardRef<HTMLInputElement, MaskedInputProps>(
 
 MaskedInput.displayName = "MaskedInput";
 
-export { MaskedInput };
+export { MaskedInput, maskValue };
