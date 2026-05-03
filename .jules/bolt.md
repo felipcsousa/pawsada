@@ -30,3 +30,7 @@
 ## 2024-05-18 - Single Loop Over Derived Arrays
 **Learning:** In React components or utility loops rendering large data sets (like the 42-day calendar grid in `src/views/app/calendar/utils.ts`), using chained `.filter()` or `.reduce()` calls on the same array inside the loop (e.g., executing them for each day) creates an O(K*N) bottleneck.
 **Action:** Always refactor sequential derived array lookups inside heavy iterations into a single `for...of` loop to build all required lists and calculate all summary integers in a single O(N) pass per grid item. This drastically reduces CPU overhead when parsing reservation coverage for grids.
+
+## 2024-05-03 - Consolidating multiple filter.length operations using reduce
+**Learning:** Found a specific pattern in React `useMemo` hooks calculating dashboard counts where multiple independent `.filter(cond).length` operations were executed sequentially over the same large dataset (e.g., iterating `clients` to find `with_pets` count, then iterating again to find `recent` count).
+**Action:** Consolidate sequential `.filter()` operations into a single loop (like `.reduce()` or `for...of`) when deriving multiple independent counts from the same dataset. This avoids creating unnecessary intermediate array allocations in memory and reduces time complexity from O(K*N) to O(N).

@@ -76,11 +76,17 @@ export default function ClientsPage() {
     const filterCounts = useMemo(() => {
         const thirtyDaysAgo = new Date();
         thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-        return {
-            all: clients.length,
-            with_pets: clients.filter((c) => c.pets.length > 0).length,
-            recent: clients.filter((c) => c.last_seen_at && new Date(c.last_seen_at) >= thirtyDaysAgo).length,
-        };
+
+        // ⚡ Bolt Optimization: Consolidate multiple O(N) .filter().length passes into a single .reduce()
+        // Impact: Reduces time complexity from O(K*N) to O(N) and prevents intermediate array allocations
+        return clients.reduce(
+            (acc, client) => {
+                if (client.pets.length > 0) acc.with_pets++;
+                if (client.last_seen_at && new Date(client.last_seen_at) >= thirtyDaysAgo) acc.recent++;
+                return acc;
+            },
+            { all: clients.length, with_pets: 0, recent: 0 }
+        );
     }, [clients]);
 
     const isLoading = loadingHotel || loadingClients;
