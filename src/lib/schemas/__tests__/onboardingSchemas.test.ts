@@ -29,6 +29,24 @@ describe("onboardingSchemas - step1Schema", () => {
       console.error(result.error);
     }
     expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.checkInTime).toBe("14:00");
+      expect(result.data.checkOutTime).toBe("12:00");
+    }
+  });
+
+  it("should normalize check-in and check-out from HH:MM:SS to HH:MM", () => {
+    const payload = {
+      ...validPayload,
+      checkInTime: "14:00:59",
+      checkOutTime: "12:00:01",
+    };
+    const result = step1Schema.safeParse(payload);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.checkInTime).toBe("14:00");
+      expect(result.data.checkOutTime).toBe("12:00");
+    }
   });
 
   it("should fail when street is too long (>100)", () => {
@@ -145,25 +163,23 @@ describe("onboardingSchemas - step1Schema", () => {
     expect(result.error?.issues[0].message).toBe("WhatsApp muito longo");
   });
 
-  it("should fail when checkInTime is too long (>5)", () => {
+  it("should fail when checkInTime has invalid format", () => {
     const payload = {
       ...validPayload,
-      checkInTime: "14:000",
+      checkInTime: "14:00:--",
     };
     const result = step1Schema.safeParse(payload);
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].code).toBe("too_big");
     expect(result.error?.issues[0].message).toBe("Formato: HH:MM");
   });
 
-  it("should fail when checkOutTime is too long (>5)", () => {
+  it("should fail when checkOutTime has invalid format", () => {
     const payload = {
       ...validPayload,
-      checkOutTime: "12:000",
+      checkOutTime: "12",
     };
     const result = step1Schema.safeParse(payload);
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].code).toBe("too_big");
     expect(result.error?.issues[0].message).toBe("Formato: HH:MM");
   });
 });

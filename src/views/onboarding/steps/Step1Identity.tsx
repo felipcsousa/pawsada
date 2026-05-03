@@ -380,6 +380,7 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
               <Input
                 id="checkInTime"
                 type="time"
+                step={60}
                 {...register('checkInTime')}
                 className="h-12"
                 aria-invalid={!!errors.checkInTime}
@@ -397,6 +398,7 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
               <Input
                 id="checkOutTime"
                 type="time"
+                step={60}
                 {...register('checkOutTime')}
                 className="h-12"
                 aria-invalid={!!errors.checkOutTime}

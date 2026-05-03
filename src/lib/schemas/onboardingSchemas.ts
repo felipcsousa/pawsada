@@ -1,5 +1,19 @@
 import { z } from "zod";
 
+const timeFormatMessage = "Formato: HH:MM";
+
+function normalizeTimeInput(value: string): string {
+  const trimmed = value.trim();
+  const match = trimmed.match(/^(\d{2}):(\d{2})(?::\d{2})?$/);
+  if (!match) return trimmed;
+  return `${match[1]}:${match[2]}`;
+}
+
+const timeFieldSchema = z.string()
+  .transform(normalizeTimeInput)
+  .refine((value) => /^\d{2}:\d{2}$/.test(value), timeFormatMessage)
+  .default("14:00");
+
 export const step1Schema = z.object({
   hotelName: z.string()
     .min(3, "Nome deve ter ao menos 3 caracteres")
@@ -36,14 +50,9 @@ export const step1Schema = z.object({
     .max(255, "E-mail muito longo")
     .toLowerCase(),
 
-  checkInTime: z.string()
-    .max(5, "Formato: HH:MM")
-    .regex(/^\d{2}:\d{2}$/, "Formato: HH:MM")
-    .default("14:00"),
+  checkInTime: timeFieldSchema,
 
-  checkOutTime: z.string()
-    .max(5, "Formato: HH:MM")
-    .regex(/^\d{2}:\d{2}$/, "Formato: HH:MM")
+  checkOutTime: timeFieldSchema
     .default("12:00")
 });
 
