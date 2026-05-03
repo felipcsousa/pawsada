@@ -10,7 +10,7 @@ import {
 } from "@/domains/reservations/services/reservationValidation";
 import type { ReservationPetDetail } from "@/domains/reservations/repositories/reservations";
 import type { MessageTemplateId } from "@/domains/reservations/messaging/templates";
-import { ensurePetsForTutor, getPetRecordByDescriptor } from "@/domains/clients/repositories/pets";
+import { ensurePetsForTutor, getPetRecordByDescriptor } from "@/domains/clients";
 
 export type ReservationSnapshot = Pick<
   Tables<"hotel_reservations">,

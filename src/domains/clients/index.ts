@@ -14,8 +14,16 @@ export type {
   Tutor,
 } from "@/domains/clients/types";
 export { CLIENT_FILTERS } from "@/domains/clients/types";
+export {
+  findOrCreateTutor,
+  searchTutors,
+} from "@/domains/clients/repositories/tutors";
 export type {
   TutorRecord,
   TutorSearchResult,
 } from "@/domains/clients/repositories/tutors";
+export {
+  ensurePetsForTutor,
+  getPetRecordByDescriptor,
+} from "@/domains/clients/repositories/pets";
 export type { PetRecord } from "@/domains/clients/repositories/pets";

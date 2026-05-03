@@ -4,7 +4,7 @@ import { supabaseServiceRole } from "@/integrations/supabase/serviceRoleClient";
 import type { Tables } from "@/integrations/supabase/types";
 import { internalReservationSchema } from "@/domains/reservations";
 import { processReservationCreation } from "@/domains/reservations";
-import { searchTutors } from "@/lib/supabase/tutors";
+import { searchTutors } from "@/domains/clients";
 import { requireHotelOwner } from "@/lib/actions/commonActionUtils";
 
 export async function createInternalReservation(rawInput: unknown) {

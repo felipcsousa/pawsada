@@ -10,8 +10,7 @@ import {
   isRangeBlocked,
 } from "@/domains/reservations/services/reservationValidation";
 import { wingSupportsRequest } from "@/domains/reservations/services/capacityEngine";
-import { findOrCreateTutor } from "@/domains/clients/repositories/tutors";
-import { ensurePetsForTutor, getPetRecordByDescriptor } from "@/domains/clients/repositories/pets";
+import { findOrCreateTutor, ensurePetsForTutor, getPetRecordByDescriptor } from "@/domains/clients";
 import { calculateStayQuote, type StayQuote } from "@/domains/reservations/services/capacityEngine";
 import { createReservation } from "@/domains/reservations/repositories/reservations";
 import { linkPetsToReservation } from "@/domains/reservations/repositories/reservationPets";

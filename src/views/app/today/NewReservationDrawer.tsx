@@ -24,7 +24,7 @@ import { createInternalReservation } from "./serverActions";
 import type { Database } from "@/integrations/supabase/types";
 import { useReservationSelection } from "@/hooks/useReservationSelection";
 import { TutorCombobox } from "@/components/tutors/TutorCombobox";
-import type { TutorRecord } from "@/lib/supabase/tutors";
+import type { TutorRecord } from "@/domains/clients";
 
 type DrawerProps = {
   open: boolean;

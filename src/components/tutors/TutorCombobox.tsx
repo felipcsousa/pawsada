@@ -18,7 +18,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from "@/components/ui/popover";
-import type { TutorSearchResult, TutorRecord } from "@/lib/supabase/tutors";
+import type { TutorSearchResult, TutorRecord } from "@/domains/clients";
 import { searchTutorsAction } from "@/views/app/today/serverActions";
 
 type TutorComboboxProps = {
