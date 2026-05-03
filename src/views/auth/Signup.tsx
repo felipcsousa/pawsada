@@ -87,7 +87,9 @@ export default function Signup() {
         navigateToApp(redirectPath, { navigate: router.push, replace: true });
       }
     } catch (error) {
-      console.error("Erro ao criar conta no Supabase:", error);
+      if (process.env.NODE_ENV !== "production") {
+        console.error("Erro ao criar conta no Supabase:", error);
+      }
       toast({
         title: "Não foi possível criar a conta",
         description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",

@@ -53,7 +53,9 @@ export default function Onboarding({ variant = "page" }: OnboardingProps) {
           setTimeout(() => setWasHydrated(false), 5000);
         }
       } catch (error) {
-        console.error("Failed to hydrate onboarding data:", error);
+        if (process.env.NODE_ENV !== "production") {
+          console.error("Failed to hydrate onboarding data:", error);
+        }
       } finally {
         setIsHydrating(false);
       }

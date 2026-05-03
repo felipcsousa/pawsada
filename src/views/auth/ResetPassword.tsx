@@ -88,7 +88,9 @@ const ResetPassword = () => {
 
       navigateToApp("/auth/login", { navigate: router.push, replace: true });
     } catch (error) {
-      console.error("Erro ao atualizar senha:", error);
+      if (process.env.NODE_ENV !== "production") {
+        console.error("Erro ao atualizar senha:", error);
+      }
       toast({
         title: "Não foi possível atualizar a senha",
         description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",

@@ -67,7 +67,9 @@ export default function Login() {
         throw new Error("Sessão não foi estabelecida. Tente novamente.");
       }
     } catch (error) {
-      console.error("Erro ao realizar login com Supabase:", error);
+      if (process.env.NODE_ENV !== "production") {
+        console.error("Erro ao realizar login com Supabase:", error);
+      }
       toast({
         title: "Não foi possível entrar",
         description: error instanceof Error ? error.message : "Tente novamente em instantes.",

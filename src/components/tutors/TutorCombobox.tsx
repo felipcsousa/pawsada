@@ -58,7 +58,9 @@ function useTutorSearch(hotelId: string) {
                 const searchResults = await searchTutorsAction(hotelId, query);
                 setResults(searchResults);
             } catch (error) {
-                console.error("Error searching tutors:", error);
+                if (process.env.NODE_ENV !== "production") {
+                    console.error("Error searching tutors:", error);
+                }
                 setResults([]);
             } finally {
                 setIsSearching(false);

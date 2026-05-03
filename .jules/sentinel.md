@@ -80,3 +80,8 @@
 **Vulnerability:** Found `z.array()` structures without maximum length bounds in API schemas, leading to potential Denial of Service (DoS) attacks via memory exhaustion.
 **Learning:** Just like `z.string()`, `z.array()` defaults to unbounded limits.
 **Prevention:** Always append `.max()` to Zod array schemas.
+
+## 2024-05-27 - Restrict Client-Side Error Logging (Extended)
+**Vulnerability:** Raw error objects (which can contain stack traces, API response details, or sensitive metadata) were being logged indiscriminately via `console.error` in client components, such as `app/error.tsx` (caught earlier) and newly found in `TutorCombobox.tsx`, `Onboarding.tsx`, `Login.tsx`, `Signup.tsx`, `ForgotPassword.tsx`, `ResetPassword.tsx`, and `NotFoundPage.tsx`. This exposes internal application state and potential PII to any user inspecting the browser console in production.
+**Learning:** React client components (files marked with `"use client"`) execute in the browser. Native `console.error` calls within these components persist in production builds unless explicitly guarded.
+**Prevention:** Always wrap `console.error` statements in client components with `if (process.env.NODE_ENV !== "production")`.

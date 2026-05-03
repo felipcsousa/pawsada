@@ -39,7 +39,9 @@ export default function ForgotPassword() {
         description: "Verifique sua caixa de entrada para redefinir a senha."
       });
     } catch (error) {
-      console.error("Erro ao solicitar redefinição de senha no Supabase:", error);
+      if (process.env.NODE_ENV !== "production") {
+        console.error("Erro ao solicitar redefinição de senha no Supabase:", error);
+      }
       toast({
         title: "Não foi possível enviar o e-mail",
         description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",
@@ -59,7 +61,9 @@ export default function ForgotPassword() {
         description: "Verifique sua caixa de entrada novamente."
       });
     } catch (error) {
-      console.error("Erro ao reenviar e-mail de recuperação:", error);
+      if (process.env.NODE_ENV !== "production") {
+        console.error("Erro ao reenviar e-mail de recuperação:", error);
+      }
       toast({
         title: "Não foi possível reenviar o e-mail",
         description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",
