@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { signUpWithEmail } from "@/lib/supabase/auth";
+import { signUpWithEmail } from "@/domains/platform/auth";
 import { getSafeRedirectPath, navigateToApp } from "@/domains/platform";
 import { AuthField } from "./components/AuthField";
 import { AuthLoading } from "./components/AuthLoading";

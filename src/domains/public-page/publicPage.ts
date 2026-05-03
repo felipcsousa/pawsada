@@ -78,6 +78,29 @@ export async function fetchPublicAvailabilityReservations(
   return (data ?? []) as PublicAvailabilityRow[];
 }
 
+export function buildPublicHotelPageData(args: {
+  hotel: PublicHotelRecord;
+  wings: WingWithRelations[];
+  reservations: PublicAvailabilityRow[];
+  availabilityStartIso: string;
+  availabilityEndIso: string;
+}): PublicHotelPageData {
+  const wingsWithAvailability = buildAvailabilityPayloads({
+    wings: args.wings,
+    reservations: args.reservations as AvailabilityReservation[],
+    startDate: args.availabilityStartIso,
+    endDate: args.availabilityEndIso,
+    alertThreshold: args.hotel.capacity_alert_threshold ?? 80,
+  });
+
+  return {
+    hotel: args.hotel,
+    wings: args.wings,
+    reservations: args.reservations,
+    wingsWithAvailability,
+  };
+}
+
 export async function getPublicHotelPageData(
   slug: string,
   availabilityStartIso: string,
@@ -94,18 +117,11 @@ export async function getPublicHotelPageData(
     fetchPublicAvailabilityReservations(hotel.id, availabilityStartIso, availabilityEndIso),
   ]);
 
-  const wingsWithAvailability = buildAvailabilityPayloads({
-    wings,
-    reservations: reservations as AvailabilityReservation[],
-    startDate: availabilityStartIso,
-    endDate: availabilityEndIso,
-    alertThreshold: hotel.capacity_alert_threshold ?? 80,
-  });
-
-  return {
+  return buildPublicHotelPageData({
     hotel,
     wings,
     reservations,
-    wingsWithAvailability,
-  };
+    availabilityStartIso,
+    availabilityEndIso,
+  });
 }

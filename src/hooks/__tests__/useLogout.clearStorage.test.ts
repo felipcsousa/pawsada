@@ -5,7 +5,7 @@ const mockSignOut = jest.fn();
 const mockPush = jest.fn();
 const mockToast = jest.fn();
 
-jest.mock("@/lib/supabase/auth", () => ({
+jest.mock("@/domains/platform/auth", () => ({
   signOut: () => mockSignOut(),
 }));
 jest.mock("next/navigation", () => ({

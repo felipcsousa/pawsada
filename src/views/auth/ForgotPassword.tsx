@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { resetPasswordForEmail } from "@/lib/supabase/auth";
+import { resetPasswordForEmail } from "@/domains/platform/auth";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("E-mail inválido")

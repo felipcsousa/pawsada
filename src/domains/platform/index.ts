@@ -29,3 +29,10 @@ export type {
   ProductEvent,
   EventProperties,
 } from "./analytics";
+
+export {
+  signInWithEmail,
+  signOut,
+  signUpWithEmail,
+  resetPasswordForEmail,
+} from "./auth";

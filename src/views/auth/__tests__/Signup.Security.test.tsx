@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Signup from "../Signup";
 import { useAuth } from "@/hooks/useAuth";
-import { signUpWithEmail } from "@/lib/supabase/auth";
+import { signUpWithEmail } from "@/domains/platform/auth";
 import { useRouter } from "next/navigation";
 
 // Mock dependencies
@@ -17,7 +17,7 @@ jest.mock("@/hooks/useAuth", () => ({
   useAuth: jest.fn(),
 }));
 
-jest.mock("@/lib/supabase/auth", () => ({
+jest.mock("@/domains/platform/auth", () => ({
   signUpWithEmail: jest.fn(),
 }));
 

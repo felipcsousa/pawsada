@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { signOut } from "@/lib/supabase/auth";
+import { signOut } from "@/domains/platform/auth";
 import { useToast } from "@/hooks/use-toast";
 import { navigateToApp } from "@/lib/appDomain";
 

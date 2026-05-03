@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, beforeEach, jest } from "@jest/globals";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import * as authService from "@/lib/supabase/auth";
+import * as authService from "@/domains/platform/auth";
 
 const signUpWithEmailMock = jest.fn();
 const useAuthMock = jest.fn(() => ({
@@ -25,7 +25,7 @@ jest.mock("@/hooks/useAuth", () => ({
   useAuth: useAuthMock,
 }));
 
-jest.mock("@/lib/supabase/auth", () => ({
+jest.mock("@/domains/platform/auth", () => ({
   __esModule: true,
   signUpWithEmail: signUpWithEmailMock,
   signOut: jest.fn(),
