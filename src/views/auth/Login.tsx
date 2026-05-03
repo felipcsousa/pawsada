@@ -18,8 +18,8 @@ import { AuthField } from "./components/AuthField";
 import { AuthLoading } from "./components/AuthLoading";
 
 const loginSchema = z.object({
-  email: z.string().email("E-mail inválido"),
-  password: z.string().min(1, "Senha obrigatória"),
+  email: z.string().email("E-mail inválido").max(255, "E-mail muito longo"),
+  password: z.string().min(1, "Senha obrigatória").max(72, "Senha muito longa"),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;

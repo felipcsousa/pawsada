@@ -50,8 +50,8 @@ const step3DraftSchema = z.object({
 const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const hotelDraftSchema = z.object({
-  id: z.string().uuid("ID inválido").nullable().optional(),
-  ownerId: z.string().uuid("ownerId deve ser um UUID válido"),
+  id: z.string().uuid("ID inválido").max(36).nullable().optional(),
+  ownerId: z.string().uuid("ownerId deve ser um UUID válido").max(36),
   step1: step1DraftSchema,
   step2: step2DraftSchema.nullable().optional(),
   step3: step3DraftSchema.nullable().optional(),

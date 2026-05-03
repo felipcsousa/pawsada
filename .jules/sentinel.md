@@ -75,3 +75,8 @@
 **Vulnerability:** Raw error objects (which can contain stack traces, API response details, or sensitive metadata) were being logged indiscriminately via `console.error` in the `app/error.tsx` client component. This exposes internal application state and potential PII to any user inspecting the browser console in production.
 **Learning:** Next.js `app/error.tsx` boundaries intercept unhandled exceptions and render on the client. Native `console.error` calls within these boundaries persist in production builds unless explicitly guarded or removed. Next.js provides a secure `error.digest` hash that acts as a safe reference to server-side logs without leaking the underlying error payload.
 **Prevention:** Always wrap `console.error` statements in client components with `if (process.env.NODE_ENV !== "production")`. When integrating error reporting telemetry (e.g., PostHog/Analytics), send only the safe `error.digest` property from the error object in production environments rather than the full error instance.
+
+## 2026-06-25 - Unbounded Zod Array Constraints
+**Vulnerability:** Found `z.array()` structures without maximum length bounds in API schemas, leading to potential Denial of Service (DoS) attacks via memory exhaustion.
+**Learning:** Just like `z.string()`, `z.array()` defaults to unbounded limits.
+**Prevention:** Always append `.max()` to Zod array schemas.

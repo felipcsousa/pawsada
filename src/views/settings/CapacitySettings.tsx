@@ -56,9 +56,9 @@ const pricingStrategies = [
 
 const wingSchema = z
   .object({
-    name: z.string().min(2, "Informe um nome"),
-    description: z.string().optional().or(z.literal("")),
-    allowedSpecies: z.array(z.enum(speciesValues)).min(1, "Selecione pelo menos uma espécie"),
+    name: z.string().min(2, "Informe um nome").max(100, "Nome muito longo"),
+    description: z.string().max(1000, "Descrição muito longa").optional().or(z.literal("")),
+    allowedSpecies: z.array(z.enum(speciesValues)).min(1, "Selecione pelo menos uma espécie").max(10, "Limite de espécies atingido"),
     capacityControl: z.boolean().default(true),
     maxPets: z.coerce.number().int().positive(),
     sharingPolicy: z.enum(sharingPolicies),
@@ -71,7 +71,7 @@ const wingSchema = z
     maxPetsPerReservation: z.coerce.number().int().positive().optional().or(z.nan()).transform((val) =>
       Number.isNaN(val) ? undefined : val,
     ),
-    notes: z.string().optional().or(z.literal("")),
+    notes: z.string().max(1000, "Observações muito longas").optional().or(z.literal("")),
     isActive: z.boolean().default(true),
   })
   .superRefine((values, ctx) => {

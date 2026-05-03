@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { resetPasswordForEmail } from "@/domains/platform/auth";
 
 const forgotPasswordSchema = z.object({
-  email: z.string().email("E-mail inválido")
+  email: z.string().email("E-mail inválido").max(255, "E-mail muito longo")
 });
 
 type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
