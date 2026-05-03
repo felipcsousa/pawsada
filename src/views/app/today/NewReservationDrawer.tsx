@@ -295,6 +295,7 @@ export function NewReservationDrawer({
                 )}
                 <Input
                   id="today-tutor-whatsapp"
+                  type="tel"
                   value={newTutorData.whatsapp}
                   onChange={(event) => {
                     setTutorError(null);
@@ -302,6 +303,7 @@ export function NewReservationDrawer({
                   }}
                   placeholder="WhatsApp (00) 00000-0000"
                   autoComplete="tel"
+                  aria-label="WhatsApp do tutor"
                 />
                 <Input
                   id="today-tutor-email"
@@ -313,6 +315,7 @@ export function NewReservationDrawer({
                   }}
                   placeholder="E-mail (opcional)"
                   autoComplete="email"
+                  aria-label="E-mail do tutor"
                 />
               </>
             )}

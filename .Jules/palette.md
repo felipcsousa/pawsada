@@ -1,0 +1,3 @@
+## 2026-05-02 - [Input Input Purpose & Contextual Keyboards]
+**Learning:** Native `<Input>` components within the `NewReservationDrawer` relying heavily on placeholders for spacing must have explicit `aria-label` tags for screen readers when visible `<Label>` tags act more as section headers than direct 1:1 mappings. Additionally, adding `type="tel"` to phone inputs summons the correct numeric keyboard on mobile devices, providing an invisible but highly effective UX improvement.
+**Action:** Always verify `type` attributes for specific data entry fields (like `tel` or `email`) and explicitly provide `aria-label` when visible labels serve as group headers.
