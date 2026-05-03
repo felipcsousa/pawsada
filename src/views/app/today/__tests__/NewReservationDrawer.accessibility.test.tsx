@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { NewReservationDrawer } from "@/views/app/today/NewReservationDrawer";
 import type { HotelRecord } from "@/domains/hotels";
-import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
+import type { WingAvailabilityPayload } from "@/domains/reservations";
 
 // Mocks
 jest.mock("@/hooks/useReservationSelection", () => ({

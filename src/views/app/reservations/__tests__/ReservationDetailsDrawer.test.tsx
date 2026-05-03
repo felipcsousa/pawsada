@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { ReservationDetailsDrawer } from "../ReservationDetailsDrawer";
-import type { ReservationRecord } from "@/lib/supabase/reservations";
+import type { ReservationRecord } from "@/domains/reservations";
 
 // Mock react-query
 const mockData: unknown[] = [];
@@ -33,8 +33,8 @@ jest.mock("../QuickMessagesCard", () => ({
 }));
 
 // Mock fetchReservationEvents to avoid real calls
-jest.mock("@/lib/supabase/reservations", () => ({
-  ...jest.requireActual("@/lib/supabase/reservations"),
+jest.mock("@/domains/reservations", () => ({
+  ...jest.requireActual("@/domains/reservations"),
   fetchReservationEvents: jest.fn().mockResolvedValue([]),
 }));
 

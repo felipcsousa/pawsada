@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { useReservationSelection } from "@/hooks/useReservationSelection";
-import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
+import type { WingAvailabilityPayload } from "@/domains/reservations";
 
 describe("useReservationSelection", () => {
   it("returns WING_SELECTION_REQUIRED when requireExplicitSelection is true but no wing is selected", async () => {

@@ -1,7 +1,7 @@
 import { render, screen, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QuickCheckinDialog } from "../QuickCheckinDialog";
-import type { ReservationRecord } from "@/lib/supabase/reservations";
+import type { ReservationRecord } from "@/domains/reservations";
 
 // Mock analytics to avoid window access issues and side effects
 jest.mock("@/domains/platform/analytics", () => ({

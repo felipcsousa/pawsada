@@ -1,4 +1,4 @@
-import { getTemplatesForReservation, getTemplateById, MESSAGE_TEMPLATES } from "@/lib/messages/templates";
+import { getTemplatesForReservation, getTemplateById, MESSAGE_TEMPLATES } from "@/domains/reservations";
 
 describe("getTemplatesForReservation", () => {
     describe("Pre-confirmation phase", () => {

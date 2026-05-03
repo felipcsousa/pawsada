@@ -1,4 +1,4 @@
-import { renderMessage } from "@/lib/messages/renderer";
+import { renderMessage } from "@/domains/reservations";
 
 describe("renderMessage", () => {
   it("Given placeholders in a template when rendered then replaces them with context values", () => {

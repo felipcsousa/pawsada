@@ -1,5 +1,5 @@
-import { buildMessageContext } from "@/lib/messages/context";
-import type { ReservationRecord } from "@/lib/supabase/reservations";
+import { buildMessageContext } from "@/domains/reservations";
+import type { ReservationRecord } from "@/domains/reservations";
 import type { HotelRecord } from "@/domains/hotels";
 
 const baseReservation = (overrides: Partial<ReservationRecord> = {}): ReservationRecord => ({

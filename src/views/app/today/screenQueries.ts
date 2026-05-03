@@ -1,16 +1,14 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
-import { fetchWingsByHotel, wingKeys } from "@/domains/wings";
 import {
   buildAvailabilityPayloads,
   createCapacityContext,
-  fetchHotelActivity,
   fetchReservations,
-  getAvailabilityWindow,
   reservationKeys,
   type WingAvailabilityPayload,
 } from "@/domains/reservations";
+import { useTodayDataQueries } from "./useTodayDataQueries";
+import { useTodayAvailability } from "./useTodayAvailability";
 
 type TodayPageUser = {
   id: string;
@@ -27,86 +25,51 @@ export function useTodayScreenQueries({
   weekStartIso,
   activitySinceIso,
 }: UseTodayScreenQueriesParams) {
-  const availabilityWindow = useMemo(() => getAvailabilityWindow(), []);
-  const availabilityStartIso = availabilityWindow.startIso;
-  const availabilityEndIso = availabilityWindow.endIso;
-  const reservationRangeStartIso = useMemo(
-    () => (weekStartIso < availabilityStartIso ? weekStartIso : availabilityStartIso),
-    [weekStartIso, availabilityStartIso],
-  );
+  const { availabilityStartIso, availabilityEndIso, reservationRangeStartIso } = useTodayAvailability({
+    weekStartIso,
+  });
+
+  const dataQueries = useTodayDataQueries({
+    user,
+    weekStartIso,
+    activitySinceIso,
+    reservationRangeStartIso,
+    availabilityEndIso,
+  });
 
   const capacityContext = useMemo(
     () => createCapacityContext(reservationRangeStartIso, availabilityEndIso),
     [reservationRangeStartIso, availabilityEndIso],
   );
 
-  const { data: hotelRecord } = useQuery({
-    queryKey: hotelKeys.byOwner(user?.id),
-    queryFn: () => fetchHotelByOwner(user!.id),
-    enabled: Boolean(user?.id),
-  });
-
-  const { data: wings = [], isLoading: loadingWings } = useQuery({
-    queryKey: wingKeys.activeByHotel(hotelRecord?.id),
-    queryFn: () => fetchWingsByHotel(hotelRecord!.id, undefined, { onlyActive: true }),
-    enabled: Boolean(hotelRecord?.id),
-  });
-
-  const { data: reservations = [], isLoading: loadingReservations } = useQuery({
-    queryKey: reservationKeys.todayReservations(hotelRecord?.id, reservationRangeStartIso, availabilityEndIso),
-    queryFn: () =>
-      fetchReservations({
-        hotelId: hotelRecord!.id,
-        startDate: reservationRangeStartIso,
-        endDate: availabilityEndIso,
-        statuses: ["pending_owner_confirmation", "owner_contacted", "confirmed"],
-      }),
-    enabled: Boolean(hotelRecord?.id),
-  });
-
-  const {
-    data: activityEvents = [],
-    isLoading: loadingActivity,
-    error: activityError,
-  } = useQuery({
-    queryKey: reservationKeys.todayActivity(hotelRecord?.id, activitySinceIso),
-    queryFn: () =>
-      fetchHotelActivity({
-        hotelId: hotelRecord!.id,
-        sinceIso: activitySinceIso,
-        limit: 30,
-      }),
-    enabled: Boolean(hotelRecord?.id),
-  });
-
   const wingsWithAvailability = useMemo<WingAvailabilityPayload[]>(() => {
-    if (!wings.length) return [];
+    if (!dataQueries.wings.length) return [];
     return buildAvailabilityPayloads({
-      wings,
-      reservations,
+      wings: dataQueries.wings,
+      reservations: dataQueries.reservations,
       startDate: reservationRangeStartIso,
       endDate: availabilityEndIso,
-      alertThreshold: hotelRecord?.capacity_alert_threshold ?? 80,
+      alertThreshold: dataQueries.hotelRecord?.capacity_alert_threshold ?? 80,
       context: capacityContext,
     });
   }, [
-    wings,
-    reservations,
+    dataQueries.wings,
+    dataQueries.reservations,
     reservationRangeStartIso,
     availabilityEndIso,
-    hotelRecord?.capacity_alert_threshold,
+    dataQueries.hotelRecord?.capacity_alert_threshold,
     capacityContext,
   ]);
 
   return {
-    hotelRecord,
-    wings,
-    reservations,
-    loadingWings,
-    loadingReservations,
-    activityEvents,
-    loadingActivity,
-    activityError,
+    hotelRecord: dataQueries.hotelRecord,
+    wings: dataQueries.wings,
+    reservations: dataQueries.reservations,
+    loadingWings: dataQueries.loadingWings,
+    loadingReservations: dataQueries.loadingReservations,
+    activityEvents: dataQueries.activityEvents,
+    loadingActivity: dataQueries.loadingActivity,
+    activityError: dataQueries.activityError,
     availabilityStartIso,
     availabilityEndIso,
     reservationRangeStartIso,

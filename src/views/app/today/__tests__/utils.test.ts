@@ -1,6 +1,6 @@
 import { buildActivityFeedItems, buildWeeklyOccupancyChartData } from "../utils";
-import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
-import type { ReservationRecord, HotelActivityEvent } from "@/lib/supabase/reservations";
+import type { WingAvailabilityPayload } from "@/domains/reservations";
+import type { ReservationRecord, HotelActivityEvent } from "@/domains/reservations";
 
 const baseWing = (overrides: Partial<WingAvailabilityPayload>): WingAvailabilityPayload => ({
   id: "wing-base",

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ReservationWidget from "@/views/public/ReservationWidget";
-import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
+import type { WingAvailabilityPayload } from "@/domains/reservations";
 
 jest.mock("@/hooks/useReservationSelection", () => ({
   useReservationSelection: () => ({

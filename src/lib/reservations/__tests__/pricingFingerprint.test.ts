@@ -1,5 +1,5 @@
-import { wingPricingFingerprint, hasMultiplePricingConfigs } from "@/lib/reservations/pricingFingerprint";
-import type { WingAvailabilityPayload } from "@/lib/reservations/newReservationHelpers";
+import { wingPricingFingerprint, hasMultiplePricingConfigs } from "@/domains/reservations";
+import type { WingAvailabilityPayload } from "@/domains/reservations";
 
 const mockWing = (overrides: Partial<WingAvailabilityPayload> = {}): WingAvailabilityPayload =>
   ({
