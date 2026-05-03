@@ -186,6 +186,16 @@ jest.mock("@/domains/reservations", () => {
     fetchReservations: jest.fn().mockResolvedValue(testReservations),
     fetchHotelActivity: jest.fn().mockResolvedValue([]),
     updateReservationStay: jest.fn(),
+    batchUpdateStays: jest.fn(async (items: any[]) => {
+      // Simulate the real batch behavior using the mocked updateReservationStay
+      const mockUpdate = jest.requireMock("@/domains/reservations").updateReservationStay as jest.Mock;
+      const updates: any[] = [];
+      for (const item of items) {
+        const updated = await mockUpdate(item);
+        if (updated) updates.push(updated);
+      }
+      return updates;
+    }),
     buildWingCalendar: jest.fn().mockReturnValue([]),
     createCapacityContext: jest.fn().mockReturnValue({}),
     getAvailabilityWindow: jest.fn().mockReturnValue({

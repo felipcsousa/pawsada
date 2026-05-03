@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo, useState, useCallback, useEffect } from "react";
-import { addDays, format } from "date-fns";
+import { useMemo, useState, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { ClipboardList, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,21 +10,19 @@ import {
   type ReservationRecord,
 } from "@/domains/reservations";
 import {
-  RESERVATION_FILTERS
-} from "../reservations/constants";
-import {
   ReservationFilterKey,
-  ReservationListItem,
   PendingAction,
   PendingStayAction,
   ReservationAction,
   SignaturePayload,
-} from "../reservations/types";
-import { ReservationKpiSection } from "../reservations/ReservationKpiSection";
-import { ReservationFilterSection } from "../reservations/ReservationFilterSection";
-import { ReservationListSection } from "../reservations/ReservationListSection";
-import { ReservationWindowSelector } from "../reservations/ReservationWindowSelector";
+} from "./types";
+import { ReservationKpiSection } from "./ReservationKpiSection";
+import { ReservationFilterSection } from "./ReservationFilterSection";
+import { ReservationListSection } from "./ReservationListSection";
+import { ReservationWindowSelector } from "./ReservationWindowSelector";
 import { useReservationsPageData } from "./hooks";
+import { useReservationsScreenState } from "./screenState";
+import { useReservationsViewModel } from "./viewModel";
 
 const NewReservationDrawer = dynamic(() =>
   import("@/views/app/today/NewReservationDrawer").then((mod) => mod.NewReservationDrawer)
@@ -53,50 +50,13 @@ const ReservationPetsDialog = dynamic(() =>
 export default function ReservationsPage() {
   const { user } = useAuth();
   const [statusFilter, setStatusFilter] = useState<ReservationFilterKey>("all");
-  const [selectedReservation, setSelectedReservation] = useState<ReservationRecord | null>(null);
-  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
-  const [pendingStayAction, setPendingStayAction] = useState<PendingStayAction | null>(null);
-  const [pendingWingUpdate, setPendingWingUpdate] = useState<ReservationRecord | null>(null);
-  const [pendingDatesUpdate, setPendingDatesUpdate] = useState<ReservationRecord | null>(null);
-  const [pendingPetsUpdate, setPendingPetsUpdate] = useState<ReservationRecord | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [isNewReservationOpen, setIsNewReservationOpen] = useState(false);
-  const [hasNewReservationOpened, setHasNewReservationOpened] = useState(false);
 
-  const [hasDetailsOpened, setHasDetailsOpened] = useState(false);
-  const [hasStatusDialogOpened, setHasStatusDialogOpened] = useState(false);
-  const [hasStayActionOpened, setHasStayActionOpened] = useState(false);
-  const [hasWingUpdateOpened, setHasWingUpdateOpened] = useState(false);
-  const [hasDatesUpdateOpened, setHasDatesUpdateOpened] = useState(false);
-  const [hasPetsUpdateOpened, setHasPetsUpdateOpened] = useState(false);
-
-  useEffect(() => {
-    if (isNewReservationOpen && !hasNewReservationOpened) setHasNewReservationOpened(true);
-    if (selectedReservation && !hasDetailsOpened) setHasDetailsOpened(true);
-    if (pendingAction && !hasStatusDialogOpened) setHasStatusDialogOpened(true);
-    if (pendingStayAction && !hasStayActionOpened) setHasStayActionOpened(true);
-    if (pendingWingUpdate && !hasWingUpdateOpened) setHasWingUpdateOpened(true);
-    if (pendingDatesUpdate && !hasDatesUpdateOpened) setHasDatesUpdateOpened(true);
-    if (pendingPetsUpdate && !hasPetsUpdateOpened) setHasPetsUpdateOpened(true);
-  }, [
-    isNewReservationOpen,
-    hasNewReservationOpened,
-    selectedReservation,
-    hasDetailsOpened,
-    pendingAction,
-    hasStatusDialogOpened,
-    pendingStayAction,
-    hasStayActionOpened,
-    pendingWingUpdate,
-    hasWingUpdateOpened,
-    pendingDatesUpdate,
-    hasDatesUpdateOpened,
-    pendingPetsUpdate,
-    hasPetsUpdateOpened,
-  ]);
+  const screenState = useReservationsScreenState();
 
   const today = useMemo(() => new Date(), []);
   const { startIso, endIso, setWindow } = useReservationWindow({ userId: user?.id });
+
   const {
     hotel,
     wings,
@@ -118,142 +78,26 @@ export default function ReservationsPage() {
     user,
     startIso,
     endIso,
-    isNewReservationOpen,
-    hasNewReservationOpened,
-    setSelectedReservation,
-    setPendingAction,
-    setPendingStayAction,
-    setPendingWingUpdate,
-    setPendingDatesUpdate,
-    setPendingPetsUpdate,
+    isNewReservationOpen: screenState.isNewReservationOpen,
+    hasNewReservationOpened: screenState.hasNewReservationOpened,
+    setSelectedReservation: screenState.setSelectedReservation,
+    setPendingAction: screenState.setPendingAction,
+    setPendingStayAction: screenState.setPendingStayAction,
+    setPendingWingUpdate: screenState.setPendingWingUpdate,
+    setPendingDatesUpdate: screenState.setPendingDatesUpdate,
+    setPendingPetsUpdate: screenState.setPendingPetsUpdate,
   });
 
-  const filterDefinition = RESERVATION_FILTERS.find((filter) => filter.key === statusFilter) ?? RESERVATION_FILTERS[0];
-
-  // Optimize: Pre-calculate search strings to avoid expensive operations during filtering
-  const searchIndex = useMemo(() => {
-    const index = new Map<string, string>();
-    reservations.forEach((reservation) => {
-      const parts = [reservation.tutor_name];
-      if (Array.isArray(reservation.pet_details)) {
-        const details = reservation.pet_details as { name?: string | null }[];
-        details.forEach((d) => {
-          if (d?.name) parts.push(d.name);
-        });
-      }
-      index.set(reservation.id, parts.join(" ").toLowerCase());
-    });
-    return index;
-  }, [reservations]);
-
-  const filteredReservations = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-    let filtered = !filterDefinition.statuses.length
-      ? reservations
-      : reservations.filter((reservation) => filterDefinition.statuses.includes(reservation.status));
-
-    if (normalizedSearch) {
-      filtered = filtered.filter((reservation) => {
-        const searchString = searchIndex.get(reservation.id);
-        return searchString?.includes(normalizedSearch) ?? false;
-      });
-    }
-
-    return filtered;
-  }, [reservations, filterDefinition, searchTerm, searchIndex]);
-
-  const reservationItems = useMemo<ReservationListItem[]>(() => {
-    if (!filteredReservations.length) return [];
-
-    const grouped = filteredReservations.reduce<Map<string, ReservationRecord[]>>((map, reservation) => {
-      if (!reservation.allocation_group_id) return map;
-      const group = map.get(reservation.allocation_group_id) ?? [];
-      group.push(reservation);
-      map.set(reservation.allocation_group_id, group);
-      return map;
-    }, new Map());
-
-    grouped.forEach((group) => {
-      group.sort((a, b) => a.check_in_date.localeCompare(b.check_in_date));
-    });
-
-    const processedGroups = new Set<string>();
-    return filteredReservations.reduce<ReservationListItem[]>((items, reservation) => {
-      const groupId = reservation.allocation_group_id;
-      if (groupId) {
-        const members = grouped.get(groupId) ?? [];
-        if (members.length > 1) {
-          if (processedGroups.has(groupId)) {
-            return items;
-          }
-          processedGroups.add(groupId);
-          items.push({ type: "group", groupId, reservations: members });
-          return items;
-        }
-      }
-      items.push({ type: "single", reservation });
-      return items;
-    }, []);
-  }, [filteredReservations]);
-
-  const filterCounts = useMemo(() => {
-    const counts: Record<ReservationFilterKey, number> = {
-      pending: 0,
-      contacted: 0,
-      confirmed: 0,
-      closed: 0,
-      all: reservations.length,
-    };
-
-    reservations.forEach((reservation) => {
-      switch (reservation.status) {
-        case "pending_owner_confirmation":
-          counts.pending += 1;
-          break;
-        case "owner_contacted":
-          counts.contacted += 1;
-          break;
-        case "confirmed":
-          counts.confirmed += 1;
-          break;
-        case "declined":
-        case "cancelled":
-          counts.closed += 1;
-          break;
-        default:
-          break;
-      }
-    });
-
-    counts.all = reservations.length;
-    return counts;
-  }, [reservations]);
-
-  const stats = useMemo(() => {
-    const targetDates = new Set<string>();
-    for (let i = 0; i <= 3; i++) {
-      targetDates.add(format(addDays(today, i), "yyyy-MM-dd"));
-    }
-
-    const upcomingCheckins = reservations.filter((reservation) => {
-      if (reservation.status !== "confirmed" || (reservation.stay_status ?? "not_arrived") !== "not_arrived") {
-        return false;
-      }
-      // Optimize: Use string comparison instead of date parsing
-      return targetDates.has(reservation.check_in_date.substring(0, 10));
-    }).length;
-
-    return {
-      pending: filterCounts.pending,
-      contacted: filterCounts.contacted,
-      confirmed: filterCounts.confirmed,
-      upcomingCheckins,
-    };
-  }, [reservations, filterCounts, today]);
+  const viewModel = useReservationsViewModel({
+    reservations,
+    statusFilter,
+    searchTerm,
+    today,
+  });
 
   const handleActionSelection = useCallback((reservation: ReservationRecord, action: ReservationAction) => {
-    setPendingAction({ reservation, action });
-  }, []);
+    screenState.setPendingAction({ reservation, action });
+  }, [screenState]);
 
   const handleStayActionSelection = useCallback((reservation: ReservationRecord, action: PendingStayAction["action"]) => {
     const groupReservations = action === "check_in" && reservation.allocation_group_id
@@ -264,22 +108,22 @@ export default function ReservationsPage() {
           (item.stay_status ?? "not_arrived") === "not_arrived",
       )
       : [];
-    setPendingStayAction({
+    screenState.setPendingStayAction({
       reservation,
       action,
       groupReservations: groupReservations.length > 1 ? groupReservations : undefined,
     });
-  }, [reservations]);
+  }, [reservations, screenState]);
 
   const handleOpenReservationDetails = useCallback((reservation: ReservationRecord) => {
-    setSelectedReservation(reservation);
-  }, []);
+    screenState.setSelectedReservation(reservation);
+  }, [screenState]);
 
   const handleConfirmStatusChange = (note?: string | null) => {
-    if (!pendingAction) return;
+    if (!screenState.pendingAction) return;
     statusMutation.mutate({
-      id: pendingAction.reservation.id,
-      target: pendingAction.action.target,
+      id: screenState.pendingAction.reservation.id,
+      target: screenState.pendingAction.action.target,
       note: note ?? undefined,
     });
   };
@@ -293,12 +137,12 @@ export default function ReservationsPage() {
     applyToGroup?: boolean;
     signature?: SignaturePayload | null;
   }) => {
-    if (!pendingStayAction) return;
-    const groupReservations = pendingStayAction.groupReservations ?? [];
+    if (!screenState.pendingStayAction) return;
+    const groupReservations = screenState.pendingStayAction.groupReservations ?? [];
     const targets =
       payload.applyToGroup && groupReservations.length > 1
         ? groupReservations
-        : [pendingStayAction.reservation];
+        : [screenState.pendingStayAction.reservation];
 
     stayMutation.mutate({
       reservations: targets,
@@ -327,7 +171,7 @@ export default function ReservationsPage() {
           </div>
           <div className="flex items-center gap-3">
             <ReservationWindowSelector startIso={startIso} endIso={endIso} onSelectWindow={setWindow} />
-            <Button className="hidden md:inline-flex" onClick={() => setIsNewReservationOpen(true)}>
+            <Button className="hidden md:inline-flex" onClick={() => screenState.setIsNewReservationOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               Nova reserva
             </Button>
@@ -335,108 +179,108 @@ export default function ReservationsPage() {
         </div>
       </header>
 
-      <ReservationKpiSection stats={stats} />
+      <ReservationKpiSection stats={viewModel.stats} />
 
       <ReservationFilterSection
         currentFilter={statusFilter}
         onFilterChange={setStatusFilter}
-        counts={filterCounts}
+        counts={viewModel.filterCounts}
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
       />
 
       <ReservationListSection
-        items={reservationItems}
+        items={viewModel.reservationItems}
         isLoading={isLoading}
         onOpenDetails={handleOpenReservationDetails}
-        filterLabel={filterDefinition.label}
+        filterLabel={viewModel.filterDefinition.label}
       />
 
       {/* FAB Mobile */}
       <Button
         className="fixed bottom-24 right-6 h-14 w-14 rounded-full shadow-e3 md:hidden z-30"
         size="icon"
-        onClick={() => setIsNewReservationOpen(true)}
+        onClick={() => screenState.setIsNewReservationOpen(true)}
         aria-label="Nova reserva"
       >
         <Plus className="h-6 w-6" />
       </Button>
 
-      {(selectedReservation || hasDetailsOpened) && (
+      {(screenState.selectedReservation || screenState.hasDetailsOpened) && (
         <ReservationDetailsDrawer
-          reservation={selectedReservation}
-          wing={selectedReservation?.wing_id ? wingMap.get(selectedReservation.wing_id) : undefined}
+          reservation={screenState.selectedReservation}
+          wing={screenState.selectedReservation?.wing_id ? wingMap.get(screenState.selectedReservation.wing_id) : undefined}
           hotel={hotel ?? null}
-          onClose={() => setSelectedReservation(null)}
+          onClose={() => screenState.setSelectedReservation(null)}
           onActionSelect={handleActionSelection}
           onStayActionSelect={handleStayActionSelection}
-          onEditWing={(reservation) => setPendingWingUpdate(reservation)}
-          onEditDates={(reservation) => setPendingDatesUpdate(reservation)}
-          onEditPets={(reservation) => setPendingPetsUpdate(reservation)}
+          onEditWing={(reservation) => screenState.setPendingWingUpdate(reservation)}
+          onEditDates={(reservation) => screenState.setPendingDatesUpdate(reservation)}
+          onEditPets={(reservation) => screenState.setPendingPetsUpdate(reservation)}
           isUpdating={statusMutation.isPending}
           isStayUpdating={stayMutation.isPending}
           isEditingDetails={wingMutation.isPending || datesMutation.isPending || petsMutation.isPending}
         />
       )}
 
-      {(pendingAction || hasStatusDialogOpened) && (
+      {(screenState.pendingAction || screenState.hasStatusDialogOpened) && (
         <StatusChangeDialog
-          pendingAction={pendingAction}
-          onClose={() => setPendingAction(null)}
+          pendingAction={screenState.pendingAction}
+          onClose={() => screenState.setPendingAction(null)}
           onConfirm={handleConfirmStatusChange}
           isSubmitting={statusMutation.isPending}
         />
       )}
 
-      {(pendingStayAction || hasStayActionOpened) && (
+      {(screenState.pendingStayAction || screenState.hasStayActionOpened) && (
         <StayActionDialog
-          pendingAction={pendingStayAction}
-          onClose={() => setPendingStayAction(null)}
+          pendingAction={screenState.pendingStayAction}
+          onClose={() => screenState.setPendingStayAction(null)}
           onConfirm={handleConfirmStayChange}
           isSubmitting={stayMutation.isPending}
         />
       )}
 
-      {(pendingWingUpdate || hasWingUpdateOpened) && (
+      {(screenState.pendingWingUpdate || screenState.hasWingUpdateOpened) && (
         <ReservationWingDialog
-          reservation={pendingWingUpdate}
+          reservation={screenState.pendingWingUpdate}
           wings={wings}
           isSubmitting={wingMutation.isPending}
-          onClose={() => setPendingWingUpdate(null)}
+          onClose={() => screenState.setPendingWingUpdate(null)}
           onConfirm={(payload) => wingMutation.mutate(payload)}
         />
       )}
 
-      {(pendingDatesUpdate || hasDatesUpdateOpened) && (
+      {(screenState.pendingDatesUpdate || screenState.hasDatesUpdateOpened) && (
         <ReservationDatesDialog
-          reservation={pendingDatesUpdate}
-          wing={pendingDatesUpdate?.wing_id ? wingMap.get(pendingDatesUpdate.wing_id) : undefined}
+          reservation={screenState.pendingDatesUpdate}
+          wing={screenState.pendingDatesUpdate?.wing_id ? wingMap.get(screenState.pendingDatesUpdate.wing_id) : undefined}
           isSubmitting={datesMutation.isPending}
-          onClose={() => setPendingDatesUpdate(null)}
+          onClose={() => screenState.setPendingDatesUpdate(null)}
           onConfirm={(payload) => datesMutation.mutate(payload)}
         />
       )}
 
-      {(pendingPetsUpdate || hasPetsUpdateOpened) && (
+      {(screenState.pendingPetsUpdate || screenState.hasPetsUpdateOpened) && (
         <ReservationPetsDialog
-          reservation={pendingPetsUpdate}
+          reservation={screenState.pendingPetsUpdate}
           isSubmitting={petsMutation.isPending}
-          onClose={() => setPendingPetsUpdate(null)}
+          onClose={() => screenState.setPendingPetsUpdate(null)}
           onConfirm={(payload) => petsMutation.mutate(payload)}
         />
       )}
 
-      {(isNewReservationOpen || hasNewReservationOpened) && (
+      {(screenState.isNewReservationOpen || screenState.hasNewReservationOpened) && (
         <NewReservationDrawer
-          open={isNewReservationOpen}
-          onOpenChange={setIsNewReservationOpen}
+          open={screenState.isNewReservationOpen}
+          onOpenChange={screenState.setIsNewReservationOpen}
           hotel={hotel ?? null}
           wings={wingsWithAvailability}
           availabilityStart={availabilityStartIso}
           availabilityEnd={availabilityEndIso}
           onCreated={() => {
             handleReservationCreated();
-            setIsNewReservationOpen(false);
+            screenState.setIsNewReservationOpen(false);
           }}
           isLoading={loadingAvailability}
         />

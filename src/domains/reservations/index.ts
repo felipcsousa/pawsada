@@ -137,3 +137,9 @@ export {
   SIGNATURE_CONSENT_TEXT,
   SIGNATURE_CONSENT_VERSION,
 } from "@/domains/reservations/signature-consent";
+
+// ── Batch stay updates ──────────────────────────────────────────────────────
+export {
+  batchUpdateStays,
+  type BatchStayUpdateItem,
+} from "@/domains/reservations/stayBatch";

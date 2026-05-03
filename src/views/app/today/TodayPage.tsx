@@ -1,6 +1,7 @@
 "use client";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { format } from "date-fns";
 import { Circle, CheckCircle2 } from "lucide-react";
 import { DashboardHeader } from "../dashboard/DashboardHeader";
 import { StatsHero } from "../dashboard/StatsHero";
@@ -17,12 +18,13 @@ import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext";
 import { cn } from "@/lib/utils";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
-import { buildActivityFeedItems, buildWeeklyOccupancyChartData, getActivitySinceIso, getWeekRangeForToday } from "./utils";
+import { getActivitySinceIso, getWeekRangeForToday } from "./utils";
 import { PendingStayAction, SignaturePayload } from "../reservations/types";
 import { StayActionDialog } from "../reservations/StayActionDialog";
 import { Analytics } from "@/domains/platform/analytics";
-import { format } from "date-fns";
 import { useTodayPageData } from "./hooks";
+import { useTodayScreenState } from "./screenState";
+import { useTodayViewModel } from "./viewModel";
 
 // Optimize: Lazy load heavy interactive components to reduce initial bundle size
 const NewReservationDrawer = dynamic(() =>
@@ -35,27 +37,12 @@ const QuickCheckinDialog = dynamic(() =>
 const TodayPage = () => {
   const { user } = useAuth();
   const { toast: hookToast } = useToast();
-  const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
-  const [hasNewBookingOpened, setHasNewBookingOpened] = useState(false);
-  const [isQuickCheckinOpen, setIsQuickCheckinOpen] = useState(false);
-  const [hasQuickCheckinOpened, setHasQuickCheckinOpened] = useState(false);
-  const [pendingStayAction, setPendingStayAction] = useState<PendingStayAction | null>(null);
+  const screenState = useTodayScreenState();
+
   const { startIso: weekStartIso, endIso: weekEndIso } = useMemo(() => getWeekRangeForToday(), []);
-
-  // Keep components mounted after first open to preserve exit animations and state
-  useEffect(() => {
-    if (isNewBookingOpen && !hasNewBookingOpened) {
-      setHasNewBookingOpened(true);
-    }
-  }, [isNewBookingOpen, hasNewBookingOpened]);
-
-  useEffect(() => {
-    if (isQuickCheckinOpen && !hasQuickCheckinOpened) {
-      setHasQuickCheckinOpened(true);
-    }
-  }, [isQuickCheckinOpen, hasQuickCheckinOpened]);
   const activitySinceIso = useMemo(() => getActivitySinceIso(), []);
   const todayIso = useMemo(() => format(new Date(), "yyyy-MM-dd"), []);
+
   const {
     hotelRecord,
     wings,
@@ -74,7 +61,17 @@ const TodayPage = () => {
     user,
     weekStartIso,
     activitySinceIso,
-    setPendingStayAction,
+    setPendingStayAction: screenState.setPendingStayAction,
+  });
+
+  const viewModel = useTodayViewModel({
+    reservations,
+    wings,
+    wingsWithAvailability,
+    activityEvents,
+    weekStartIso,
+    weekEndIso,
+    todayIso,
   });
 
   const {
@@ -102,80 +99,6 @@ const TodayPage = () => {
       ? "Finalize os itens abaixo para publicar sua página pública."
       : "Preencha as informações essenciais para liberar reservas e a página pública.";
 
-  // Check if ALL wings are in simplified mode (no capacity control)
-  // When true, hide occupancy-related metrics as they don't apply
-  const isAllSimplifiedMode = useMemo(
-    () => wings.length > 0 && wings.every((wing) => !wing.capacity_control),
-    [wings],
-  );
-
-  const weeklyOccupancy = useMemo(
-    () =>
-      buildWeeklyOccupancyChartData({
-        wings: wingsWithAvailability,
-        startIso: weekStartIso,
-        endIso: weekEndIso,
-      }),
-    [wingsWithAvailability, weekStartIso, weekEndIso],
-  );
-
-  const activityItems = useMemo(
-    () =>
-      buildActivityFeedItems({
-        events: activityEvents,
-        reservations,
-        windowDays: 2,
-        limit: 8,
-      }),
-    [activityEvents, reservations],
-  );
-
-  const overview = useMemo(() => {
-    // ⚡ Bolt Optimization: Replace multiple O(N) array passes with a single loop to compute overview metrics
-    let checkins = 0;
-    let checkouts = 0;
-    let pending = 0;
-    let inHousePets = 0;
-    let totalRevenue = 0;
-
-    for (const reservation of reservations) {
-      const stayStatus = reservation.stay_status ?? "not_arrived";
-
-      if (reservation.status === "confirmed" && stayStatus === "not_arrived" && reservation.check_in_date === todayIso) {
-        checkins++;
-      }
-      if (stayStatus === "checked_in" && reservation.check_out_date === todayIso) {
-        checkouts++;
-      }
-      if (reservation.status === "pending_owner_confirmation") {
-        pending++;
-      }
-      if (stayStatus === "checked_in") {
-        inHousePets += reservation.pet_count;
-      }
-      totalRevenue += reservation.final_total_amount ?? reservation.total_amount ?? 0;
-    }
-
-    let totalCapacity = 0;
-    for (const wing of wings) {
-      if (wing.capacity_control !== false) {
-        totalCapacity += wing.max_pets ?? 0;
-      }
-    }
-
-    const occupancyRate = totalCapacity > 0 ? Math.min(100, Math.round((inHousePets / totalCapacity) * 100)) : 0;
-
-    return {
-      checkins,
-      checkouts,
-      pending,
-      inHouse: inHousePets,
-      revenue: totalRevenue,
-      occupancy: occupancyRate,
-      revenueVariation: 0,
-    };
-  }, [reservations, todayIso, wings]);
-
   const handleNewBooking = () => {
     if (!hotelRecord) {
       hookToast({
@@ -185,21 +108,21 @@ const TodayPage = () => {
       });
       return;
     }
-    setIsNewBookingOpen(true);
+    screenState.setIsNewBookingOpen(true);
   };
 
   const handleQuickCheckin = () => {
     Analytics.track("quick_checkin_opened");
-    setIsQuickCheckinOpen(true);
+    screenState.setIsQuickCheckinOpen(true);
   };
 
   const handleQuickCheckinSelection = (reservation: ReservationRecord, groupReservations?: ReservationRecord[]) => {
-    setPendingStayAction({
+    screenState.setPendingStayAction({
       reservation,
       action: "check_in",
       groupReservations,
     });
-    setIsQuickCheckinOpen(false);
+    screenState.setIsQuickCheckinOpen(false);
   };
 
   const handleConfirmStayChange = (payload: {
@@ -209,13 +132,13 @@ const TodayPage = () => {
     applyToGroup?: boolean;
     signature?: SignaturePayload | null;
   }) => {
-    if (!pendingStayAction) return;
+    if (!screenState.pendingStayAction) return;
     if (payload.action !== "check_in") return;
-    const groupReservations = pendingStayAction.groupReservations ?? [];
+    const groupReservations = screenState.pendingStayAction.groupReservations ?? [];
     const targets =
       payload.applyToGroup && groupReservations.length > 1
         ? groupReservations
-        : [pendingStayAction.reservation];
+        : [screenState.pendingStayAction.reservation];
 
     stayMutation.mutate({
       reservations: targets,
@@ -322,27 +245,27 @@ const TodayPage = () => {
       )}
 
       {/* Header */}
-      <DashboardHeader userName={hotelRecord?.name ?? "Parceiro"} checkinsToday={overview.checkins} />
+      <DashboardHeader userName={hotelRecord?.name ?? "Parceiro"} checkinsToday={viewModel.overview.checkins} />
 
       {/* Top Section: Hero + KPI Grid */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
         {/* Hero Card takes 2 columns on desktop */}
         <StatsHero
-          totalRevenue={overview.revenue}
-          occupancyRate={overview.occupancy}
-          variation={overview.revenueVariation}
+          totalRevenue={viewModel.overview.revenue}
+          occupancyRate={viewModel.overview.occupancy}
+          variation={viewModel.overview.revenueVariation}
           onNewBooking={handleNewBooking}
           onQuickCheckin={handleQuickCheckin}
-          hideOccupancy={isAllSimplifiedMode}
+          hideOccupancy={viewModel.isAllSimplifiedMode}
         />
 
         {/* KPI Grid takes 1 column on desktop */}
         <div className="h-full">
           <KpiGrid
-            checkins={overview.checkins}
-            checkouts={overview.checkouts}
-            pending={overview.pending}
-            inHouse={overview.inHouse}
+            checkins={viewModel.overview.checkins}
+            checkouts={viewModel.overview.checkouts}
+            pending={viewModel.overview.pending}
+            inHouse={viewModel.overview.inHouse}
           />
         </div>
       </section>
@@ -355,14 +278,14 @@ const TodayPage = () => {
       {/* Bottom Section: Charts & Feed */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
         <div className="lg:col-span-2">
-          {isAllSimplifiedMode ? (
+          {viewModel.isAllSimplifiedMode ? (
             <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-ink-100 bg-surface p-6 shadow-sm text-center">
               <p className="text-sm font-medium text-ink-600">Modo Simplificado</p>
               <p className="mt-2 text-xs text-ink-400">Controle de capacidade desativado. Use as configurações de alas para ativar limites de ocupação.</p>
             </div>
           ) : (
             <OccupancyChart
-              data={weeklyOccupancy}
+              data={viewModel.weeklyOccupancy}
               loading={loadingWings || loadingReservations}
               emptyMessage={
                 wingsWithAvailability.length
@@ -387,7 +310,7 @@ const TodayPage = () => {
             </div>
           ) : (
             <ActivityFeed
-              activities={activityItems}
+              activities={viewModel.activityItems}
               emptyMessage={
                 activityError
                   ? "Não foi possível carregar as atividades."
@@ -398,10 +321,10 @@ const TodayPage = () => {
         </div>
       </section>
 
-      {(isNewBookingOpen || hasNewBookingOpened) && (
+      {(screenState.isNewBookingOpen || screenState.hasNewBookingOpened) && (
         <NewReservationDrawer
-          open={isNewBookingOpen}
-          onOpenChange={setIsNewBookingOpen}
+          open={screenState.isNewBookingOpen}
+          onOpenChange={screenState.setIsNewBookingOpen}
           hotel={hotelRecord}
           wings={wingsWithAvailability}
           availabilityStart={availabilityStartIso}
@@ -411,10 +334,10 @@ const TodayPage = () => {
         />
       )}
 
-      {(isQuickCheckinOpen || hasQuickCheckinOpened) && (
+      {(screenState.isQuickCheckinOpen || screenState.hasQuickCheckinOpened) && (
         <QuickCheckinDialog
-          open={isQuickCheckinOpen}
-          onOpenChange={setIsQuickCheckinOpen}
+          open={screenState.isQuickCheckinOpen}
+          onOpenChange={screenState.setIsQuickCheckinOpen}
           reservations={reservations}
           wings={wings}
           isLoading={loadingReservations}
@@ -423,8 +346,8 @@ const TodayPage = () => {
       )}
 
       <StayActionDialog
-        pendingAction={pendingStayAction}
-        onClose={() => setPendingStayAction(null)}
+        pendingAction={screenState.pendingStayAction}
+        onClose={() => screenState.setPendingStayAction(null)}
         onConfirm={handleConfirmStayChange}
         isSubmitting={stayMutation.isPending}
       />
