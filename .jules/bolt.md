@@ -27,3 +27,6 @@
 ## 2025-02-28 - Consolidate chained array methods for multiple metrics
 **Learning:** Computing multiple derived metrics from a single array using sequential, chained array methods (e.g., executing `.filter()` followed by `.reduce()`, or running multiple independent `.filter()` operations on the same array) is a common anti-pattern that creates unnecessary intermediate array allocations and inflates time complexity from O(N) to O(K*N) where K is the number of operations.
 **Action:** Consolidate multiple passes into a single `for...of` loop or a single `.reduce()` pass.
+## 2024-05-18 - Single Loop Over Derived Arrays
+**Learning:** In React components or utility loops rendering large data sets (like the 42-day calendar grid in `src/views/app/calendar/utils.ts`), using chained `.filter()` or `.reduce()` calls on the same array inside the loop (e.g., executing them for each day) creates an O(K*N) bottleneck.
+**Action:** Always refactor sequential derived array lookups inside heavy iterations into a single `for...of` loop to build all required lists and calculate all summary integers in a single O(N) pass per grid item. This drastically reduces CPU overhead when parsing reservation coverage for grids.

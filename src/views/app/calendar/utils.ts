@@ -240,29 +240,26 @@ export function buildCalendarMonthModel(params: BuildCalendarMonthModelParams): 
     const isToday = isoDate === todayIso;
     const isSelected = isoDate === selectedDate;
 
-    const dayReservations = filteredReservations.filter((reservation) =>
-      reservationCoversDay(reservation, dayDate)
-    );
+    // ⚡ Bolt Optimization: Consolidate multiple O(N) array passes (.filter, .reduce) into a single loop.
+    // Impact: Reduces complexity from O(K*N) to O(N) by building dayReservations and calculating derived metrics in one pass.
+    const dayReservations: ReservationRecord[] = [];
+    let checkins = 0;
+    let checkouts = 0;
+    let inHousePets = 0;
+    let pendingCount = 0;
 
-    const checkins = dayReservations.filter((r) =>
-      isCheckinDay(r, dayDate)
-    ).length;
+    for (const r of filteredReservations) {
+      if (isCheckoutDay(r, dayDate)) {
+        checkouts++;
+      }
 
-    // Note: checkouts use filteredReservations (not dayReservations) because
-    // reservationCoversDay uses checkIn <= day < checkOut, so the checkout day
-    // itself is excluded from dayReservations. This is intentional.
-    const checkouts = filteredReservations.filter((r) =>
-      isCheckoutDay(r, dayDate)
-    ).length;
-
-    const inHousePets = dayReservations.reduce(
-      (sum, r) => sum + (r.pet_count || 0),
-      0
-    );
-
-    const pendingCount = dayReservations.filter(
-      (r) => r.status === "pending_owner_confirmation"
-    ).length;
+      if (reservationCoversDay(r, dayDate)) {
+        dayReservations.push(r);
+        if (isCheckinDay(r, dayDate)) checkins++;
+        inHousePets += (r.pet_count || 0);
+        if (r.status === "pending_owner_confirmation") pendingCount++;
+      }
+    }
 
     // Calculate actionable metrics
     const actionableMetrics = calculateActionableMetrics(dayReservations, filteredReservations, isoDate);
