@@ -33,6 +33,26 @@ async function setupCreateNewOption(onCreateNew: jest.Mock) {
   return { createNewOption, input };
 }
 
+async function setupInlineCreateNewOption(onCreateNew: jest.Mock) {
+  render(
+    <TutorCombobox
+      value={null}
+      onChange={() => {}}
+      onCreateNew={onCreateNew}
+      hotelId="hotel-1"
+      inline
+    />
+  );
+
+  const input = await screen.findByLabelText("Buscar tutor...");
+  await act(async () => {
+    fireEvent.change(input, { target: { value: "João Silva" } });
+  });
+
+  const createNewOption = await screen.findByText(/Criar novo tutor/);
+  return { createNewOption, input };
+}
+
 describe("TutorCombobox create-new tutor", () => {
   it("calls onCreateNew with query when clicking create-new option", async () => {
     const handleCreateNew = jest.fn();
@@ -80,5 +100,16 @@ describe("TutorCombobox create-new tutor", () => {
     // Even if a stale click event arrives (e.g. from event bubbling),
     // onCreateNew should NOT be called a second time
     expect(handleCreateNew).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onCreateNew when clicking create-new option in inline mode", async () => {
+    const handleCreateNew = jest.fn();
+    const { createNewOption } = await setupInlineCreateNewOption(handleCreateNew);
+
+    fireEvent.pointerDown(createNewOption);
+    fireEvent.click(createNewOption);
+
+    expect(handleCreateNew).toHaveBeenCalledTimes(1);
+    expect(handleCreateNew).toHaveBeenCalledWith("João Silva");
   });
 });

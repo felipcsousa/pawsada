@@ -2,30 +2,35 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import ReservationWidget from "@/views/public/ReservationWidget";
 import type { WingAvailabilityPayload } from "@/domains/reservations";
 
+const mockSetSelectedWingId = jest.fn();
+const mockUseReservationSelection = jest.fn(() => ({
+  species: "dog",
+  setSpecies: jest.fn(),
+  petCount: 1,
+  setPetCount: jest.fn(),
+  checkIn: "2024-06-10",
+  setCheckIn: jest.fn(),
+  checkOut: "2024-06-12",
+  setCheckOut: jest.fn(),
+  speciesOptions: ["dog"],
+  allocation: {
+    status: "success",
+    assignments: [
+      {
+        wing: { id: "wing-1", name: "Ala Jardim" },
+        petCount: 1,
+      },
+    ],
+  },
+  quote: { totalAmount: 300, totalNights: 2, allocationCount: 1 },
+  validationMessage: null,
+  selectedWingId: "wing-1",
+  setSelectedWingId: mockSetSelectedWingId,
+  wingsForSpecies: [{ id: "wing-1", name: "Ala Jardim" }],
+}));
+
 jest.mock("@/hooks/useReservationSelection", () => ({
-  useReservationSelection: () => ({
-    species: "dog",
-    setSpecies: jest.fn(),
-    petCount: 1,
-    setPetCount: jest.fn(),
-    checkIn: "2024-06-10",
-    setCheckIn: jest.fn(),
-    checkOut: "2024-06-12",
-    setCheckOut: jest.fn(),
-    speciesOptions: ["dog"],
-    allocation: {
-      status: "success",
-      assignments: [
-        {
-          wing: { id: "wing-1", name: "Ala Jardim" },
-          petCount: 1,
-        },
-      ],
-    },
-    quote: { totalAmount: 300, totalNights: 2, allocationCount: 1 },
-    validationMessage: null,
-    wingsForSpecies: [{ id: "wing-1", name: "Ala Jardim" }],
-  }),
+  useReservationSelection: () => mockUseReservationSelection(),
 }));
 
 jest.mock("@/hooks/use-toast", () => ({
@@ -60,6 +65,70 @@ jest.mock("@/components/ui/drawer", () => ({
 }));
 
 describe("ReservationWidget", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseReservationSelection.mockImplementation(() => ({
+      species: "dog",
+      setSpecies: jest.fn(),
+      petCount: 1,
+      setPetCount: jest.fn(),
+      checkIn: "2024-06-10",
+      setCheckIn: jest.fn(),
+      checkOut: "2024-06-12",
+      setCheckOut: jest.fn(),
+      speciesOptions: ["dog"],
+      allocation: {
+        status: "success",
+        assignments: [
+          {
+            wing: { id: "wing-1", name: "Ala Jardim" },
+            petCount: 1,
+          },
+        ],
+      },
+      quote: { totalAmount: 300, totalNights: 2, allocationCount: 1 },
+      validationMessage: null,
+      selectedWingId: "wing-1",
+      setSelectedWingId: mockSetSelectedWingId,
+      wingsForSpecies: [{ id: "wing-1", name: "Ala Jardim" }],
+    }));
+  });
+
+  it("shows neutral area-selection guidance instead of an initial red validation message", () => {
+    mockUseReservationSelection.mockImplementation(() => ({
+      species: "cat",
+      setSpecies: jest.fn(),
+      petCount: 1,
+      setPetCount: jest.fn(),
+      checkIn: "2024-06-10",
+      setCheckIn: jest.fn(),
+      checkOut: "2024-06-12",
+      setCheckOut: jest.fn(),
+      speciesOptions: ["cat"],
+      allocation: { status: "unavailable", reason: "WING_SELECTION_REQUIRED" },
+      quote: null,
+      validationMessage: "Selecione uma ala para continuar.",
+      selectedWingId: null,
+      setSelectedWingId: mockSetSelectedWingId,
+      wingsForSpecies: [
+        { id: "wing-1", name: "Box 1", pricing_strategy: "base_plus_pet", base_daily_rate: 70 },
+        { id: "wing-2", name: "Loft 2", pricing_strategy: "base_plus_pet", base_daily_rate: 75 },
+      ],
+    }));
+
+    render(
+      <ReservationWidget
+        slug="hotel-demo"
+        wings={[{ id: "wing-1", name: "Box 1" } as unknown as WingAvailabilityPayload]}
+        availabilityStart="2024-06-01"
+        availabilityEnd="2024-06-30"
+      />,
+    );
+
+    expect(screen.queryByText("Selecione uma ala para continuar.")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Escolha uma área para ver o total estimado.").length).toBeGreaterThan(0);
+  });
+
   it("submits reservation request after completing the form", async () => {
     const { submitReservationRequest } = jest.requireMock("@/views/public/serverActions");
 

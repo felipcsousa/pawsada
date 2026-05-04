@@ -95,10 +95,13 @@ export const ReservationTable = memo(function ReservationTable({ rows, onOpenDet
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => onOpenDetails(res)}
-                                        className="rounded-full h-8 w-8 p-0"
+                                        className="rounded-full h-8 px-3 gap-1.5"
                                         aria-label={`Ver detalhes da reserva de ${res.tutor_name}`}
                                     >
                                         <ExternalLink className="h-4 w-4 text-ink-400 group-hover:text-brand-600" />
+                                        <span className="text-xs font-semibold text-ink-500 group-hover:text-brand-600">
+                                            Ver detalhes
+                                        </span>
                                     </Button>
                                 </td>
                             </tr>

@@ -70,10 +70,9 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
     requireExplicitSelection,
   });
 
-  // Get selected wing for display
-  const selectedWing = selectedWingId
-    ? wings.find((w) => w.id === selectedWingId)
-    : null;
+  const isWingSelectionRequired =
+    allocation.status === "unavailable" && allocation.reason === "WING_SELECTION_REQUIRED";
+  const shouldShowValidationMessage = Boolean(validationMessage) && !isWingSelectionRequired;
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -185,6 +184,11 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
             <label className="text-[10px] font-bold uppercase tracking-wider text-ink-500 mb-2 block">
               Área de hospedagem
             </label>
+            {isWingSelectionRequired && !selectedWingId ? (
+              <p className="mb-2 text-xs font-medium text-ink-500">
+                Escolha uma área para ver o total estimado.
+              </p>
+            ) : null}
             <div className="space-y-2">
               {wingsForSpecies.map((wing) => (
                 <button
@@ -229,7 +233,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
         </Button>
       )}
 
-      {validationMessage ? (
+      {shouldShowValidationMessage ? (
         <p className="text-center text-xs text-destructive font-medium bg-destructive/5 py-2 rounded-lg">{validationMessage}</p>
       ) : quote ? (
         <div className="space-y-3 pt-2">

@@ -23,7 +23,7 @@ export const CompactReservationCard = memo(function CompactReservationCard({ res
             type="button"
             onClick={() => onOpenDetails(reservation)}
             className="w-full text-left flex items-center gap-4 rounded-2xl border border-ink-100 bg-white p-3 shadow-sm active:scale-[0.98] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
-            aria-label={`Reserva de ${petDisplay} (${reservation.tutor_name}), check-in dia ${format(checkInDate, "dd 'de' MMMM", { locale: ptBR })}`}
+            aria-label={`Ver detalhes da reserva de ${petDisplay} (${reservation.tutor_name}), check-in dia ${format(checkInDate, "dd 'de' MMMM", { locale: ptBR })}`}
         >
             {/* Date Anchor */}
             <div className="flex flex-col items-center justify-center rounded-lg bg-ink-50 px-3 py-2 text-center min-w-[56px]">
@@ -54,7 +54,10 @@ export const CompactReservationCard = memo(function CompactReservationCard({ res
                 </div>
             </div>
 
-            <ChevronRight className="h-4 w-4 text-ink-300" />
+            <div className="flex shrink-0 items-center gap-1 text-xs font-semibold text-brand-600">
+                <span>Ver detalhes</span>
+                <ChevronRight className="h-4 w-4" />
+            </div>
         </button>
     );
 });
