@@ -78,6 +78,17 @@ export function QuickCheckinDialog({
     Analytics.track("quick_checkin_search_performed", { term_length: normalized.length });
   }, [open, debouncedSearchTerm]);
 
+  // ⚡ Bolt Optimization: Pre-compute group sizes to avoid O(N*M) filtering inside render loops
+  const groupSizes = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of reservations) {
+      if (r.allocation_group_id) {
+        counts.set(r.allocation_group_id, (counts.get(r.allocation_group_id) || 0) + 1);
+      }
+    }
+    return counts;
+  }, [reservations]);
+
   const eligibleReservations = useMemo(
     () =>
       reservations.filter(
@@ -164,7 +175,7 @@ export function QuickCheckinDialog({
                     key={`search-${reservation.id}`}
                     reservation={reservation}
                     wingName={reservation.wing_id ? wingMap.get(reservation.wing_id)?.name : undefined}
-                    groupSize={reservation.allocation_group_id ? reservations.filter((item) => item.allocation_group_id === reservation.allocation_group_id).length : 0}
+                    groupSize={reservation.allocation_group_id ? groupSizes.get(reservation.allocation_group_id) || 0 : 0}
                     onSelect={(groupReservations) => onSelectReservation(reservation, groupReservations)}
                     eligibleReservations={eligibleReservations}
                   />
@@ -197,7 +208,7 @@ export function QuickCheckinDialog({
                 key={`today-${reservation.id}`}
                 reservation={reservation}
                 wingName={reservation.wing_id ? wingMap.get(reservation.wing_id)?.name : undefined}
-                groupSize={reservation.allocation_group_id ? reservations.filter((item) => item.allocation_group_id === reservation.allocation_group_id).length : 0}
+                groupSize={reservation.allocation_group_id ? groupSizes.get(reservation.allocation_group_id) || 0 : 0}
                 onSelect={(groupReservations) => onSelectReservation(reservation, groupReservations)}
                 eligibleReservations={eligibleReservations}
               />
@@ -256,10 +267,7 @@ function QuickCheckinRow({
 }) {
   const statusInfo = STATUS_META[reservation.status];
   const stayStatusInfo = STAY_STATUS_META[reservation.stay_status ?? "not_arrived"];
-  const groupReservations = reservation.allocation_group_id
-    ? eligibleReservations.filter((item) => item.allocation_group_id === reservation.allocation_group_id)
-    : [];
-  const groupEligible = groupReservations.length > 1 ? groupReservations : undefined;
+
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink-100 bg-white px-4 py-3">
@@ -298,7 +306,12 @@ function QuickCheckinRow({
         className="rounded-full"
         onClick={() => {
           Analytics.track("quick_checkin_reservation_selected");
-          onSelect(groupEligible);
+          if (reservation.allocation_group_id) {
+            const groupRes = eligibleReservations.filter((item) => item.allocation_group_id === reservation.allocation_group_id);
+            onSelect(groupRes.length > 1 ? groupRes : undefined);
+          } else {
+            onSelect(undefined);
+          }
         }}
       >
         Fazer check-in
