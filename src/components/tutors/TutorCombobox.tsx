@@ -187,10 +187,6 @@ export function TutorCombobox({
                             <CommandItem
                                 value={query}
                                 onSelect={handleCreateNew}
-                                onPointerDown={(event) => {
-                                    event.preventDefault();
-                                    handleCreateNew();
-                                }}
                                 onClick={handleCreateNew}
                                 className="mt-2 cursor-pointer border-t border-ink-100 bg-brand-50/50"
                             >

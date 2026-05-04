@@ -232,4 +232,32 @@ describe("POST /api/onboarding-autosave", () => {
       { onConflict: "owner_id" },
     );
   });
+
+  it("uses a provided accent color even when the existing hotel already has one", async () => {
+    mockAuthGetUser.mockResolvedValue({ data: { user: { id: validUserId } } });
+    mockExistingHotelMaybeSingle.mockResolvedValue({
+      data: { id: "hotel-123", is_published: true, accent_color: "#654321" },
+      error: null,
+    });
+
+    const req = new NextRequest("http://localhost/api/onboarding-autosave", {
+      method: "POST",
+      body: JSON.stringify({
+        ...validPayload,
+        accentColor: "#123abc",
+        isPublished: false,
+      }),
+    });
+
+    const res = await POST(req);
+
+    expect(res.status).toBe(200);
+    expect(mockUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        is_published: true,
+        accent_color: "#123abc",
+      }),
+      { onConflict: "owner_id" },
+    );
+  });
 });

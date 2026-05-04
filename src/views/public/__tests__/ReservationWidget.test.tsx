@@ -46,21 +46,21 @@ jest.mock("@/views/public/serverActions", () => ({
 }));
 
 jest.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Dialog: ({ children, open }: { children: React.ReactNode; open?: boolean }) => (open ? <div>{children}</div> : null),
   DialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DialogTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DialogTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
   DialogDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
 jest.mock("@/components/ui/drawer", () => ({
-  Drawer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Drawer: ({ children, open }: { children: React.ReactNode; open?: boolean }) => (open === false ? null : <div>{children}</div>),
   DrawerTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DrawerContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DrawerHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   DrawerFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  DrawerTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DrawerTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
   DrawerDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
@@ -149,12 +149,83 @@ describe("ReservationWidget", () => {
     fireEvent.click(continueButtons[continueButtons.length - 1]);
 
     fireEvent.change(screen.getByLabelText(/Nome completo/i), { target: { value: "João" } });
-    fireEvent.change(screen.getByPlaceholderText("(00) 00000-0000"), { target: { value: "11988887777" } });
+    fireEvent.change(screen.getByLabelText(/WhatsApp/i), { target: { value: "11988887777" } });
 
     fireEvent.click(screen.getByRole("button", { name: /Enviar solicitação/i }));
 
     await waitFor(() => {
       expect(submitReservationRequest).toHaveBeenCalledWith(expect.objectContaining({ slug: "hotel-demo" }));
     });
+  });
+
+  it("masks WhatsApp, submits only digits, and keeps success feedback inside the modal", async () => {
+    const { submitReservationRequest } = jest.requireMock("@/views/public/serverActions");
+
+    render(
+      <ReservationWidget
+        slug="hotel-demo"
+        wings={[{ id: "wing-1", name: "Ala Jardim" } as unknown as WingAvailabilityPayload]}
+        availabilityStart="2024-06-01"
+        availabilityEnd="2024-06-30"
+      />,
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: /Solicitar Reserva/i })[0]);
+    fireEvent.change(screen.getByPlaceholderText("Ex: Luna"), { target: { value: "Rex" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /Continuar/i }).at(-1)!);
+
+    fireEvent.change(screen.getByLabelText(/Nome completo/i), { target: { value: "João" } });
+    const whatsappInput = screen.getByLabelText(/WhatsApp/i);
+    fireEvent.change(whatsappInput, { target: { value: "11988887777" } });
+
+    expect(whatsappInput).toHaveValue("(11) 98888-7777");
+
+    fireEvent.click(screen.getByRole("button", { name: /Enviar solicitação/i }));
+
+    await waitFor(() => {
+      expect(submitReservationRequest).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tutorWhatsapp: "11988887777",
+        }),
+      );
+    });
+
+    expect(await screen.findByRole("heading", { name: /Solicitação enviada/i })).toBeInTheDocument();
+    expect(screen.getByText(/A reserva ainda não está confirmada/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Fechar/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: /Solicitação enviada/i })).not.toBeInTheDocument();
+    });
+  });
+
+  it("keeps the form open when submission fails", async () => {
+    const { submitReservationRequest } = jest.requireMock("@/views/public/serverActions");
+    submitReservationRequest.mockRejectedValueOnce(new Error("Falha temporária"));
+
+    render(
+      <ReservationWidget
+        slug="hotel-demo"
+        wings={[{ id: "wing-1", name: "Ala Jardim" } as unknown as WingAvailabilityPayload]}
+        availabilityStart="2024-06-01"
+        availabilityEnd="2024-06-30"
+      />,
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: /Solicitar Reserva/i })[0]);
+    fireEvent.change(screen.getByPlaceholderText("Ex: Luna"), { target: { value: "Rex" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /Continuar/i }).at(-1)!);
+    fireEvent.change(screen.getByLabelText(/Nome completo/i), { target: { value: "João" } });
+    fireEvent.change(screen.getByLabelText(/WhatsApp/i), { target: { value: "11988887777" } });
+
+    fireEvent.click(screen.getByRole("button", { name: /Enviar solicitação/i }));
+
+    await waitFor(() => {
+      expect(submitReservationRequest).toHaveBeenCalled();
+    });
+
+    expect(screen.queryByRole("heading", { name: /Solicitação enviada/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Enviar solicitação/i })).toBeInTheDocument();
   });
 });

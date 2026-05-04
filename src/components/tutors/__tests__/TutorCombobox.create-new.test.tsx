@@ -102,11 +102,13 @@ describe("TutorCombobox create-new tutor", () => {
     expect(handleCreateNew).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onCreateNew when clicking create-new option in inline mode", async () => {
+  it("does not create on pointer down before a confirmed inline click", async () => {
     const handleCreateNew = jest.fn();
     const { createNewOption } = await setupInlineCreateNewOption(handleCreateNew);
 
     fireEvent.pointerDown(createNewOption);
+    expect(handleCreateNew).not.toHaveBeenCalled();
+
     fireEvent.click(createNewOption);
 
     expect(handleCreateNew).toHaveBeenCalledTimes(1);

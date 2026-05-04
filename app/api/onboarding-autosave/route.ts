@@ -91,11 +91,15 @@ export async function POST(request: NextRequest) {
       throw existingHotelError;
     }
 
+    const hasAccentColorUpdate = Object.prototype.hasOwnProperty.call(payload, "accentColor");
+
     const protectedPayload = {
       ...payload,
       id: payload.id ?? existingHotel?.id,
       isPublished: Boolean(payload.isPublished || existingHotel?.is_published),
-      accentColor: existingHotel?.accent_color ?? payload.accentColor ?? null,
+      accentColor: hasAccentColorUpdate
+        ? payload.accentColor ?? null
+        : existingHotel?.accent_color ?? null,
     };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
