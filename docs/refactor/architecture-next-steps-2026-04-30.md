@@ -1,26 +1,31 @@
 # Proximos passos da arquitetura
 
-Data: 2026-04-30
+Criado em: 2026-04-30
+Atualizado em: 2026-05-02
 
-## Base avaliada
+## Status da main remota
 
-- `main` esta sincronizada com `origin/main` em `26ef931` (`refactor: centralize reservation logic in domain (#309)`).
-- Esta avaliacao cobre os PRs de arquitetura ja aplicados depois da auditoria inicial.
-- O objetivo deste documento e orientar a proxima sequencia de refactors sem alterar comportamento, schema, migrations, generated types, env vars ou design.
+- `origin/main` foi buscada em 2026-05-02 e esta em `e6e9756` (`Refactor reservations and public page data flow (#316)`).
+- A `main` local foi fast-forward para `origin/main`.
+- Commits novos desde a ultima versao deste plano:
+  - `d499a49` - `Refactor clients, hotels, and wings domains (#315)`
+  - `e6e9756` - `Refactor reservations and public page data flow (#316)`
 
-## Verificacao executada
+## Verificacao conhecida
 
-Os comandos foram executados contra uma copia limpa da `main` em `/tmp/pawsada-main-audit`, com `node_modules` e `.env` apontando para o workspace local.
+A ultima verificacao completa documentada para este plano foi executada contra uma copia limpa da `main` anterior em `/tmp/pawsada-main-audit`.
 
-- `npm run lint`: passou com exit code 0. Restam 58 warnings existentes, principalmente `@typescript-eslint/no-explicit-any` em testes.
-- `npm run test -- --runInBand`: passou com exit code 0. Resultado: 96 suites e 630 testes. Ainda aparecem avisos existentes de `HTMLCanvasElement.prototype.getContext` em testes de assinatura e `DialogContent requires DialogTitle` nos testes do drawer de detalhes de reserva.
-- `npm run build`: passou com exit code 0. A build ainda emite warnings conhecidos de Edge Runtime envolvendo Supabase/PostHog, cache do webpack e Browserslist desatualizado.
+- `npm run lint`: passou com exit code 0, mantendo warnings existentes.
+- `npm run test -- --runInBand`: passou com exit code 0.
+- `npm run build`: passou com exit code 0, mantendo warnings conhecidos de Edge Runtime/Supabase/PostHog, cache do webpack e Browserslist.
 
-## Implementacoes avaliadas
+Esta atualizacao revisou a `origin/main@e6e9756` e atualizou o plano. Como a mudanca deste documento e apenas de documentacao, uma nova rodada completa de lint/test/build nao foi necessaria para alterar runtime.
+
+## O que ja foi concluido
 
 ### 1. Higiene de tooling
 
-Status: implementado e adequado.
+Status: concluido.
 
 Evidencias:
 
@@ -28,61 +33,53 @@ Evidencias:
 - `eslint.config.js` ignora `.next`, `node_modules`, `coverage`, `next-env.d.ts` e `.worktrees`.
 - `jest.config.mjs` ignora `.next`, `node_modules`, `.worktrees` e `coverage`.
 
-Impacto: a verificacao padrao deixou de ser poluida por worktrees, cobertura e artefatos do Next. Este era o pre-requisito correto antes de continuar refactors maiores.
-
-Proximo ajuste opcional: reduzir warnings de lint em testes quando os arquivos forem tocados por outros motivos.
+Impacto: a verificacao padrao deixou de ser poluida por worktrees, cobertura e artefatos do Next.
 
 ### 2. Query keys por dominio
 
-Status: primeira onda implementada.
+Status: concluido para a primeira onda e ampliado depois.
 
 Evidencias:
 
 - `src/domains/reservations/queryKeys.ts`
 - `src/domains/hotels/queryKeys.ts`
 - `src/domains/wings/queryKeys.ts`
+- `src/domains/clients/queryKeys.ts`
 
-Impacto: os fluxos principais de reservas, hoje, calendario, settings e sidebar ja passaram a depender de factories em vez de literais soltos.
-
-Lacunas restantes:
-
-- Ainda falta uma estrategia equivalente para clientes/tutores/pets.
-- Alguns testes e componentes continuam acoplados a caminhos legados de `@/lib/*`, o que mantem mocks e tipos presos aos shims.
+Impacto: os literais de query keys foram migrados para factories de dominio, incluindo a expansao para clientes no PR `#315`.
 
 ### 3. Invalidation helpers de reservas
 
-Status: implementado de forma segura.
+Status: concluido.
 
 Evidencias:
 
 - `src/domains/reservations/queryInvalidation.ts`
-- Uso em `src/views/app/reservations/ReservationsPage.tsx`
-- Uso em `src/views/app/today/TodayPage.tsx`
+- Uso em `src/views/app/reservations/hooks.ts`
+- Uso em `src/views/app/today/hooks.ts`
 - Uso em `src/views/app/calendar/CalendarPage.tsx`
 
-Impacto: a invalidacao ficou centralizada sem alterar, aparentemente, a granularidade dos targets originais. Builders como `todayStayTargets`, `reservationsCreateTargets` e `calendarStayTargets` preservam a diferenca entre telas.
-
-Risco residual: ao extrair hooks de mutacao, nao misturar essa centralizacao com mudanca de semantica de batch. Hoje as telas ainda diferem entre execucao sequencial e paralela.
+Impacto: a invalidacao de reservas esta centralizada e as telas usam builders especificos para preservar diferencas entre today, calendar e reservations.
 
 ### 4. Builder de availability
 
-Status: implementado e coberto por teste.
+Status: concluido e ajustado.
 
 Evidencias:
 
 - `src/domains/reservations/buildAvailabilityPayloads.ts`
 - `src/domains/reservations/buildAvailabilityPayloads.test.ts`
-- Uso em `src/views/app/reservations/ReservationsPage.tsx`
-- Uso em `src/views/app/today/TodayPage.tsx`
-- Uso em `app/hotel/[slug]/page.tsx`
+- Uso em `src/views/app/reservations/hooks.ts`
+- Uso em `src/views/app/today/hooks.ts`
+- Uso em `src/domains/public-page/publicPage.ts`
 
-Impacto: removeu duplicacao relevante entre telas internas e a pagina publica de hotel.
+Impacto: removeu duplicacao de montagem de availability nas telas internas e na pagina publica.
 
-Lacuna arquitetural: `src/domains/reservations/buildAvailabilityPayloads.ts` ainda importa `buildWingCalendar`, `createCapacityContext` e tipos de `@/lib/capacity/capacityEngine`. Como `src/lib/capacity/capacityEngine.ts` agora e um shim para o dominio, isso cria uma dependencia conceitual ruim: dominio -> lib shim -> dominio. O proximo PR deve trocar estes imports para caminhos diretos dentro de `src/domains/reservations/services`.
+Observacao: o PR `#315` removeu a dependencia interna do dominio de reservas em `@/lib/capacity/capacityEngine`, fazendo os imports apontarem diretamente para os services do dominio.
 
 ### 5. Centralizacao da logica de reservas
 
-Status: bom primeiro corte, ainda em transicao.
+Status: avancado.
 
 Evidencias:
 
@@ -91,113 +88,158 @@ Evidencias:
 - `src/domains/reservations/services/capacityEngine.ts`
 - `src/domains/reservations/services/createReservationFlow.ts`
 - `src/domains/reservations/services/reservationValidation.ts`
+- `src/domains/reservations/services/reservationEditing.ts`
 - `src/domains/reservations/messaging/*`
 - `src/domains/reservations/schemas/reservationSchemas.ts`
-- Shims legados em `src/lib/reservations/*`, `src/lib/capacity/*`, `src/lib/messages/*` e `src/lib/supabase/reservations.ts`.
 
-Impacto: o dominio de reservas passou a ser o lugar real da maior parte da regra de negocio. Os shims em `src/lib` preservam compatibilidade e reduzem risco de um corte grande.
+Impacto: reservas agora concentra criacao, capacidade, validacao, messaging e edicao em `src/domains/reservations`. `app/(app)/(protected)/reservations/actions.ts` foi reduzido para adaptador de rota no PR `#312`.
 
-Lacunas restantes:
+Lacuna restante: `src/domains/reservations/services/createReservationFlow.ts` e `src/domains/reservations/services/reservationEditing.ts` ainda importam pets/tutores via shims de `@/lib/supabase/pets` e `@/lib/supabase/tutors`.
 
-- Servicos de reservas ainda dependem de repositorios/tipos legados de `@/lib/supabase/hotels`, `@/lib/supabase/wings`, `@/lib/supabase/tutors` e `@/lib/supabase/pets`.
-- `app/(app)/(protected)/reservations/actions.ts` ainda concentra edicao de reserva, leituras service-role, validacoes e chamadas a pets/tutores.
-- Views e testes ainda importam tipos por `@/lib/supabase/*` e alguns mocks ainda apontam para `@/lib/reservations/*`.
+### 6. Dominios de clientes, hotels e wings
 
-## Riscos encontrados
+Status: concluido como primeira migracao.
 
-1. A `main` esta saudavel nos comandos obrigatorios, mas ainda tem warnings que podem esconder ruido em PRs futuros. Nao bloquear por isso, mas registrar quando um PR novo aumentar warnings.
-2. Os shims em `src/lib` sao intencionais por enquanto. O risco e novos arquivos voltarem a importar os shims em vez dos dominios.
-3. `ReservationsPage.tsx` e `TodayPage.tsx` melhoraram, mas continuam orquestrando queries, mutations, toasts, superficies e estado local demais.
-4. Clientes, onboarding e public page ainda nao receberam o mesmo nivel de centralizacao que reservas.
-5. A fronteira entre `src/domains/reservations` e `src/lib` ainda nao esta completamente limpa por causa dos imports internos via shims.
+Evidencias:
+
+- `src/domains/clients/actions.ts`
+- `src/domains/clients/api.ts`
+- `src/domains/clients/repositories/pets.ts`
+- `src/domains/clients/repositories/tutors.ts`
+- `src/domains/clients/types.ts`
+- `src/domains/hotels/repositories/hotels.ts`
+- `src/domains/hotels/payloads.ts`
+- `src/domains/wings/repositories/wings.ts`
+
+Impacto: o PR `#315` retirou a maior parte da regra de clientes, hotels e wings de `src/lib/supabase/*` e transformou os arquivos antigos em shims.
+
+Lacuna restante: alguns consumidores ainda importam tipos/servicos pelos shims legados.
+
+### 7. Public page data flow
+
+Status: concluido como primeira extracao.
+
+Evidencias:
+
+- `src/domains/public-page/publicPage.ts`
+- `src/domains/public-page/publicPage.test.ts`
+- `app/hotel/[slug]/page.tsx`
+
+Impacto: a pagina publica deixou de concentrar a leitura de hotel, wings, reservas de availability e montagem de payload no route component. O route agora delega para `getPublicHotelPageData`.
+
+Lacuna restante: `src/domains/public-page/publicPage.ts` ainda chama `getSupabaseStaticClient` diretamente. Isso e aceitavel como repositorio de dominio, mas vale separar queries cacheadas de montagem de view model se o arquivo crescer.
+
+### 8. Hooks de tela para reservations e today
+
+Status: concluido como primeira extracao.
+
+Evidencias:
+
+- `src/views/app/reservations/hooks.ts`
+- `src/views/app/reservations/ReservationsPage.tsx`
+- `src/views/app/today/hooks.ts`
+- `src/views/app/today/TodayPage.tsx`
+
+Impacto: `ReservationsPage.tsx` e `TodayPage.tsx` ficaram bem menores e passaram a delegar queries, availability, mutations, invalidation e toasts para hooks de tela.
+
+Lacuna restante: os hooks ainda sao grandes e misturam data fetching, mutation orchestration, toast copy e estado de superficies. Esta etapa reduziu o tamanho dos componentes, mas nao separou completamente responsabilidades.
+
+## Riscos atuais
+
+1. Os shims em `src/lib` ainda sao necessarios, mas o risco agora e prolongar a dependencia por tipos e testes legados.
+2. `src/domains/reservations/services/createReservationFlow.ts` e `src/domains/reservations/services/reservationEditing.ts` ainda dependem de `@/lib/supabase/pets` e `@/lib/supabase/tutors`.
+3. `src/views/app/reservations/hooks.ts` ainda concentra muita orquestracao de tela, incluindo mutation flow, toasts e invalidation.
+4. `src/views/app/today/hooks.ts` tem o mesmo padrao em escala menor.
+5. Auth ainda usa `src/lib/supabase/auth` em telas como `src/views/auth/Login.tsx`, `src/views/auth/Signup.tsx`, `src/views/auth/ForgotPassword.tsx` e hooks como `src/hooks/useLogout.ts`.
+6. `src/components/tutors/TutorCombobox.tsx` ainda importa tipos de `@/lib/supabase/tutors`.
+7. Muitos testes ainda importam ou mockam caminhos legados de `@/lib/reservations/*`, `@/lib/messages/*` e `@/lib/supabase/*`.
 
 ## Proxima sequencia de PRs
 
-### PR 1. Corrigir imports internos do dominio de reservas
+### PR 1. Remover dependencias de pets/tutores via shims dentro de reservas
 
 Escopo:
 
-- Trocar imports internos de `src/domains/reservations/*` que ainda passam por `@/lib/capacity/*`, `@/lib/reservations/*` ou `@/lib/messages/*`.
-- Manter os shims em `src/lib` para consumidores externos ainda nao migrados.
-- Comecar por `src/domains/reservations/buildAvailabilityPayloads.ts`.
+- Atualizar `src/domains/reservations/services/createReservationFlow.ts` para importar de `src/domains/clients/repositories/tutors` e `src/domains/clients/repositories/pets`.
+- Atualizar `src/domains/reservations/services/reservationEditing.ts` da mesma forma.
+- Manter `src/lib/supabase/pets.ts` e `src/lib/supabase/tutors.ts` como shims para consumidores ainda nao migrados.
 
-Risco: Baixo. Deve ser uma mudanca mecanica de import path.
+Risco: Medio. Reservas dependem destes caminhos em criacao, edicao e validacao de pets.
 
-Nao alterar: assinatura publica dos helpers, snapshots de availability e regras de capacidade.
+Nao alterar: criacao de tutor/pet, vinculo de pets na reserva, formato de erro, rollback e autorizacao.
 
-### PR 2. Extrair edicao de reservas das route actions
-
-Escopo:
-
-- Mover a regra reutilizavel de `app/(app)/(protected)/reservations/actions.ts` para `src/domains/reservations/services` ou `src/domains/reservations/actions.ts`.
-- Deixar `app/**/actions.ts` como adaptador de rota, autenticacao e formato de retorno.
-- Preservar exatamente chamadas service-role, ordem de validacao e mensagens retornadas.
-
-Risco: Medio a Alto. O arquivo mistura regra de negocio, persistencia, validacao e autorizacao.
-
-Nao alterar: permissoes, formato de erro, status de reserva, vinculacao de pets e semantica de rollback.
-
-### PR 3. Criar o dominio de clientes
+### PR 2. Migrar consumidores restantes de tipos de tutor/pet para `src/domains/clients`
 
 Escopo:
 
-- Criar `src/domains/clients`.
-- Mover schemas, tipos e operacoes de tutor/pet usados por `app/(app)/(protected)/clients/actions.ts`.
-- Mover leitura client-side de `src/views/app/clients/api.ts` para uma API de dominio.
-- Introduzir query keys de clientes.
+- Atualizar `src/components/tutors/TutorCombobox.tsx`.
+- Atualizar `src/components/tutors/__tests__/TutorCombobox.test.tsx`.
+- Atualizar `src/views/app/today/NewReservationDrawer.tsx`.
+- Atualizar testes de new reservation que usam `WingAvailabilityPayload` ou tipos de tutor/pet via `@/lib/*`.
 
-Risco: Medio. Ha service-role e fluxo CRUD sensivel.
+Risco: Baixo a Medio. Deve ser majoritariamente import-only, mas afeta componentes usados em fluxos de reserva.
 
-Nao alterar: RLS assumida, mensagens de erro, normalizacao de telefone/e-mail e comportamento dos drawers de clientes/pets.
+Nao alterar: comportamento de busca de tutor, UX do combobox ou payloads de reserva.
 
-### PR 4. Consolidar wings e hotels fora de `src/lib/supabase`
-
-Escopo:
-
-- Mover repositorios/tipos de `src/lib/supabase/wings.ts` para `src/domains/wings`.
-- Mover repositorios/tipos de `src/lib/supabase/hotels.ts` para `src/domains/hotels`.
-- Transformar os arquivos antigos em shims temporarios.
-- Atualizar `CapacitySettings`, onboarding autosave e public page para importar dos dominios.
-
-Risco: Medio. Estes tipos atravessam settings, onboarding, reservas e pagina publica.
-
-Nao alterar: payloads de upsert, coercao de forms, slugs, publicacao da pagina publica e calculo de capacidade.
-
-### PR 5. Reduzir orquestracao das views de reservas e hoje
+### PR 3. Separar hooks de tela em queries e mutations
 
 Escopo:
 
-- Extrair hooks de query/mutation de `src/views/app/reservations/ReservationsPage.tsx`.
-- Extrair hooks equivalentes de `src/views/app/today/TodayPage.tsx`.
-- Manter componentes visuais e ordem de renderizacao intactos.
+- Dividir `src/views/app/reservations/hooks.ts` em hooks menores, por exemplo data queries, status mutation, stay mutation e edit-surface helpers.
+- Dividir `src/views/app/today/hooks.ts` em data queries, quick check-in mutation e availability derivation.
+- Preservar os mesmos retornos para `ReservationsPage.tsx` e `TodayPage.tsx` sempre que possivel.
 
-Risco: Medio. Ha muitos estados locais e superficies lazy-loaded.
+Risco: Medio. A extracao mexe em estado local, invalidations e toasts.
 
-Nao alterar: design, toasts, criterios de invalidacao, ordem de dialogs/drawers e semantica de batch.
+Nao alterar: copy de toast, ordem de invalidacao, comportamento de batch, dialogs/drawers ou analytics.
 
-### PR 6. Normalizar public page e onboarding
-
-Escopo:
-
-- Criar repositorio/servico de leitura para `app/hotel/[slug]/page.tsx` sob `src/domains/public-page`.
-- Mover payload builders de onboarding/hotel para `src/domains/onboarding` ou `src/domains/hotels`, conforme responsabilidade final.
-- Remover imports diretos de `@/lib/supabase/hotels` da API de autosave.
-
-Risco: Medio. Public booking e onboarding sao fluxos criticos de entrada.
-
-Nao alterar: ISR/cache, status de reserva publica, rate limit, redirect e formato salvo no draft.
-
-### PR 7. Limpeza final de shims e imports legados
+### PR 4. Migrar mocks e testes dos shims legados
 
 Escopo:
 
-- Migrar imports restantes de views/testes de `@/lib/reservations/*`, `@/lib/capacity/*`, `@/lib/messages/*` e `@/lib/supabase/*`.
-- Quando nao houver consumidores, remover shims especificos de `src/lib`.
-- Atualizar mocks de testes para os novos contratos de dominio.
+- Trocar imports de teste de `@/lib/reservations/*` para `@/domains/reservations`.
+- Trocar imports de teste de `@/lib/supabase/reservations` para `@/domains/reservations`.
+- Trocar imports de teste de `@/lib/messages/*` para `@/domains/reservations/messaging` ou exports publicos do dominio.
 
-Risco: Baixo a Medio. A maior parte deve ser mecanica, mas testes podem mascarar contratos antigos.
+Risco: Baixo. Deve ser import-only, mas pode expor mocks acoplados a detalhes antigos.
 
-Nao alterar: comportamento runtime. Este PR deve ser import-only sempre que possivel.
+Nao alterar: asserts de comportamento.
+
+### PR 5. Normalizar auth como fronteira explicita
+
+Escopo:
+
+- Decidir se auth fica em `src/domains/platform/auth`, `src/domains/auth` ou segue como infra documentada.
+- Migrar `src/views/auth/Login.tsx`, `src/views/auth/Signup.tsx`, `src/views/auth/ForgotPassword.tsx` e `src/hooks/useLogout.ts` para essa fronteira.
+- Manter compatibilidade com `src/lib/supabase/auth.ts` enquanto testes e consumidores antigos existirem.
+
+Risco: Medio. Auth recovery, login e logout sao fluxos sensiveis.
+
+Nao alterar: redirects, mensagens de erro, reset password flow, limpeza de storage ou session handling.
+
+### PR 6. Isolar view model da public page
+
+Escopo:
+
+- Separar queries cacheadas de `src/domains/public-page/publicPage.ts` da montagem de `PublicHotelPageData`.
+- Manter `getPublicHotelPageData` como fachada publica.
+- Preservar teste `src/domains/public-page/publicPage.test.ts`.
+
+Risco: Baixo a Medio. A area e sensivel por ser publica, mas a mudanca pode ser estrutural e pequena.
+
+Nao alterar: `unstable_cache`, revalidate, slug publishing, availability ou status de reserva publica.
+
+### PR 7. Remover shims legados quando nao houver consumidores
+
+Escopo:
+
+- Rodar `rg "@/lib/(supabase|reservations|capacity|messages)" src app`.
+- Remover shims especificos apenas quando nao houver imports runtime nem mocks necessarios.
+- Atualizar exports publicos dos dominios para evitar deep imports instaveis.
+
+Risco: Baixo. Deve acontecer depois dos PRs anteriores.
+
+Nao alterar: comportamento runtime.
 
 ## Arquitetura alvo revisada
 
@@ -218,32 +260,29 @@ src/domains/
     messaging/
   clients/
     actions.ts
+    api.ts
     queryKeys.ts
     repositories/
-    schemas/
+    types.ts
   hotels/
+    payloads.ts
     queryKeys.ts
     repositories/
-    schemas/
-    mappers/
   wings/
     queryKeys.ts
     repositories/
-    schemas/
-    mappers/
   onboarding/
     actions.ts
     schemas/
     mappers/
   public-page/
-    repositories/
-    services/
+    publicPage.ts
   platform/
     analytics.ts
     runtimeConfig.ts
 
 src/views/
-  # composicao client-side, hooks de tela e componentes especificos de tela
+  # composicao client-side e hooks especificos de tela
 
 src/components/
   # UI compartilhada e componentes reutilizaveis
@@ -255,7 +294,7 @@ src/integrations/supabase/
   # clients e tipos gerados
 ```
 
-Regra pratica para novos PRs: codigo novo de produto deve importar de `@/domains/*`; `@/lib/*` so deve ser usado para utilitarios cross-cutting ou shims em arquivos ainda nao migrados.
+Regra pratica para novos PRs: codigo novo de produto deve importar de `@/domains/*`; `@/lib/*` so deve ser usado para utilitarios cross-cutting, auth enquanto nao houver fronteira nova, ou shims temporarios em arquivos ainda nao migrados.
 
 ## O que nao deve mudar ainda
 

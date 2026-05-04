@@ -2,7 +2,7 @@ import { renderHook, act } from "@testing-library/react";
 import { useOnboardingAutosave } from "../useOnboardingAutosave";
 import { useAuth } from "../useAuth";
 import { useOnboardingStore } from "../useOnboardingStore";
-import { saveHotelDraft } from "@/domains/hotels";
+import { fetchHotelByOwner, saveHotelDraft } from "@/domains/hotels";
 
 // Mocks
 jest.mock("../useAuth");
@@ -40,6 +40,7 @@ describe("useOnboardingAutosave", () => {
         jest.clearAllMocks();
         (useAuth as jest.Mock).mockReturnValue({ user: mockUser });
         (useOnboardingStore as jest.Mock).mockReturnValue(baseStoreData);
+        (fetchHotelByOwner as jest.Mock).mockResolvedValue(null);
         (saveHotelDraft as jest.Mock).mockResolvedValue({ id: "hotel-1", slug: "hotel-test" });
 
         // Mock requestIdleCallback
@@ -67,6 +68,28 @@ describe("useOnboardingAutosave", () => {
         }));
         expect(mockSetHotelMeta).toHaveBeenCalled();
         expect(mockSetLastSaveStatus).toHaveBeenCalled();
+    });
+
+    it("preserves published state when autosaving an already published hotel", async () => {
+        (fetchHotelByOwner as jest.Mock).mockResolvedValue({
+            id: "hotel-1",
+            is_published: true,
+            accent_color: "#123456",
+        });
+
+        renderHook(() => useOnboardingAutosave());
+
+        act(() => {
+            jest.advanceTimersByTime(5000);
+        });
+
+        await waitForNextTick();
+
+        expect(saveHotelDraft).toHaveBeenCalledWith(expect.objectContaining({
+            ownerId: "user-123",
+            isPublished: true,
+            accentColor: "#123456",
+        }));
     });
 
     it("does not save if minimum data is missing", () => {

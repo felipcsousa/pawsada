@@ -79,10 +79,29 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Preserve published status for beacon/autosave payloads that were queued before publication.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: existingHotel, error: existingHotelError } = await (supabase as any)
+      .from("hotels")
+      .select("id,is_published,accent_color")
+      .eq("owner_id", payload.ownerId)
+      .maybeSingle();
+
+    if (existingHotelError && existingHotelError.code !== "PGRST116") {
+      throw existingHotelError;
+    }
+
+    const protectedPayload = {
+      ...payload,
+      id: payload.id ?? existingHotel?.id,
+      isPublished: Boolean(payload.isPublished || existingHotel?.is_published),
+      accentColor: existingHotel?.accent_color ?? payload.accentColor ?? null,
+    };
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data, error } = await (supabase as any)
       .from("hotels")
-      .upsert(buildHotelUpsertPayload(payload), { onConflict: "owner_id" })
+      .upsert(buildHotelUpsertPayload(protectedPayload), { onConflict: "owner_id" })
       .select()
       .maybeSingle();
 

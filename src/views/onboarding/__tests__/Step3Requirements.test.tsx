@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ComponentProps } from "react";
 import { Step3Requirements } from "../steps/Step3Requirements";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import type { Step1Data, Step2Data } from "@/lib/schemas/onboardingSchemas";
@@ -79,7 +80,7 @@ jest.mock("@/hooks/useOnboardingStatus", () => ({
 }));
 
 describe("Step3Requirements", () => {
-  const renderWithQueryClient = () => {
+  const renderWithQueryClient = (props?: Partial<ComponentProps<typeof Step3Requirements>>) => {
     const queryClient = new QueryClient({
       defaultOptions: {
         queries: {
@@ -90,7 +91,7 @@ describe("Step3Requirements", () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <Step3Requirements />
+        <Step3Requirements {...props} />
       </QueryClientProvider>,
     );
 
@@ -165,5 +166,43 @@ describe("Step3Requirements", () => {
     expect(setQueryDataSpy.mock.invocationCallOrder[0]).toBeLessThan(
       refetchOnboardingStatusMock.mock.invocationCallOrder[0],
     );
+  });
+
+  it("flushes pending onboarding autosave before publishing", async () => {
+    setupStore();
+    const flushPending = jest.fn().mockResolvedValue({ success: true });
+    renderWithQueryClient({ onFlushDraft: flushPending });
+
+    fireEvent.change(screen.getByLabelText(/Descreva seu hotel/i), {
+      target: { value: "Descrição com pelo menos quarenta caracteres para publicar." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Publicar agora/i }));
+
+    await waitFor(() => {
+      expect(publishHotel).toHaveBeenCalled();
+    });
+
+    expect(flushPending).toHaveBeenCalledTimes(1);
+    expect(flushPending.mock.invocationCallOrder[0]).toBeLessThan(
+      (publishHotel as jest.Mock).mock.invocationCallOrder[0],
+    );
+  });
+
+  it("does not mark step 3 complete when autosave flush fails before publishing", async () => {
+    setupStore();
+    const flushPending = jest.fn().mockResolvedValue({ success: false, error: "Falha temporária" });
+    renderWithQueryClient({ onFlushDraft: flushPending });
+
+    fireEvent.change(screen.getByLabelText(/Descreva seu hotel/i), {
+      target: { value: "Descrição com pelo menos quarenta caracteres para publicar." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Publicar agora/i }));
+
+    await waitFor(() => {
+      expect(flushPending).toHaveBeenCalled();
+    });
+
+    expect(publishHotel).not.toHaveBeenCalled();
+    expect(useOnboardingStore.getState().completedSteps).not.toContain(3);
   });
 });
