@@ -232,7 +232,6 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
     }
 
     updateStep3Data({ ...data, coverImageUrl });
-    markStepComplete(3);
 
     try {
       if (!step1Data || !step2Data) {
@@ -289,6 +288,8 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
         originalSlug: originalSlug ?? undefined,
         isPublished: true,
       });
+
+      markStepComplete(3);
 
       if (published) {
         setHotelMeta({

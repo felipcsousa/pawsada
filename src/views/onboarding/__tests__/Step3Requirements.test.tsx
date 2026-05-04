@@ -187,4 +187,22 @@ describe("Step3Requirements", () => {
       (publishHotel as jest.Mock).mock.invocationCallOrder[0],
     );
   });
+
+  it("does not mark step 3 complete when autosave flush fails before publishing", async () => {
+    setupStore();
+    const flushPending = jest.fn().mockResolvedValue({ success: false, error: "Falha temporária" });
+    renderWithQueryClient({ onFlushDraft: flushPending });
+
+    fireEvent.change(screen.getByLabelText(/Descreva seu hotel/i), {
+      target: { value: "Descrição com pelo menos quarenta caracteres para publicar." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Publicar agora/i }));
+
+    await waitFor(() => {
+      expect(flushPending).toHaveBeenCalled();
+    });
+
+    expect(publishHotel).not.toHaveBeenCalled();
+    expect(useOnboardingStore.getState().completedSteps).not.toContain(3);
+  });
 });
