@@ -89,4 +89,42 @@ describe("Step1Identity Accessibility", () => {
     expect(errorElement).toBeInTheDocument();
     expect(errorElement).toHaveTextContent(/Nome deve ter ao menos/i); // Actual validation message
   });
+
+  it("advances to the next step without calling onExit when clicking Continuar", async () => {
+    const onExit = jest.fn();
+    (useOnboardingStore as jest.Mock).mockReturnValueOnce({
+      step1Data: {
+        hotelName: "Pet Paradise Hotel",
+        address: {
+          cep: "38400000",
+          street: "Rua das Flores",
+          number: "123",
+          neighborhood: "Centro",
+          city: "Uberlândia",
+          state: "MG",
+        },
+        whatsapp: "34999999999",
+        showWhatsappPublic: true,
+        showEmailPublic: true,
+        showHoursPublic: true,
+        email: "hotel@example.com",
+        checkInTime: "14:00",
+        checkOutTime: "12:00",
+      },
+      updateStep1Data: mockUpdateStep1Data,
+      setCurrentStep: mockSetCurrentStep,
+      markStepComplete: mockMarkStepComplete,
+      lastSaveError: null,
+      clearSaveError: jest.fn(),
+    });
+
+    render(<Step1Identity onFlushDraft={onFlushDraft} onExit={onExit} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Continuar/i }));
+
+    await waitFor(() => {
+      expect(mockSetCurrentStep).toHaveBeenCalledWith(2);
+    });
+    expect(onExit).not.toHaveBeenCalled();
+  });
 });

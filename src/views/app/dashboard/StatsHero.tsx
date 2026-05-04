@@ -43,6 +43,8 @@ export function StatsHero({ totalRevenue, occupancyRate, variation, onNewBooking
 
                     <div className="flex flex-wrap gap-3">
                         <Button
+                            type="button"
+                            aria-label="Nova reserva"
                             onClick={onNewBooking}
                             className="h-12 flex-1 rounded-full bg-brand-400 text-ink-950 hover:bg-brand-300 sm:flex-none sm:px-8 font-semibold"
                         >
@@ -50,6 +52,8 @@ export function StatsHero({ totalRevenue, occupancyRate, variation, onNewBooking
                             Nova Reserva
                         </Button>
                         <Button
+                            type="button"
+                            aria-label="Check-in rápido"
                             onClick={onQuickCheckin}
                             variant="outline"
                             className="h-12 flex-1 rounded-full border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white sm:flex-none sm:px-8 border-transparent"

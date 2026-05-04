@@ -233,8 +233,11 @@ jest.mock("../dashboard/DashboardHeader", () => ({
   DashboardHeader: () => <div data-testid="dashboard-header" />,
 }));
 jest.mock("../dashboard/StatsHero", () => ({
-  StatsHero: ({ onQuickCheckin }: { onQuickCheckin: () => void }) => (
+  StatsHero: ({ onNewBooking, onQuickCheckin }: { onNewBooking: () => void; onQuickCheckin: () => void }) => (
     <div data-testid="stats-hero">
+      <button data-testid="new-booking-btn" onClick={onNewBooking}>
+        Nova Reserva
+      </button>
       <button data-testid="quick-checkin-btn" onClick={onQuickCheckin}>
         Quick Check-in
       </button>
@@ -294,7 +297,7 @@ jest.mock("../today/QuickCheckinDialog", () => ({
 }));
 
 jest.mock("../today/NewReservationDrawer", () => ({
-  NewReservationDrawer: () => null,
+  NewReservationDrawer: ({ open }: { open: boolean }) => open ? <div data-testid="new-reservation-drawer" /> : null,
 }));
 
 jest.mock("../today/utils", () => ({
@@ -342,6 +345,34 @@ describe("TodayDashboard – stayMutation partial failure", () => {
     mockUpdateReservationStay.mockReset();
     mockToast.mockClear();
     stayDialogOnConfirm = null;
+  });
+
+  it("opens the new reservation drawer from the revenue card action", async () => {
+    render(<TodayPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-header")).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      screen.getByTestId("new-booking-btn").click();
+    });
+
+    expect(screen.getByTestId("new-reservation-drawer")).toBeInTheDocument();
+  });
+
+  it("opens the quick check-in dialog from the revenue card action", async () => {
+    render(<TodayPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("dashboard-header")).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      screen.getByTestId("quick-checkin-btn").click();
+    });
+
+    expect(screen.getByTestId("quick-checkin-dialog")).toBeInTheDocument();
   });
 
   function wrapper({ children }: { children: React.ReactNode }) {

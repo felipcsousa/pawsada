@@ -86,6 +86,7 @@ const TodayPage = () => {
   } = useOnboardingStatus();
   const { openOnboardingModal } = useOnboardingExperience();
   const setCurrentOnboardingStep = useOnboardingStore((state) => state.setCurrentStep);
+  const activeHotelRecord = hotelRecord ?? onboardingHotel;
   const shouldShowOnboardingBanner =
     !onboardingStatusLoading && !hasPublishedHotel && !onboardingStatusError;
   const bannerTitle = readyToPublish
@@ -100,7 +101,7 @@ const TodayPage = () => {
       : "Preencha as informações essenciais para liberar reservas e a página pública.";
 
   const handleNewBooking = () => {
-    if (!hotelRecord) {
+    if (!activeHotelRecord) {
       hookToast({
         title: "Complete seu cadastro",
         description: "Cadastre as informações do hotel antes de criar reservas internas.",
@@ -245,7 +246,7 @@ const TodayPage = () => {
       )}
 
       {/* Header */}
-      <DashboardHeader userName={hotelRecord?.name ?? "Parceiro"} checkinsToday={viewModel.overview.checkins} />
+      <DashboardHeader userName={activeHotelRecord?.name ?? "Parceiro"} checkinsToday={viewModel.overview.checkins} />
 
       {/* Top Section: Hero + KPI Grid */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
@@ -325,7 +326,7 @@ const TodayPage = () => {
         <NewReservationDrawer
           open={screenState.isNewBookingOpen}
           onOpenChange={screenState.setIsNewBookingOpen}
-          hotel={hotelRecord}
+          hotel={activeHotelRecord}
           wings={wingsWithAvailability}
           availabilityStart={availabilityStartIso}
           availabilityEnd={availabilityEndIso}
