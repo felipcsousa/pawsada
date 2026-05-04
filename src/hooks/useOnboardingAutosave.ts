@@ -111,6 +111,7 @@ export function useOnboardingAutosave() {
       const payloadWithPreservedFields = {
         ...payload,
         accentColor: existingHotel?.accent_color ?? null,
+        isPublished: existingHotel?.is_published || payload.isPublished,
       };
 
       const draft = (await saveHotelDraft(payloadWithPreservedFields)) as HotelRecord | null;

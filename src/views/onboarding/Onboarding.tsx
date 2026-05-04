@@ -127,7 +127,7 @@ export default function Onboarding({ variant = "page" }: OnboardingProps) {
               <div className="animate-in fade-in duration-300 slide-in-from-right-4">
                 {currentStep === 1 && <Step1Identity onFlushDraft={flushPending} onExit={closeOnboardingModal} />}
                 {currentStep === 2 && <Step2Species onFlushDraft={flushPending} onExit={closeOnboardingModal} />}
-                {currentStep === 3 && <Step3Requirements onExit={closeOnboardingModal} />}
+                {currentStep === 3 && <Step3Requirements onFlushDraft={flushPending} onExit={closeOnboardingModal} />}
               </div>
             )}
           </div>

@@ -27,11 +27,15 @@ jest.mock("next/server", () => ({
 
 // Mock Supabase
 const mockUpsert = jest.fn();
+const mockExistingHotelMaybeSingle = jest.fn();
+const mockExistingHotelSelect = jest.fn(() => ({
+  eq: jest.fn(() => ({
+    maybeSingle: mockExistingHotelMaybeSingle,
+  })),
+}));
 const mockFrom = jest.fn(() => ({
   upsert: mockUpsert,
-  select: jest.fn(() => ({
-    maybeSingle: jest.fn(() => Promise.resolve({ data: { id: "123" }, error: null })),
-  })),
+  select: mockExistingHotelSelect,
 }));
 
 const mockAuthGetUser = jest.fn();
@@ -118,6 +122,7 @@ describe("POST /api/onboarding-autosave", () => {
         maybeSingle: jest.fn(() => Promise.resolve({ data: { id: "123" }, error: null })),
       })),
     });
+    mockExistingHotelMaybeSingle.mockResolvedValue({ data: null, error: null });
     mockCheckRateLimit.mockResolvedValue({ success: true });
   });
 
@@ -202,5 +207,29 @@ describe("POST /api/onboarding-autosave", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.success).toBe(true);
+  });
+
+  it("preserves published state when beacon autosave receives a draft payload for a published hotel", async () => {
+    mockAuthGetUser.mockResolvedValue({ data: { user: { id: validUserId } } });
+    mockExistingHotelMaybeSingle.mockResolvedValue({
+      data: { id: "hotel-123", is_published: true, accent_color: "#654321" },
+      error: null,
+    });
+
+    const req = new NextRequest("http://localhost/api/onboarding-autosave", {
+      method: "POST",
+      body: JSON.stringify({ ...validPayload, isPublished: false }),
+    });
+
+    const res = await POST(req);
+
+    expect(res.status).toBe(200);
+    expect(mockUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        is_published: true,
+        accent_color: "#654321",
+      }),
+      { onConflict: "owner_id" },
+    );
   });
 });

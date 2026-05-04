@@ -18,6 +18,7 @@ import { checkSlugAvailability, hotelKeys, publishHotel, uploadHotelCover } from
 import type { HotelDraftInput } from "@/domains/hotels";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboardingStatus } from "@/domains/onboarding";
+import type { OnboardingAutosaveResult } from "@/hooks/useOnboardingAutosave";
 
 const normalizeStep3Values = (values: Partial<Step3Data>): Step3Data => ({
   requiresVaccination: values.requiresVaccination ?? true,
@@ -27,7 +28,12 @@ const normalizeStep3Values = (values: Partial<Step3Data>): Step3Data => ({
   coverImageUrl: values.coverImageUrl ?? null,
 });
 
-export function Step3Requirements({ onExit }: { onExit?: () => void }) {
+type Step3RequirementsProps = {
+  onExit?: () => void;
+  onFlushDraft?: () => Promise<OnboardingAutosaveResult>;
+};
+
+export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsProps) {
   const router = useRouter();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -259,6 +265,14 @@ export function Step3Requirements({ onExit }: { onExit?: () => void }) {
         dogSizes: step2Data.dogSizes ?? [],
         notes: step2Data.notes,
       };
+
+      if (onFlushDraft) {
+        const flushResult = await onFlushDraft();
+        if (!flushResult.success) {
+          toast.error(flushResult.error || "Não foi possível salvar as alterações antes de publicar.");
+          return;
+        }
+      }
 
       const published = await publishHotel({
         id: hotelId,
