@@ -65,6 +65,7 @@ export function useReservationsStatusMutation({
       setSelectedReservation((current) =>
         current && current.id === variables.id ? { ...current, status: variables.target } : current,
       );
+      setPendingAction(null);
     },
     onError: (error) => {
       toast({
@@ -72,9 +73,6 @@ export function useReservationsStatusMutation({
         description: error instanceof Error ? error.message : "Tente novamente em instantes.",
         variant: "destructive",
       });
-    },
-    onSettled: () => {
-      setPendingAction(null);
     },
   });
 

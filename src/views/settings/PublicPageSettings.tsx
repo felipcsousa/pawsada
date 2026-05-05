@@ -17,6 +17,9 @@ import { format } from "date-fns";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, ExternalLink, Eye, EyeOff, Loader2, Shield, Sparkles, ImagePlus, Palette } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter } from "@/components/ui/drawer";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 type FormState = {
   show_whatsapp_public: boolean;
@@ -41,6 +44,9 @@ const PublicPageSettings = () => {
   const { openOnboardingModal } = useOnboardingExperience();
   const { refetch: refetchOnboardingStatus } = useOnboardingStatus();
   const [formState, setFormState] = useState<FormState | null>(null);
+  const isMobile = useIsMobile();
+  const [pendingAction, setPendingAction] = useState<"remove-logo" | "unpublish" | null>(null);
+  const [isPublishing, setIsPublishing] = useState(false);
 
   const { data: hotel, isLoading } = useQuery<HotelRecord | null>({
     queryKey: hotelKeys.byOwner(user?.id),
@@ -186,9 +192,49 @@ const PublicPageSettings = () => {
   };
 
   const handleRemoveLogo = () => {
+    setPendingAction("remove-logo");
+  };
+
+  const confirmRemoveLogo = () => {
     if (!hotel) return;
     setFormState((prev) => (prev ? { ...prev, logo_url: null } : prev));
     mutation.mutate({ logo_url: null });
+    setPendingAction(null);
+  };
+
+  const handlePublishToggle = () => {
+    if (!hotel) return;
+    const newPublishedState = !hotel.is_published;
+    setIsPublishing(true);
+    queryClient.setQueryData(hotelKeys.byOwner(user?.id), { ...hotel, is_published: newPublishedState });
+    updateHotel(hotel.id, { is_published: newPublishedState } as Parameters<typeof updateHotel>[1])
+      .then(async (updatedHotel) => {
+        queryClient.setQueryData(
+          hotelKeys.byOwner(user?.id),
+          updatedHotel ?? { ...hotel, is_published: newPublishedState },
+        );
+        try {
+          await refetchOnboardingStatus();
+        } catch {
+          // Keep the persisted publish state even if the onboarding refresh fails.
+        }
+        toast({
+          title: newPublishedState ? "Página publicada!" : "Página despublicada",
+          description: newPublishedState ? "Sua página está visível para visitantes." : "Sua página não está mais visível.",
+        });
+      })
+      .catch(() => {
+        queryClient.setQueryData(hotelKeys.byOwner(user?.id), hotel);
+        toast({ title: "Erro ao atualizar", variant: "destructive" });
+      })
+      .finally(() => {
+        setIsPublishing(false);
+      });
+  };
+
+  const confirmUnpublish = () => {
+    handlePublishToggle();
+    setPendingAction(null);
   };
 
   if (!user) {
@@ -236,42 +282,23 @@ const PublicPageSettings = () => {
               size="sm"
               variant={hotel.is_published ? "outline" : "default"}
               className="rounded-full shadow-sm gap-2"
+              disabled={isPublishing}
               onClick={() => {
-                const newPublishedState = !hotel.is_published;
-                queryClient.setQueryData(hotelKeys.byOwner(user?.id), { ...hotel, is_published: newPublishedState });
-                updateHotel(hotel.id, { is_published: newPublishedState } as Parameters<typeof updateHotel>[1])
-                  .then(async (updatedHotel) => {
-                    queryClient.setQueryData(
-                      hotelKeys.byOwner(user?.id),
-                      updatedHotel ?? { ...hotel, is_published: newPublishedState },
-                    );
-                    try {
-                      await refetchOnboardingStatus();
-                    } catch {
-                      // Keep the persisted publish state even if the onboarding refresh fails.
-                    }
-                    toast({
-                      title: newPublishedState ? "Página publicada!" : "Página despublicada",
-                      description: newPublishedState ? "Sua página está visível para visitantes." : "Sua página não está mais visível.",
-                    });
-                  })
-                  .catch(() => {
-                    queryClient.setQueryData(hotelKeys.byOwner(user?.id), hotel);
-                    toast({ title: "Erro ao atualizar", variant: "destructive" });
-                  });
+                if (hotel.is_published) {
+                  setPendingAction("unpublish");
+                  return;
+                }
+                handlePublishToggle();
               }}
             >
-              {hotel.is_published ? (
-                <>
-                  <EyeOff className="h-3.5 w-3.5" />
-                  Despublicar
-                </>
+              {isPublishing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : hotel.is_published ? (
+                <EyeOff className="h-3.5 w-3.5" />
               ) : (
-                <>
-                  <Eye className="h-3.5 w-3.5" />
-                  Publicar
-                </>
+                <Eye className="h-3.5 w-3.5" />
               )}
+              {isPublishing ? "Atualizando..." : hotel.is_published ? "Despublicar" : "Publicar"}
             </Button>
             {publicUrl && hotel.is_published && (
               <Button size="sm" variant="outline" asChild className="rounded-full shadow-sm">
@@ -593,6 +620,52 @@ const PublicPageSettings = () => {
             </Card>
           </div>
         </div>
+      )}
+
+      {pendingAction && (
+        isMobile ? (
+          <Drawer open={!!pendingAction} onOpenChange={(open) => !open && setPendingAction(null)}>
+            <DrawerContent>
+              <DrawerHeader className="text-left">
+                <DrawerTitle>
+                  {pendingAction === "remove-logo" ? "Remover logomarca" : "Despublicar página"}
+                </DrawerTitle>
+                <DrawerDescription>
+                  {pendingAction === "remove-logo"
+                    ? "Tem certeza que deseja remover a logomarca? Você precisará enviar novamente depois."
+                    : "Tem certeza que deseja despublicar sua página? Ela ficará invisível para visitantes."}
+                </DrawerDescription>
+              </DrawerHeader>
+              <DrawerFooter>
+                <Button variant="outline" onClick={() => setPendingAction(null)}>Cancelar</Button>
+                <Button variant="destructive" onClick={pendingAction === "remove-logo" ? confirmRemoveLogo : confirmUnpublish}>
+                  {pendingAction === "remove-logo" ? "Remover" : "Despublicar"}
+                </Button>
+              </DrawerFooter>
+            </DrawerContent>
+          </Drawer>
+        ) : (
+          <Dialog open={!!pendingAction} onOpenChange={(open) => !open && setPendingAction(null)}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>
+                  {pendingAction === "remove-logo" ? "Remover logomarca" : "Despublicar página"}
+                </DialogTitle>
+                <DialogDescription>
+                  {pendingAction === "remove-logo"
+                    ? "Tem certeza que deseja remover a logomarca? Você precisará enviar novamente depois."
+                    : "Tem certeza que deseja despublicar sua página? Ela ficará invisível para visitantes."}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setPendingAction(null)}>Cancelar</Button>
+                <Button variant="destructive" onClick={pendingAction === "remove-logo" ? confirmRemoveLogo : confirmUnpublish}>
+                  {pendingAction === "remove-logo" ? "Remover" : "Despublicar"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )
       )}
     </div>
   );

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { KeyRound, Loader2 } from "lucide-react";
+import { KeyRound, Loader2, CheckCircle2 } from "lucide-react";
 
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,15 @@ const resetPasswordSchema = z
 
 type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
+function PasswordRequirement({ met, label }: { met: boolean; label: string }) {
+  return (
+    <div className={`flex items-center gap-2 text-xs ${met ? "text-success" : "text-ink-400"}`}>
+      <CheckCircle2 className={`h-3 w-3 ${met ? "text-success" : "text-ink-300"}`} />
+      <span>{label}</span>
+    </div>
+  );
+}
+
 const ResetPassword = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
@@ -43,7 +52,8 @@ const ResetPassword = () => {
     formState: { errors },
     watch
   } = useForm<ResetPasswordFormData>({
-    resolver: zodResolver(resetPasswordSchema)
+    resolver: zodResolver(resetPasswordSchema),
+    mode: "onChange"
   });
 
   const password = watch("password");
@@ -138,6 +148,15 @@ const ResetPassword = () => {
           >
             <PasswordStrength password={password || ""} />
           </AuthField>
+
+          {password && (
+            <div className="space-y-1 pt-1 -mt-3">
+              <PasswordRequirement met={password !== password.toLowerCase()} label="Maiúscula" />
+              <PasswordRequirement met={password !== password.toUpperCase()} label="Minúscula" />
+              <PasswordRequirement met={/\d/.test(password)} label="Número" />
+              <PasswordRequirement met={password.length >= 8} label="Mínimo 8 caracteres" />
+            </div>
+          )}
 
           <AuthField
             id="confirmPassword"

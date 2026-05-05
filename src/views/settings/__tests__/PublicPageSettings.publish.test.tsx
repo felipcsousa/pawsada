@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import PublicPageSettings from "../PublicPageSettings";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
@@ -22,6 +22,26 @@ jest.mock("@tanstack/react-query", () => ({
   useQuery: jest.fn(),
   useMutation: jest.fn(),
   useQueryClient: jest.fn(),
+}));
+jest.mock("@/hooks/use-mobile", () => ({
+  useIsMobile: () => false,
+}));
+jest.mock("@/components/ui/dialog", () => ({
+  Dialog: ({ children, open }: { children: React.ReactNode; open: boolean }) =>
+    open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DialogTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DialogDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+jest.mock("@/components/ui/drawer", () => ({
+  Drawer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DrawerContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DrawerHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DrawerTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DrawerDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DrawerFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 jest.mock("@/contexts/OnboardingExperienceContext", () => ({
   useOnboardingExperience: () => ({
@@ -150,7 +170,16 @@ describe("PublicPageSettings publish sync", () => {
 
     render(<PublicPageSettings />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Despublicar" }));
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Despublicar" }));
+    });
+
+    const confirmButtons = screen.getAllByRole("button", { name: "Despublicar" });
+    expect(confirmButtons.length).toBeGreaterThan(1);
+
+    act(() => {
+      fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+    });
 
     await waitFor(() => {
       expect(updateHotel).toHaveBeenCalledWith("hotel-123", { is_published: false });
@@ -190,7 +219,16 @@ describe("PublicPageSettings publish sync", () => {
 
     render(<PublicPageSettings />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Despublicar" }));
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Despublicar" }));
+    });
+
+    const confirmButtons = screen.getAllByRole("button", { name: "Despublicar" });
+    expect(confirmButtons.length).toBeGreaterThan(1);
+
+    act(() => {
+      fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+    });
 
     await waitFor(() => {
       expect(updateHotel).toHaveBeenCalledWith("hotel-123", { is_published: false });

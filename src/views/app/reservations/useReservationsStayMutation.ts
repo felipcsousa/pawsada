@@ -129,6 +129,7 @@ export function useReservationsStayMutation({
         const updated = updatedReservations.find((item) => item?.id === current.id);
         return updated ? { ...current, ...updated } : current;
       });
+      setPendingStayAction(null);
     },
     onError: (error) => {
       let title = "Não foi possível atualizar";
@@ -157,9 +158,6 @@ export function useReservationsStayMutation({
         variant: "destructive",
         duration: 6000,
       });
-    },
-    onSettled: () => {
-      setPendingStayAction(null);
     },
   });
 

@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MaskedInput } from "@/components/ui/masked-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -156,7 +157,13 @@ function NewClientForm({
         mutationFn: (input: CreateClientInput) => createClientAction(input),
         onSuccess: (result) => {
             if (result.success) {
-                toast.success("Cliente cadastrado com sucesso!");
+                if (result.isExisting) {
+                    toast.success("Cliente atualizado com sucesso!", {
+                        description: "Já existia um cadastro com este WhatsApp. Os dados foram atualizados.",
+                    });
+                } else {
+                    toast.success("Cliente cadastrado com sucesso!");
+                }
                 queryClient.invalidateQueries({ queryKey: clientKeys.allByHotel() });
                 resetForm();
                 onOpenChange(false);
@@ -169,17 +176,32 @@ function NewClientForm({
         },
     });
 
+    const whatsappDigits = whatsapp.replace(/\D/g, "").length;
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        const validPets = pets.filter((p) => p.name.trim());
+        if (whatsappDigits < 10) {
+            toast.error("WhatsApp incompleto.", {
+                description: "Informe o número com DDD, ex: (11) 99999-9999.",
+            });
+            return;
+        }
+
+        const hasEmptyNames = pets.some((p) => !p.name.trim());
+        if (hasEmptyNames) {
+            toast.error("Preencha o nome de todos os pets adicionados.", {
+                description: "Pets sem nome serão ignorados. Remova-os ou preencha o nome.",
+            });
+            return;
+        }
 
         createMutation.mutate({
             fullName,
             whatsapp,
             email: email || undefined,
             notes: notes || undefined,
-            pets: validPets.length > 0 ? validPets : undefined,
+            pets: pets.length > 0 ? pets : undefined,
         });
     };
 
@@ -206,14 +228,12 @@ function NewClientForm({
 
                 <div className="space-y-2">
                     <Label htmlFor="whatsapp">WhatsApp *</Label>
-                    <Input
+                    <MaskedInput
                         id="whatsapp"
-                        type="tel"
+                        mask="phone"
                         value={whatsapp}
                         onChange={(e) => setWhatsapp(e.target.value)}
-                        placeholder="(11) 99999-9999"
                         required
-                        minLength={10}
                         autoComplete="tel"
                     />
                 </div>
@@ -302,7 +322,11 @@ function NewClientForm({
                                         onChange={(e) => handlePetChange(index, "name", e.target.value)}
                                         placeholder="Nome do pet"
                                         aria-label={`Nome do pet ${index + 1}`}
+                                        className={!pet.name.trim() && pet.notes ? "border-destructive" : ""}
                                     />
+                                    {!pet.name.trim() && pet.notes && (
+                                        <p className="text-xs text-destructive">Nome obrigatório</p>
+                                    )}
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor={`pet-species-${index}`}>Espécie</Label>
@@ -350,7 +374,7 @@ function NewClientForm({
                 <Button
                     type="submit"
                     className="flex-1"
-                    disabled={isSubmitting || !fullName.trim() || !whatsapp.trim()}
+                    disabled={isSubmitting || !fullName.trim() || whatsappDigits < 10}
                 >
                     {isSubmitting ? (
                         <>

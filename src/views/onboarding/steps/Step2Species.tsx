@@ -114,6 +114,10 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
                   onToggle={() => {
                     field.onChange(!field.value);
                     if (field.value) {
+                      const currentSizes = getValues('dogSizes');
+                      if (currentSizes && currentSizes.length > 0) {
+                        toast.warning('Portes selecionados foram removidos.');
+                      }
                       setValue('dogSizes', []);
                     }
                   }}

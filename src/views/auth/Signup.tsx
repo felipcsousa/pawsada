@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Heart, Loader2 } from "lucide-react";
+import { Heart, Loader2, CheckCircle2 } from "lucide-react";
 import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,15 @@ const signupSchema = z.object({
 
 type SignupFormData = z.infer<typeof signupSchema>;
 
+function PasswordRequirement({ met, label }: { met: boolean; label: string }) {
+  return (
+    <div className={`flex items-center gap-2 text-xs ${met ? "text-success" : "text-ink-400"}`}>
+      <CheckCircle2 className={`h-3 w-3 ${met ? "text-success" : "text-ink-300"}`} />
+      <span>{label}</span>
+    </div>
+  );
+}
+
 export default function Signup() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
@@ -48,12 +57,15 @@ export default function Signup() {
     [searchParams]
   );
 
-  const { register, handleSubmit, formState: { errors }, control } = useForm<SignupFormData>({
+  const { register, handleSubmit, formState: { errors }, control, watch } = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
+    mode: "onChange",
     defaultValues: {
       acceptTerms: false
     }
   });
+
+  const watchPassword = watch("password");
 
   // Redirect if already logged in
   useEffect(() => {
@@ -152,6 +164,15 @@ export default function Signup() {
         >
           <PasswordStrengthIndicator control={control} />
         </AuthField>
+
+        {watchPassword && (
+          <div className="space-y-1 pt-1 -mt-3">
+            <PasswordRequirement met={watchPassword !== watchPassword.toLowerCase()} label="Maiúscula" />
+            <PasswordRequirement met={watchPassword !== watchPassword.toUpperCase()} label="Minúscula" />
+            <PasswordRequirement met={/\d/.test(watchPassword)} label="Número" />
+            <PasswordRequirement met={watchPassword.length >= 8} label="Mínimo 8 caracteres" />
+          </div>
+        )}
 
         <AuthField
           id="confirmPassword"

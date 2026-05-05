@@ -24,7 +24,8 @@ export default function ForgotPassword() {
   const { toast } = useToast();
   
   const { register, handleSubmit, formState: { errors } } = useForm<ForgotPasswordFormData>({
-    resolver: zodResolver(forgotPasswordSchema)
+    resolver: zodResolver(forgotPasswordSchema),
+    mode: "onChange"
   });
 
   const onSubmit = async (data: ForgotPasswordFormData) => {

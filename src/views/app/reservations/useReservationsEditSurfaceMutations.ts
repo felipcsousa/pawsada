@@ -54,6 +54,7 @@ export function useReservationsEditSurfaceMutations({
         reservationId: updated.id,
       }));
       setSelectedReservation((current) => (current?.id === updated.id ? { ...current, ...updated } : current));
+      setPendingWingUpdate(null);
     },
     onError: (error) => {
       toast({
@@ -61,9 +62,6 @@ export function useReservationsEditSurfaceMutations({
         description: error instanceof Error ? error.message : "Tente novamente em instantes.",
         variant: "destructive",
       });
-    },
-    onSettled: () => {
-      setPendingWingUpdate(null);
     },
   });
 
@@ -90,6 +88,7 @@ export function useReservationsEditSurfaceMutations({
         reservationId: updated.id,
       }));
       setSelectedReservation((current) => (current?.id === updated.id ? { ...current, ...updated } : current));
+      setPendingDatesUpdate(null);
     },
     onError: (error) => {
       toast({
@@ -97,9 +96,6 @@ export function useReservationsEditSurfaceMutations({
         description: error instanceof Error ? error.message : "Tente novamente em instantes.",
         variant: "destructive",
       });
-    },
-    onSettled: () => {
-      setPendingDatesUpdate(null);
     },
   });
 
@@ -125,6 +121,7 @@ export function useReservationsEditSurfaceMutations({
         reservationId: updated.id,
       }));
       setSelectedReservation((current) => (current?.id === updated.id ? { ...current, ...updated } : current));
+      setPendingPetsUpdate(null);
     },
     onError: (error) => {
       toast({
@@ -132,9 +129,6 @@ export function useReservationsEditSurfaceMutations({
         description: error instanceof Error ? error.message : "Tente novamente em instantes.",
         variant: "destructive",
       });
-    },
-    onSettled: () => {
-      setPendingPetsUpdate(null);
     },
   });
 

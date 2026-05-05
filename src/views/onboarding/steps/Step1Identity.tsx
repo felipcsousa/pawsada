@@ -208,6 +208,20 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
         </p>
       </div>
 
+      {lastSaveError && (
+        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-ink-900">Erro ao salvar automaticamente</p>
+              <p className="text-xs text-ink-500 mt-1">{lastSaveError}</p>
+            </div>
+            <Button size="sm" variant="outline" onClick={clearSaveError}>
+              Dispensar
+            </Button>
+          </div>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Hotel Name */}
         <div className="space-y-2">

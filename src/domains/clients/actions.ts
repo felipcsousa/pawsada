@@ -7,6 +7,7 @@ import { checkRateLimit, RATE_LIMITS, RateLimitError } from "@/lib/rateLimit";
 import { findOrCreateTutor, TutorRecord } from "@/domains/clients/repositories/tutors";
 import { ensurePetsForTutor } from "@/domains/clients/repositories/pets";
 import { normalizeTextKey } from "@/lib/utils/text";
+import { normalizePhoneNumber } from "@/lib/utils/phone";
 import type { Database, Tables } from "@/integrations/supabase/types";
 
 export type PetRecord = Tables<"hotel_pets">;
@@ -17,7 +18,9 @@ export type PetRecord = Tables<"hotel_pets">;
 
 const CreateClientSchema = z.object({
     fullName: z.string().min(2, "Nome deve ter ao menos 2 caracteres").max(100, "Nome muito longo"),
-    whatsapp: z.string().min(10, "WhatsApp inválido").max(20, "WhatsApp muito longo"),
+    whatsapp: z.string()
+        .refine((v) => v.replace(/\D/g, "").length >= 10, "WhatsApp deve conter ao menos 10 dígitos")
+        .refine((v) => v.replace(/\D/g, "").length <= 15, "WhatsApp muito longo"),
     email: z.string().email("Email inválido").max(255, "Email muito longo").optional().or(z.literal("")),
     notes: z.string().max(1000, "Observações muito longas").optional(),
 });
@@ -71,6 +74,7 @@ export async function createClientAction(input: CreateClientInput): Promise<{
     success: boolean;
     tutor?: TutorRecord;
     pets?: Map<string, PetRecord>;
+    isExisting?: boolean;
     error?: string;
 }> {
     try {
@@ -85,6 +89,16 @@ export async function createClientAction(input: CreateClientInput): Promise<{
         if (!limit.success) {
             return { success: false, error: new RateLimitError(limit).message };
         }
+
+        const normalizedWhatsapp = normalizePhoneNumber(parsed.data.whatsapp);
+        const existingLookup = await supabaseServiceRole
+            .from("hotel_tutors")
+            .select("id")
+            .eq("hotel_id", hotel.id)
+            .eq("normalized_whatsapp", normalizedWhatsapp)
+            .maybeSingle();
+
+        const isExisting = !!existingLookup.data;
 
         const tutor = await findOrCreateTutor(
             {
@@ -107,7 +121,7 @@ export async function createClientAction(input: CreateClientInput): Promise<{
             });
         }
 
-        return { success: true, tutor, pets };
+        return { success: true, tutor, pets, isExisting };
     } catch (error) {
         console.error("[createClientAction]", error);
         return {

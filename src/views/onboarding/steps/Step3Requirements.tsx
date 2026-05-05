@@ -51,6 +51,7 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
     updateSlug,
     setHotelMeta,
     lastSaveError,
+    clearSaveError,
   } = useOnboardingStore();
   const [imagePreview, setImagePreview] = useState<string | null>(step3Data?.coverImageUrl ?? null);
   const initialSlug = useMemo(() => slug ?? (step1Data?.hotelName ? generateSlug(step1Data.hotelName) : ""), [slug, step1Data?.hotelName]);
@@ -305,10 +306,6 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
       setPublishedUrl(nextPublicUrl);
       window.open(nextPublicUrl, "_blank", "noopener,noreferrer");
 
-      toast.success('Hotel publicado com sucesso!', {
-        description: 'Sua página pública já está disponível.',
-      });
-
       await refetchOnboardingStatus();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Não foi possível publicar o hotel.');
@@ -351,6 +348,20 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
                 <ExternalLink className="mr-2 h-4 w-4" />
                 Visualizar página pública
               </a>
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {lastSaveError && (
+        <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-ink-900">Erro ao salvar automaticamente</p>
+              <p className="text-xs text-ink-500 mt-1">{lastSaveError}</p>
+            </div>
+            <Button size="sm" variant="outline" onClick={clearSaveError}>
+              Dispensar
             </Button>
           </div>
         </div>
@@ -553,7 +564,7 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
 
           <Button
             type="submit"
-            disabled={isSubmitting || Boolean(lastSaveError)}
+            disabled={isSubmitting || Boolean(lastSaveError) || !!publishedUrl}
             className="sm:ml-auto"
             size="lg"
           >
@@ -561,6 +572,11 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
               <>
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 Publicando...
+              </>
+            ) : publishedUrl ? (
+              <>
+                <CheckCircle2 className="mr-2 h-5 w-5" />
+                Publicado
               </>
             ) : (
               <>
