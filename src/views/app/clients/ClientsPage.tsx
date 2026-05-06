@@ -174,6 +174,8 @@ export default function ClientsPage() {
                 isLoading={isLoading}
                 onOpenDetails={setSelectedClient}
                 filterLabel={CLIENT_FILTERS.find((f) => f.key === statusFilter)?.label ?? "Todos"}
+                hasActiveFilters={debouncedSearchQuery.trim() !== "" || statusFilter !== "all"}
+                onCreateClient={() => setIsNewDrawerOpen(true)}
             />
 
             <ClientDetailsDrawer
