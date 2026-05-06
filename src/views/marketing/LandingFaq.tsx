@@ -33,7 +33,7 @@ const FaqAccordionItem = memo(({ faq, index, isOpen, onToggle }: FaqAccordionIte
         id={questionId}
         type="button"
         onClick={() => onToggle(index)}
-        className="w-full flex items-center justify-between py-4 text-left hover:text-brand-600 transition-colors group"
+        className="w-full flex items-center justify-between py-4 text-left hover:text-brand-600 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-lg"
         aria-expanded={isOpen}
         aria-controls={contentId}
       >

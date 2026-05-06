@@ -41,7 +41,7 @@ const Navbar = () => {
 
             <div className="container mx-auto px-4 flex items-center justify-between">
                 {/* Logo */}
-                <a href="/" className="flex items-center gap-2 group">
+                <a href="/" className="flex items-center gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-lg">
                     <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-400 flex items-center justify-center text-white shadow-lg group-hover:shadow-brand-200 transition-all duration-300">
                         <svg
                             viewBox="0 0 24 24"
@@ -62,21 +62,21 @@ const Navbar = () => {
                 <div className="hidden md:flex items-center gap-8">
                     <a
                         href="#features"
-                        className={`text-sm font-medium transition-colors hover:text-brand-600 ${isScrolled ? "text-ink-600" : "text-white/90 hover:text-white"
+                        className={`text-sm font-medium transition-colors hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-lg ${isScrolled ? "text-ink-600" : "text-white/90 hover:text-white"
                             }`}
                     >
                         Recursos
                     </a>
                     <a
                         href="#pricing"
-                        className={`text-sm font-medium transition-colors hover:text-brand-600 ${isScrolled ? "text-ink-600" : "text-white/90 hover:text-white"
+                        className={`text-sm font-medium transition-colors hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-lg ${isScrolled ? "text-ink-600" : "text-white/90 hover:text-white"
                             }`}
                     >
                         Preços
                     </a>
                     <a
                         href="#faq"
-                        className={`text-sm font-medium transition-colors hover:text-brand-600 ${isScrolled ? "text-ink-600" : "text-white/90 hover:text-white"
+                        className={`text-sm font-medium transition-colors hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-lg ${isScrolled ? "text-ink-600" : "text-white/90 hover:text-white"
                             }`}
                     >
                         FAQ
@@ -104,7 +104,7 @@ const Navbar = () => {
 
                 {/* Mobile Menu Button */}
                 <button
-                    className="md:hidden p-2 text-ink-900"
+                    className="md:hidden p-2 text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-lg"
                     onClick={() => setIsOpen(!isOpen)}
                     aria-label={isOpen ? "Fechar menu" : "Abrir menu"}
                     aria-expanded={isOpen}
@@ -122,21 +122,21 @@ const Navbar = () => {
                 >
                     <a
                         href="#features"
-                        className="p-3 rounded-lg hover:bg-ink-50 text-ink-600 font-medium"
+                        className="p-3 rounded-lg hover:bg-ink-50 text-ink-600 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                         onClick={() => setIsOpen(false)}
                     >
                         Recursos
                     </a>
                     <a
                         href="#pricing"
-                        className="p-3 rounded-lg hover:bg-ink-50 text-ink-600 font-medium"
+                        className="p-3 rounded-lg hover:bg-ink-50 text-ink-600 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                         onClick={() => setIsOpen(false)}
                     >
                         Preços
                     </a>
                     <a
                         href="#faq"
-                        className="p-3 rounded-lg hover:bg-ink-50 text-ink-600 font-medium"
+                        className="p-3 rounded-lg hover:bg-ink-50 text-ink-600 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                         onClick={() => setIsOpen(false)}
                     >
                         FAQ
