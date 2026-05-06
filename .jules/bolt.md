@@ -34,3 +34,6 @@
 ## 2024-05-03 - Consolidating multiple filter.length operations using reduce
 **Learning:** Found a specific pattern in React `useMemo` hooks calculating dashboard counts where multiple independent `.filter(cond).length` operations were executed sequentially over the same large dataset (e.g., iterating `clients` to find `with_pets` count, then iterating again to find `recent` count).
 **Action:** Consolidate sequential `.filter()` operations into a single loop (like `.reduce()` or `for...of`) when deriving multiple independent counts from the same dataset. This avoids creating unnecessary intermediate array allocations in memory and reduces time complexity from O(K*N) to O(N).
+## 2026-05-05 - [Avoid intermediate array allocation using reduce]
+**Learning:** Using `Array.prototype.filter(...).length` to count items inside a loop or frequently called memoized function causes an unnecessary O(N) allocation of an intermediate array which is immediately discarded, increasing garbage collection overhead.
+**Action:** Use `Array.prototype.reduce((count, item) => ..., 0)` to count occurrences in a single pass without allocating a new array.

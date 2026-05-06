@@ -127,12 +127,17 @@ export function buildStats(
     targetDates.add(format(addDays(today, i), "yyyy-MM-dd"));
   }
 
-  const upcomingCheckins = reservations.filter((reservation) => {
+  // ⚡ Bolt Optimization: Use .reduce() instead of .filter().length to count occurrences in a single pass.
+  // Impact: Prevents O(N) intermediate array allocation and garbage collection overhead.
+  const upcomingCheckins = reservations.reduce((count, reservation) => {
     if (reservation.status !== "confirmed" || (reservation.stay_status ?? "not_arrived") !== "not_arrived") {
-      return false;
+      return count;
     }
-    return targetDates.has(reservation.check_in_date.substring(0, 10));
-  }).length;
+    if (targetDates.has(reservation.check_in_date.substring(0, 10))) {
+      return count + 1;
+    }
+    return count;
+  }, 0);
 
   return {
     pending: filterCounts.pending,
