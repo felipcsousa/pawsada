@@ -126,7 +126,7 @@ export async function createClientAction(input: CreateClientInput): Promise<{
         console.error("[createClientAction]", error);
         return {
             success: false,
-            error: error instanceof Error ? error.message : "Erro ao criar cliente",
+            error: "Erro interno ao criar cliente",
         };
     }
 }
@@ -194,7 +194,7 @@ export async function updateClientAction(input: UpdateClientInput): Promise<{
         console.error("[updateClientAction]", error);
         return {
             success: false,
-            error: error instanceof Error ? error.message : "Erro ao atualizar cliente",
+            error: "Erro interno ao atualizar cliente",
         };
     }
 }
@@ -252,7 +252,7 @@ export async function addPetToClientAction(input: AddPetInput): Promise<{
         console.error("[addPetToClientAction]", error);
         return {
             success: false,
-            error: error instanceof Error ? error.message : "Erro ao adicionar pet",
+            error: "Erro interno ao adicionar pet",
         };
     }
 }
@@ -317,7 +317,7 @@ export async function updatePetAction(input: UpdatePetInput): Promise<{
         console.error("[updatePetAction]", error);
         return {
             success: false,
-            error: error instanceof Error ? error.message : "Erro ao atualizar pet",
+            error: "Erro interno ao atualizar pet",
         };
     }
 }

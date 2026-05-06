@@ -85,3 +85,8 @@
 **Vulnerability:** Raw error objects (which can contain stack traces, API response details, or sensitive metadata) were being logged indiscriminately via `console.error` in client components, such as `app/error.tsx` (caught earlier) and newly found in `TutorCombobox.tsx`, `Onboarding.tsx`, `Login.tsx`, `Signup.tsx`, `ForgotPassword.tsx`, `ResetPassword.tsx`, and `NotFoundPage.tsx`. This exposes internal application state and potential PII to any user inspecting the browser console in production.
 **Learning:** React client components (files marked with `"use client"`) execute in the browser. Native `console.error` calls within these components persist in production builds unless explicitly guarded.
 **Prevention:** Always wrap `console.error` statements in client components with `if (process.env.NODE_ENV !== "production")`.
+
+## 2026-06-25 - Information Exposure via Server Action Error Responses
+**Vulnerability:** Server Actions in `src/domains/clients/actions.ts` were returning raw `error.message` strings directly to the frontend when catching exceptions. This could inadvertently expose sensitive backend information, such as database query structures, internal paths, or unhandled system errors, violating the "Fail Securely" principle.
+**Learning:** Returning `error instanceof Error ? error.message : "Fallback"` in backend code meant for client consumption is dangerous because standard `Error` objects might contain technical details that should not be exposed externally.
+**Prevention:** Always log the raw error on the server side (e.g., using `console.error` or a logging framework) for observability, but return generic, safe error strings to the client (e.g., `"Erro interno ao criar cliente"`).
