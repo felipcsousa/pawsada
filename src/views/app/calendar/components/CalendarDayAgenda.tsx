@@ -15,6 +15,12 @@ interface CalendarDayAgendaProps {
   reservations: ReservationRecord[];
   onOpenDetails: (reservation: ReservationRecord) => void;
   onQuickAction: (reservationId: string) => void;
+  /**
+   * When true, forces Drawer rendering regardless of viewport width.
+   * The parent controls this based on its own breakpoint logic so the
+   * drawer-vs-inline decision stays centralized.
+   */
+  forceDrawer?: boolean;
 }
 
 // Helper function to get ISO date string from a Date
@@ -258,12 +264,13 @@ export function CalendarDayAgenda({
   reservations,
   onOpenDetails,
   onQuickAction,
+  forceDrawer = false,
 }: CalendarDayAgendaProps) {
   const isMobile = useIsMobile();
   const formattedDate = format(parseISO(selectedDateIso), "dd 'de' MMMM", { locale: ptBR });
   const title = `Agenda de ${formattedDate}`;
 
-  if (isMobile) {
+  if (isMobile || forceDrawer) {
     return (
       <Drawer open={openMobile} onOpenChange={onOpenMobileChange}>
         <DrawerContent className="max-h-[90vh] rounded-t-3xl" aria-describedby={undefined}>

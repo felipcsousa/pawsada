@@ -207,6 +207,28 @@ describe("CalendarDayAgenda", () => {
     });
   });
 
+  describe("forceDrawer prop", () => {
+    it("renders as Drawer when forceDrawer=true even on desktop", () => {
+      // forceDrawer overrides the isMobile check, forcing Drawer rendering
+      const props = createProps({ forceDrawer: true, openMobile: true });
+      render(<CalendarDayAgenda {...props} />);
+
+      // When forceDrawer=true, the inline aside should NOT be rendered
+      // (the aside is only rendered when isMobile=false AND forceDrawer=false)
+      const asideEl = document.querySelector("aside");
+      expect(asideEl).not.toBeInTheDocument();
+    });
+
+    it("renders as inline aside when forceDrawer=false", () => {
+      const props = createProps({ forceDrawer: false, openMobile: false });
+      render(<CalendarDayAgenda {...props} />);
+
+      // Should render inline aside (not Drawer)
+      const asideEl = document.querySelector("aside");
+      expect(asideEl).toBeInTheDocument();
+    });
+  });
+
   describe("categorization — reservations without quick action", () => {
     const baseReservation = (overrides: Partial<ReservationRecord> = {}): ReservationRecord => ({
       id: "res-cat-1",

@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsBelowLg } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
 import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
 import { fetchWingsByHotel, wingKeys } from "@/domains/wings";
@@ -44,7 +44,7 @@ import { getCalendarQuickAction } from "./actionRules";
 export default function CalendarPage() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const isMobile = useIsMobile();
+  const isBelowLg = useIsBelowLg();
   const queryClient = useQueryClient();
 
   const [visibleMonth, setVisibleMonth] = useState(new Date());
@@ -236,7 +236,7 @@ export default function CalendarPage() {
 
   const handleSelectDate = (isoDate: string) => {
     setSelectedDateIso(isoDate);
-    if (isMobile) {
+    if (isBelowLg) {
       setOpenMobileAgenda(true);
     }
   };
@@ -405,8 +405,9 @@ export default function CalendarPage() {
             />
           </div>
 
-          {/* Day Agenda - Desktop: always show aside | Mobile: show in drawer */}
-          {isMobile ? (
+          {/* Day Agenda - Below lg: Drawer | At lg+: persistent aside */}
+          {/* Drawer variant: visible below lg (mobile + tablet) */}
+          {isBelowLg && (
             <CalendarDayAgenda
               selectedDateIso={selectedDateIso}
               openMobile={openMobileAgenda}
@@ -414,19 +415,21 @@ export default function CalendarPage() {
               reservations={model.selectedDayReservations}
               onOpenDetails={handleOpenDetails}
               onQuickAction={handleQuickAction}
+              forceDrawer
             />
-          ) : (
-            <div className="hidden lg:block">
-              <div className="bg-white rounded-xl border border-ink-200 h-full min-h-[400px]">
-                <CalendarDayAgenda
-                  selectedDateIso={selectedDateIso}
-                  openMobile={openMobileAgenda}
-                  onOpenMobileChange={setOpenMobileAgenda}
-                  reservations={model.selectedDayReservations}
-                  onOpenDetails={handleOpenDetails}
-                  onQuickAction={handleQuickAction}
-                />
-              </div>
+          )}
+
+          {/* Desktop aside: visible at lg+ only */}
+          {!isBelowLg && (
+            <div className="bg-white rounded-xl border border-ink-200 h-full min-h-[400px]">
+              <CalendarDayAgenda
+                selectedDateIso={selectedDateIso}
+                openMobile={openMobileAgenda}
+                onOpenMobileChange={setOpenMobileAgenda}
+                reservations={model.selectedDayReservations}
+                onOpenDetails={handleOpenDetails}
+                onQuickAction={handleQuickAction}
+              />
             </div>
           )}
         </section>

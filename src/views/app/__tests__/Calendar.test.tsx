@@ -8,6 +8,7 @@ import { format, startOfMonth, endOfMonth, addDays, addMonths, subMonths } from 
 jest.mock("@/hooks/useAuth");
 jest.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => false,
+  useIsBelowLg: () => false,
 }));
 
 const mockToast = jest.fn();
@@ -1113,5 +1114,82 @@ describe("CalendarPage - Original Tests", () => {
       const selectedDay = parseInt(selectedDateText!.split("-")[2], 10);
       expect(selectedDay).toBeLessThanOrEqual(maxDay);
     });
+  });
+});
+
+describe("CalendarPage - Tablet Breakpoint Behavior", () => {
+  const mockUser = { id: "user-1", email: "test@example.com" };
+  const mockHotel = { id: "hotel-1", owner_id: "user-1", name: "Hotel Teste" };
+  const mockWings = [{ id: "wing-1", name: "Ala A", hotel_id: "hotel-1" }];
+  const mockReservations = [
+    {
+      id: "res-1",
+      status: "confirmed",
+      stay_status: "not_arrived",
+      check_in_date: "2026-03-10",
+      check_out_date: "2026-03-15",
+      tutor_name: "John Doe",
+      pet_count: 2,
+      wing_id: "wing-1",
+      hotel_id: "hotel-1",
+    },
+  ];
+
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    (useAuth as jest.Mock).mockReturnValue({ user: mockUser });
+    (fetchHotelByOwner as jest.Mock).mockResolvedValue(mockHotel);
+    (fetchWingsByHotel as jest.Mock).mockResolvedValue(mockWings);
+    (fetchReservations as jest.Mock).mockResolvedValue(mockReservations);
+    queryClient.clear();
+  });
+
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+
+  it("does NOT open drawer when a day is selected at desktop width (isBelowLg=false)", async () => {
+    // Default mock has useIsBelowLg: () => false (desktop behavior)
+    render(<CalendarPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+    });
+
+    // Click a date to select it
+    const selectDateBtn = screen.getByTestId("select-date-btn");
+    await act(async () => {
+      selectDateBtn.click();
+    });
+
+    // On desktop, the drawer should NOT open
+    expect(screen.getByTestId("mobile-open")).toHaveTextContent("closed");
+
+    // Agenda content IS visible on desktop (persistent aside, not a drawer)
+    expect(screen.getByTestId("selected-date")).toHaveTextContent("2026-03-15");
+  });
+
+  it("reveals agenda content immediately on desktop when a day is selected", async () => {
+    render(<CalendarPage />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByTestId("day-agenda")).toBeInTheDocument();
+    });
+
+    const selectDateBtn = screen.getByTestId("select-date-btn");
+    await act(async () => {
+      selectDateBtn.click();
+    });
+
+    // At lg+ the agenda content updates immediately (persistent aside, no drawer to open)
+    await waitFor(() => {
+      expect(screen.getByTestId("selected-date")).toHaveTextContent("2026-03-15");
+    });
+    expect(screen.getByTestId("mobile-open")).toHaveTextContent("closed");
   });
 });
