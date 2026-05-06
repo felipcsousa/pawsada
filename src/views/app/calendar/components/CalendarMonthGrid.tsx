@@ -85,7 +85,7 @@ export function CalendarMonthGrid({ days, onSelectDate }: CalendarMonthGridProps
                 "focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1",
                 // Background based on state
                 day.isCurrentMonth
-                  ? "bg-white hover:bg-ink-25"
+                  ? "bg-white hover:bg-ink-50"
                   : "bg-ink-50/40 hover:bg-ink-50/60",
                 // Selected state
                 day.isSelected &&

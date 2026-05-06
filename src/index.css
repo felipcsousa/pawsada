@@ -7,16 +7,27 @@
     /* Brand colors - Airbnb Style (Vibrant/Friendly) */
     --brand-50: 351 100% 98%;
     --brand-100: 351 90% 96%;
+    --brand-200: 351 88% 91%;
+    --brand-300: 351 87% 82%;
     --brand-400: 351 85% 72%;
+    --brand-500: 351 84% 67%;
     --brand-600: 351 83% 61%;
+    --brand-700: 351 82% 52%;
+    --brand-800: 351 80% 40%;
+    --brand-900: 351 78% 28%;
 
     /* Neutral/Ink colors - True Neutrals (low saturation) */
     --ink-50: 210 5% 98%;
     --ink-100: 214 5% 96%;
     --ink-200: 214 5% 91%;
+    --ink-300: 214 5% 69%;
     --ink-400: 215 5% 47%;
+    --ink-500: 217 5% 44%;
     --ink-600: 220 5% 40%;
+    --ink-700: 220 6% 32%;
+    --ink-800: 220 7% 24%;
     --ink-900: 220 8% 15%;
+    --ink-950: 220 10% 8%;
 
     /* Surface */
     --surface: 0 0% 100%;
@@ -24,9 +35,21 @@
 
     /* Feedback colors */
     --success: 158 64% 52%;
+    --success-300: 158 64% 72%;
+    --success-500: 158 64% 52%;
+    --success-700: 158 64% 35%;
     --warning: 32 95% 51%;
+    --warning-300: 32 95% 71%;
+    --warning-500: 32 95% 51%;
+    --warning-700: 32 95% 35%;
     --danger: 4 90% 58%;
+    --danger-300: 4 90% 78%;
+    --danger-500: 4 90% 58%;
+    --danger-700: 4 90% 40%;
     --info: 217 89% 64%;
+    --info-300: 217 89% 84%;
+    --info-500: 217 89% 64%;
+    --info-700: 217 89% 44%;
 
     /* Semantic tokens mapped to brand */
     --background: var(--surface);

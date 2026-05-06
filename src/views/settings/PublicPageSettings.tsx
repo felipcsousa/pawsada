@@ -355,7 +355,7 @@ const PublicPageSettings = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 text-xs text-danger hover:text-danger-dark"
+                        className="h-6 text-xs text-danger-500 hover:text-danger-700"
                         onClick={handleRemoveLogo}
                       >
                         Remover
@@ -412,7 +412,7 @@ const PublicPageSettings = () => {
                   <div className="flex justify-between items-center">
                     <label className="text-sm font-medium text-ink-900">Foto de Capa</label>
                     {formState.cover_image_url && (
-                      <Button variant="ghost" size="sm" className="h-6 text-xs text-danger hover:text-danger-dark" onClick={() => {/* logic to remove? */ }}>Remover</Button>
+                      <Button variant="ghost" size="sm" className="h-6 text-xs text-danger-500 hover:text-danger-700" onClick={() => {/* logic to remove? */ }}>Remover</Button>
                     )}
                   </div>
 
