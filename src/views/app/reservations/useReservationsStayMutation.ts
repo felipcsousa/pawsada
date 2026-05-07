@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import {
   batchUpdateStays,
   invalidateReservationQueries,
@@ -37,7 +37,6 @@ export function useReservationsStayMutation({
   setSelectedReservation,
   setPendingStayAction,
 }: UseReservationsStayMutationParams) {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const stayMutation = useMutation({
@@ -115,7 +114,7 @@ export function useReservationsStayMutation({
       );
     },
     onSuccess: (updatedReservations) => {
-      toast({ title: "Estadia atualizada", description: "Check-in/check-out registrado com sucesso." });
+      showSuccess("Estadia atualizada", "Check-in/check-out registrado com sucesso.");
       invalidateReservationQueries(queryClient, reservationsStayTargets({
         hotelId: hotel?.id,
         startIso,
@@ -132,7 +131,7 @@ export function useReservationsStayMutation({
       setPendingStayAction(null);
     },
     onError: (error) => {
-      let title = "Não foi possível atualizar";
+      let title = "Nao foi possivel atualizar";
       let description = "Tente novamente em instantes.";
 
       if (error instanceof Error) {
@@ -144,20 +143,11 @@ export function useReservationsStayMutation({
             description = "Este hóspede já fez check-in. Use 'check-out' para finalizar a estadia.";
           } else if (error.message.includes("Hospedado") && error.message.includes("Check-out realizado")) {
             description = "Esta estadia já foi encerrada e não pode ser reaberta.";
-          } else {
-            description = error.message;
           }
-        } else {
-          description = error.message;
         }
       }
 
-      toast({
-        title,
-        description,
-        variant: "destructive",
-        duration: 6000,
-      });
+      showError(title, error, description);
     },
   });
 

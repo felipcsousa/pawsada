@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { showError, showCustom, DURATIONS } from "@/lib/feedback";
 import type { Database } from "@/integrations/supabase/types";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 import { submitReservationRequest } from "@/views/public/serverActions";
@@ -35,8 +35,6 @@ type ReservationWidgetProps = {
 const whatsappMask = (value: string) => value.replace(/\D/g, "");
 
 export default function ReservationWidget({ slug, wings, availabilityStart, availabilityEnd, accentColor }: ReservationWidgetProps) {
-  const { toast } = useToast();
-
   // Determine if explicit wing selection is needed:
   // - When there are simplified mode wings (no capacity control)
   // - When there are multiple wings with different pricing configurations
@@ -79,11 +77,12 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
 
   const handlePreSubmit = () => {
     if (allocation.status !== "success") {
-      toast({ title: "Sem disponibilidade", description: validationMessage ?? "Ajuste as datas ou número de pets." });
+      showError("Sem disponibilidade", undefined, validationMessage ?? "Ajuste as datas ou numero de pets.");
       return;
     }
-    if (checkOut <= checkIn) {
-      toast({ title: "Datas inválidas", description: "Selecione uma data de saída após o check-in." });
+
+    if (!checkOut) {
+      showError("Datas inválidas", undefined, "Selecione uma data de saida apos o check-in.");
       return;
     }
     setIsDialogOpen(true);
@@ -345,11 +344,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
           const assignments = allocation.assignments;
           const multi = assignments.length > 1;
           if (details.pets.length !== petCount) {
-            toast({
-              title: "Dados dos pets incompletos",
-              description: "Informe o nome de todos os pets antes de continuar.",
-              variant: "destructive",
-            });
+            showError("Dados dos pets incompletos", undefined, "Informe o nome de todos os pets antes de continuar.");
             return false;
           }
 
@@ -393,7 +388,7 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
 
             return true;
           } catch (error) {
-            let title = "Erro ao enviar solicitação";
+            let title = "Erro ao enviar solicitacao";
             let description = "Tente novamente mais tarde.";
 
             if (error instanceof Error) {
@@ -401,16 +396,13 @@ export default function ReservationWidget({ slug, wings, availabilityStart, avai
               if (error.message.includes("Muitas solicitações") || error.message.includes("Aguarde")) {
                 title = "Muitas tentativas";
                 description = error.message;
-              } else {
-                description = error.message;
               }
             }
 
-            toast({
-              title,
+            showCustom(title, {
               description,
-              variant: "destructive",
-              duration: 8000, // Longer duration for rate limit errors
+              variant: "error",
+              duration: DURATIONS.extended,
             });
             return false;
           }

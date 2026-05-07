@@ -48,9 +48,10 @@ jest.mock("@/hooks/useReservationWindow", () => ({
         setWindow: jest.fn(),
     }),
 }));
-const mockToast = jest.fn();
-jest.mock("@/hooks/use-toast", () => ({
-    useToast: () => ({ toast: mockToast }),
+jest.mock("@/lib/feedback", () => ({
+    showSuccess: jest.fn(),
+    showError: jest.fn(),
+    showCustom: jest.fn(),
 }));
 jest.mock("@/domains/hotels", () => ({
     ...jest.requireActual("@/domains/hotels"),
@@ -380,7 +381,7 @@ describe("ReservationsPage – mutation cache invalidation", () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-        mockToast.mockClear();
+        jest.clearAllMocks();
         detailsOnActionSelect = null;
         detailsOnStayActionSelect = null;
         detailsOnEditWing = null;

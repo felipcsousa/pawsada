@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, Dog, Cat, Loader2 } from "lucide-react";
 import { createClientAction, type CreateClientInput } from "@/domains/clients/actions";
-import { toast } from "sonner";
+import { showSuccess, showError } from "@/lib/feedback";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { clientKeys } from "@/domains/clients";
 
 type PetDraft = {
@@ -120,21 +121,19 @@ function NewClientForm({
         onSuccess: (result) => {
             if (result.success) {
                 if (result.isExisting) {
-                    toast.success("Cliente atualizado com sucesso!", {
-                        description: "Já existia um cadastro com este WhatsApp. Os dados foram atualizados.",
-                    });
+                    showSuccess("Cliente atualizado com sucesso!", "Ja existia um cadastro com este WhatsApp. Os dados foram atualizados.");
                 } else {
-                    toast.success("Cliente cadastrado com sucesso!");
+                    showSuccess("Cliente cadastrado com sucesso!");
                 }
                 queryClient.invalidateQueries({ queryKey: clientKeys.allByHotel() });
                 resetForm();
                 onOpenChange(false);
             } else {
-                toast.error(result.error ?? "Erro ao cadastrar cliente");
+                showError("Erro ao cadastrar cliente", undefined, "Nao foi possivel cadastrar o cliente. Tente novamente.");
             }
         },
         onError: (error) => {
-            toast.error(error instanceof Error ? error.message : "Erro ao cadastrar cliente");
+            showError("Erro ao cadastrar cliente", error);
         },
     });
 
@@ -144,17 +143,13 @@ function NewClientForm({
         e.preventDefault();
 
         if (whatsappDigits < 10) {
-            toast.error("WhatsApp incompleto.", {
-                description: "Informe o número com DDD, ex: (11) 99999-9999.",
-            });
+            showError("WhatsApp incompleto.", undefined, "Informe o numero com DDD, ex: (11) 99999-9999.");
             return;
         }
 
         const hasEmptyNames = pets.some((p) => !p.name.trim());
         if (hasEmptyNames) {
-            toast.error("Preencha o nome de todos os pets adicionados.", {
-                description: "Pets sem nome serão ignorados. Remova-os ou preencha o nome.",
-            });
+            showError("Preencha o nome de todos os pets adicionados.", undefined, "Pets sem nome serao ignorados. Remova-os ou preencha o nome.");
             return;
         }
 

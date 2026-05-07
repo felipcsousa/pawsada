@@ -14,7 +14,7 @@ import {
     updatePetAction,
     type UpdatePetInput,
 } from "@/domains/clients/actions";
-import { toast } from "sonner";
+import { showSuccess, showError } from "@/lib/feedback";
 import type { Pet } from "@/domains/clients";
 import { clientKeys } from "@/domains/clients";
 
@@ -71,15 +71,15 @@ function PetForm({ tutorId, pet, open, onOpenChange }: { tutorId: string; pet?: 
         mutationFn: (input: AddPetInput) => addPetToClientAction(input),
         onSuccess: (result) => {
             if (result.success) {
-                toast.success("Pet adicionado com sucesso!");
+                showSuccess("Pet adicionado com sucesso!");
                 queryClient.invalidateQueries({ queryKey: clientKeys.allByHotel() });
                 onOpenChange(false);
             } else {
-                toast.error(result.error ?? "Erro ao adicionar pet");
+                showError("Erro ao adicionar pet", undefined, "Nao foi possivel adicionar o pet. Tente novamente.");
             }
         },
         onError: (error) => {
-            toast.error(error instanceof Error ? error.message : "Erro ao adicionar pet");
+            showError("Erro ao adicionar pet", error);
         },
     });
 
@@ -87,15 +87,15 @@ function PetForm({ tutorId, pet, open, onOpenChange }: { tutorId: string; pet?: 
         mutationFn: (input: UpdatePetInput) => updatePetAction(input),
         onSuccess: (result) => {
             if (result.success) {
-                toast.success("Pet atualizado com sucesso!");
+                showSuccess("Pet atualizado com sucesso!");
                 queryClient.invalidateQueries({ queryKey: clientKeys.allByHotel() });
                 onOpenChange(false);
             } else {
-                toast.error(result.error ?? "Erro ao atualizar pet");
+                showError("Erro ao atualizar pet", undefined, "Nao foi possivel atualizar os dados do pet. Tente novamente.");
             }
         },
         onError: (error) => {
-            toast.error(error instanceof Error ? error.message : "Erro ao atualizar pet");
+            showError("Erro ao atualizar pet", error);
         },
     });
 

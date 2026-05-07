@@ -8,8 +8,13 @@ jest.mock("@tanstack/react-query", () => ({
   useMutation: () => ({ mutate, isPending: false }),
 }));
 
-jest.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast }),
+jest.mock("@/lib/feedback", () => ({
+  showSuccess: jest.fn(),
+  showError: jest.fn(),
+  showWarning: jest.fn(),
+  showInfo: jest.fn(),
+  showQuickSuccess: jest.fn(),
+  showCustom: jest.fn(),
 }));
 
 jest.mock("@/domains/reservations/messaging/context", () => ({

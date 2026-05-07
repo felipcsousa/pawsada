@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import {
   invalidateReservationQueries,
   reservationsFullTargets,
@@ -35,7 +35,6 @@ export function useReservationsEditSurfaceMutations({
   setPendingDatesUpdate,
   setPendingPetsUpdate,
 }: UseReservationsEditSurfaceMutationsParams) {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const wingMutation = useMutation({
@@ -44,7 +43,7 @@ export function useReservationsEditSurfaceMutations({
       return updateReservationWing(payload);
     },
     onSuccess: (updated) => {
-      toast({ title: "Ala atualizada", description: "A reserva foi movida com sucesso." });
+      showSuccess("Ala atualizada", "A reserva foi movida com sucesso.");
       invalidateReservationQueries(queryClient, reservationsFullTargets({
         hotelId: hotel?.id,
         startIso,
@@ -57,11 +56,7 @@ export function useReservationsEditSurfaceMutations({
       setPendingWingUpdate(null);
     },
     onError: (error) => {
-      toast({
-        title: "Não foi possível atualizar a ala",
-        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
-        variant: "destructive",
-      });
+      showError("Nao foi possivel atualizar a ala", error, "Tente novamente em instantes.");
     },
   });
 
@@ -78,7 +73,7 @@ export function useReservationsEditSurfaceMutations({
       return updateReservationDates(payload);
     },
     onSuccess: (updated) => {
-      toast({ title: "Datas atualizadas", description: "O período da reserva foi ajustado." });
+      showSuccess("Datas atualizadas", "O periodo da reserva foi ajustado.");
       invalidateReservationQueries(queryClient, reservationsFullTargets({
         hotelId: hotel?.id,
         startIso,
@@ -91,11 +86,7 @@ export function useReservationsEditSurfaceMutations({
       setPendingDatesUpdate(null);
     },
     onError: (error) => {
-      toast({
-        title: "Não foi possível atualizar as datas",
-        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
-        variant: "destructive",
-      });
+      showError("Nao foi possivel atualizar as datas", error, "Tente novamente em instantes.");
     },
   });
 
@@ -111,7 +102,7 @@ export function useReservationsEditSurfaceMutations({
       return updateReservationPets(payload);
     },
     onSuccess: (updated) => {
-      toast({ title: "Pets atualizados", description: "Dados dos pets salvos com sucesso." });
+      showSuccess("Pets atualizados", "Dados dos pets salvos com sucesso.");
       invalidateReservationQueries(queryClient, reservationsFullTargets({
         hotelId: hotel?.id,
         startIso,
@@ -124,11 +115,7 @@ export function useReservationsEditSurfaceMutations({
       setPendingPetsUpdate(null);
     },
     onError: (error) => {
-      toast({
-        title: "Não foi possível atualizar os pets",
-        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
-        variant: "destructive",
-      });
+      showError("Nao foi possivel atualizar os pets", error, "Tente novamente em instantes.");
     },
   });
 

@@ -10,8 +10,11 @@ jest.mock("@/hooks/useAuth");
 jest.mock("@/hooks/useOnboardingStatus", () => ({
   useOnboardingStatus: jest.fn(),
 }));
-jest.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: jest.fn() }),
+jest.mock("@/lib/feedback", () => ({
+  showSuccess: jest.fn(),
+  showError: jest.fn(),
+  showQuickSuccess: jest.fn(),
+  showInfo: jest.fn(),
 }));
 // Mock react-query
 jest.mock("@tanstack/react-query", () => ({

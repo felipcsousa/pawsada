@@ -8,7 +8,7 @@ import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import { resetPasswordForEmail } from "@/domains/platform/auth";
 
 const forgotPasswordSchema = z.object({
@@ -21,7 +21,6 @@ export default function ForgotPassword() {
   const [isLoading, setIsLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [sentEmail, setSentEmail] = useState("");
-  const { toast } = useToast();
   
   const { register, handleSubmit, formState: { errors } } = useForm<ForgotPasswordFormData>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -35,19 +34,12 @@ export default function ForgotPassword() {
       await resetPasswordForEmail(data.email);
       setSentEmail(data.email);
       setEmailSent(true);
-      toast({
-        title: "E-mail enviado!",
-        description: "Verifique sua caixa de entrada para redefinir a senha."
-      });
+      showSuccess("E-mail enviado!", "Verifique sua caixa de entrada para redefinir a senha.");
     } catch (error) {
       if (process.env.NODE_ENV !== "production") {
         console.error("Erro ao solicitar redefinição de senha no Supabase:", error);
       }
-      toast({
-        title: "Não foi possível enviar o e-mail",
-        description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",
-        variant: "destructive"
-      });
+      showError("Não foi possível enviar o e-mail", error, "Tente novamente em alguns instantes.");
     } finally {
       setIsLoading(false);
     }
@@ -57,19 +49,12 @@ export default function ForgotPassword() {
     setIsLoading(true);
     try {
       await resetPasswordForEmail(sentEmail);
-      toast({
-        title: "E-mail reenviado!",
-        description: "Verifique sua caixa de entrada novamente."
-      });
+      showSuccess("E-mail reenviado!", "Verifique sua caixa de entrada novamente.");
     } catch (error) {
       if (process.env.NODE_ENV !== "production") {
         console.error("Erro ao reenviar e-mail de recuperação:", error);
       }
-      toast({
-        title: "Não foi possível reenviar o e-mail",
-        description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",
-        variant: "destructive"
-      });
+      showError("Não foi possível reenviar o e-mail", error, "Tente novamente em alguns instantes.");
     } finally {
       setIsLoading(false);
     }

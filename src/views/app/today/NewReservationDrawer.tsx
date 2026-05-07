@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import type { HotelRecord } from "@/domains/hotels";
 import { calculateStayQuote } from "@/domains/reservations";
 import {
@@ -52,8 +52,6 @@ export function NewReservationDrawer({
   onCreated,
   isLoading,
 }: DrawerProps) {
-  const { toast } = useToast();
-
   // Determine if explicit wing selection is needed (simplified mode or different pricing)
   const hasSimplifiedWings = wings.some((w) => !w.capacity_control);
   const hasMultiplePricingConfigs = useMemo(() => {
@@ -154,7 +152,7 @@ export function NewReservationDrawer({
 
   const handleSubmit = () => {
     if (!hotel?.id) {
-      toast({ title: "Hotel não encontrado", description: "Finalize o cadastro do hotel antes de criar reservas.", variant: "destructive" });
+      showError("Hotel não encontrado", undefined, "Finalize o cadastro do hotel antes de criar reservas.");
       return;
     }
     if (!tutorReady) {
@@ -162,11 +160,11 @@ export function NewReservationDrawer({
       return;
     }
     if (allocation.status !== "success") {
-      toast({ title: "Sem disponibilidade", description: validationMessage ?? "Ajuste as datas ou o número de pets.", variant: "destructive" });
+      showError("Sem disponibilidade", undefined, validationMessage ?? "Ajuste as datas ou o numero de pets.");
       return;
     }
     if (!petsValid) {
-      toast({ title: "Informe os pets", description: "Digite o nome de todos os pets desta reserva.", variant: "destructive" });
+      showError("Informe os pets", undefined, "Digite o nome de todos os pets desta reserva.");
       return;
     }
     startTransition(async () => {
@@ -204,18 +202,11 @@ export function NewReservationDrawer({
             };
           }),
         });
-        toast({
-          title: "Reserva criada com sucesso",
-          description: "A reserva foi criada e está confirmada.",
-        });
+        showSuccess("Reserva criada com sucesso", "A reserva foi criada e esta confirmada.");
         onOpenChange(false);
         onCreated();
       } catch (error) {
-        toast({
-          title: "Erro ao criar reserva",
-          description: error instanceof Error ? error.message : "Tente novamente em instantes.",
-          variant: "destructive",
-        });
+        showError("Erro ao criar reserva", error, "Tente novamente em instantes.");
       }
     });
   };

@@ -2,11 +2,13 @@ import { render, screen } from "@testing-library/react";
 import CapacitySettings from "../CapacitySettings";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
 
 jest.mock("@/hooks/useAuth");
 jest.mock("@tanstack/react-query");
-jest.mock("@/hooks/use-toast");
+jest.mock("@/lib/feedback", () => ({
+  showQuickSuccess: jest.fn(),
+  showError: jest.fn(),
+}));
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
 }));
@@ -57,7 +59,6 @@ describe("CapacitySettings accessibility - no nested buttons", () => {
 
   beforeEach(() => {
     (useAuth as jest.Mock).mockReturnValue({ user: { id: "user-1" } });
-    (useToast as jest.Mock).mockReturnValue({ toast: jest.fn() });
     (useMutation as jest.Mock).mockReturnValue({ mutate: jest.fn(), isPending: false });
     (useQuery as jest.Mock).mockImplementation(({ queryKey }) => {
       if (queryKey[0] === "hotel:owner") return { data: { id: "hotel-1" }, isLoading: false };

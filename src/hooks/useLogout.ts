@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signOut } from "@/domains/platform/auth";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import { navigateToApp } from "@/lib/appDomain";
 
 function clearOnboardingStorage() {
@@ -18,7 +18,6 @@ function clearOnboardingStorage() {
 
 export function useLogout() {
   const router = useRouter();
-  const { toast } = useToast();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const handleLogout = useCallback(async () => {
@@ -26,18 +25,14 @@ export function useLogout() {
     try {
       await signOut();
       clearOnboardingStorage();
-      toast({ title: "Logout realizado com sucesso" });
+      showSuccess("Logout realizado com sucesso");
       navigateToApp("/auth/login", { navigate: router.push, replace: true });
     } catch (error) {
-      toast({
-        title: "Erro ao fazer logout",
-        description: error instanceof Error ? error.message : "Não foi possível sair. Tente novamente.",
-        variant: "destructive",
-      });
+      showError("Erro ao fazer logout", error, "Nao foi possivel sair. Tente novamente.");
     } finally {
       setIsLoggingOut(false);
     }
-  }, [router, toast]);
+  }, [router]);
 
   return { handleLogout, isLoggingOut };
 }

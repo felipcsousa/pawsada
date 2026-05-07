@@ -10,7 +10,7 @@ import { AuthLayout } from "@/components/layouts/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import { useAuth } from "@/hooks/useAuth";
 import { signInWithEmail } from "@/domains/platform/auth";
 import { APP_HOME_PATH, getSafeRedirectPath, navigateToApp } from "@/domains/platform";
@@ -28,7 +28,6 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { toast } = useToast();
   const { user, loading } = useAuth();
 
   const redirectPath = useMemo(
@@ -59,10 +58,7 @@ export default function Login() {
       const result = await signInWithEmail({ email: data.email, password: data.password });
 
       if (result.session) {
-        toast({
-          title: "Login realizado com sucesso!",
-          description: "Redirecionando para o painel..."
-        });
+        showSuccess("Login realizado com sucesso!", "Redirecionando para o painel...");
         navigateToApp(redirectPath, { replace: true, navigate: router.push });
       } else {
         throw new Error("Sessão não foi estabelecida. Tente novamente.");
@@ -71,11 +67,7 @@ export default function Login() {
       if (process.env.NODE_ENV !== "production") {
         console.error("Erro ao realizar login com Supabase:", error);
       }
-      toast({
-        title: "Não foi possível entrar",
-        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
-        variant: "destructive"
-      });
+      showError("Não foi possível entrar", error, "Tente novamente em instantes.");
     } finally {
       setIsLoading(false);
     }

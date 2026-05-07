@@ -12,7 +12,7 @@ import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import type { OnboardingAutosaveResult } from "@/hooks/useOnboardingAutosave";
 import { step1Schema, type Step1Data } from "@/lib/schemas/onboardingSchemas";
 import { fetchAddressByCEP } from "@/lib/utils/addressUtils";
-import { toast } from "sonner";
+import { showSuccess, showError, showWarning } from "@/lib/feedback";
 import { maskValue } from "@/components/ui/masked-input";
 
 type Step1IdentityProps = {
@@ -151,10 +151,10 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
       setValue('address.neighborhood', addressData.neighborhood);
       setValue('address.city', addressData.city);
       setValue('address.state', addressData.state);
-      toast.success('Endereço encontrado!');
+      showSuccess('Endereço encontrado!');
     } catch (error) {
       if (currentRequestId !== cepRequestIdRef.current) return;
-      toast.error(error instanceof Error ? error.message : 'Erro ao buscar CEP');
+      showError('Erro ao buscar CEP', error);
     } finally {
       if (currentRequestId === cepRequestIdRef.current) {
         setLoadingCEP(false);
@@ -168,12 +168,12 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
     updateStep1Data(toCanonicalForm(data));
     markStepComplete(1);
     setCurrentStep(2);
-    toast.success('Passo 1 concluído!');
+    showSuccess('Passo 1 concluído!');
   };
 
   const handleSaveAndExit = async () => {
     if (!onFlushDraft) {
-      toast.error('Não foi possível salvar agora. Tente novamente.');
+      showError('Não foi possível salvar agora. Tente novamente.');
       return;
     }
 
@@ -186,14 +186,14 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
     setIsSaving(false);
 
     if (result.success) {
-      toast.success('Progresso salvo!');
+      showSuccess('Progresso salvo!');
       if (onExit) {
         onExit();
       } else {
         router.push('/onboarding');
       }
     } else {
-      toast.error(result.error || 'Erro ao salvar. Tente novamente.');
+      showError('Erro ao salvar. Tente novamente.', undefined, 'Nao foi possivel salvar o progresso. Tente novamente.');
     }
   };
 

@@ -5,7 +5,7 @@ import { useForm, type UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
+import { showQuickSuccess, showError } from "@/lib/feedback";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
 import {
@@ -126,7 +126,6 @@ const defaultWingValues: WingFormValues = {
 
 export default function CapacitySettings() {
   const { user } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
   const [selectedWing, setSelectedWing] = useState<WingWithRelations | null>(null);
@@ -231,7 +230,7 @@ export default function CapacitySettings() {
       });
     },
     onSuccess: (data) => {
-      toast({ title: "Capacidade salva" });
+      showQuickSuccess("Capacidade salva");
       queryClient.invalidateQueries({ queryKey: wingKeys.byHotel(hotel?.id) });
       if (data) {
         setIsCreatingNewWing(false);
@@ -242,11 +241,7 @@ export default function CapacitySettings() {
       }
     },
     onError: (error) => {
-      toast({
-        title: "Erro ao salvar",
-        description: error instanceof Error ? error.message : "Tente novamente",
-        variant: "destructive",
-      });
+      showError("Erro ao salvar", error, "Tente novamente");
     },
   });
 
@@ -259,7 +254,7 @@ export default function CapacitySettings() {
     setIsDeleting(true);
     try {
       await deleteWing(wingToDelete);
-      toast({ title: "Ala removida" });
+      showQuickSuccess("Ala removida");
       queryClient.invalidateQueries({ queryKey: wingKeys.byHotel(hotel?.id) });
       if (selectedWing?.id === wingToDelete) {
         setIsCreatingNewWing(false);
@@ -267,11 +262,7 @@ export default function CapacitySettings() {
       }
       setWingToDelete(null);
     } catch (error) {
-      toast({
-        title: "Erro ao remover",
-        description: error instanceof Error ? error.message : "Tente novamente",
-        variant: "destructive",
-      });
+      showError("Erro ao remover", error, "Tente novamente");
     } finally {
       setIsDeleting(false);
     }

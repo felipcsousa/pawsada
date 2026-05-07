@@ -9,7 +9,7 @@ import { KpiGrid } from "../dashboard/KpiGrid";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
+import { showError } from "@/lib/feedback";
 import { type ReservationRecord } from "@/domains/reservations";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { getActivitySinceIso, getWeekRangeForToday } from "./utils";
@@ -94,7 +94,6 @@ const TimelineCarousel = dynamic(() =>
 
 const TodayPage = () => {
   const { user } = useAuth();
-  const { toast: hookToast } = useToast();
   const screenState = useTodayScreenState();
   const setCurrentOnboardingStep = useOnboardingStore((state) => state.setCurrentStep);
 
@@ -164,11 +163,7 @@ const TodayPage = () => {
 
   const handleNewBooking = () => {
     if (!activeHotelRecord) {
-      hookToast({
-        title: "Complete seu cadastro",
-        description: "Cadastre as informações do hotel antes de criar reservas internas.",
-        variant: "destructive",
-      });
+      showError("Complete seu cadastro", undefined, "Cadastre as informacoes do hotel antes de criar reservas internas.");
       return;
     }
     screenState.setIsNewBookingOpen(true);

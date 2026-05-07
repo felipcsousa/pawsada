@@ -19,8 +19,10 @@ jest.mock("@/hooks/use-mobile", () => ({
   useIsBelowLg: () => true,     // < 1024px → tablet range
 }));
 
-jest.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: jest.fn() }),
+jest.mock("@/lib/feedback", () => ({
+  showSuccess: jest.fn(),
+  showError: jest.fn(),
+  showCustom: jest.fn(),
 }));
 
 jest.mock("@/domains/hotels", () => ({

@@ -33,8 +33,10 @@ jest.mock("@/hooks/useReservationSelection", () => ({
   useReservationSelection: () => mockUseReservationSelection(),
 }));
 
-jest.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: jest.fn() }),
+jest.mock("@/lib/feedback", () => ({
+  showError: jest.fn(),
+  showCustom: jest.fn(),
+  DURATIONS: { quick: 2500, default: 4000, long: 6000, extended: 8000 },
 }));
 
 const mockUseIsMobile = jest.fn(() => false);

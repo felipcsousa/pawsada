@@ -15,8 +15,13 @@ jest.mock("@/hooks/use-mobile", () => ({
 }));
 
 // Mock use-toast
-jest.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: jest.fn() }),
+jest.mock("@/lib/feedback", () => ({
+  showSuccess: jest.fn(),
+  showError: jest.fn(),
+  showWarning: jest.fn(),
+  showInfo: jest.fn(),
+  showQuickSuccess: jest.fn(),
+  showCustom: jest.fn(),
 }));
 
 // Mock subcomponents that make network calls

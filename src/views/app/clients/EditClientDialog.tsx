@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2 } from "lucide-react";
 import { updateClientAction, type UpdateClientInput } from "@/domains/clients/actions";
-import { toast } from "sonner";
+import { showSuccess, showError } from "@/lib/feedback";
 import type { ClientWithPets } from "@/domains/clients";
 import { clientKeys } from "@/domains/clients";
 
@@ -52,15 +52,15 @@ function EditClientForm({ client, open, onOpenChange }: { client: ClientWithPets
         mutationFn: (input: UpdateClientInput) => updateClientAction(input),
         onSuccess: (result) => {
             if (result.success) {
-                toast.success("Cliente atualizado com sucesso!");
+                showSuccess("Cliente atualizado com sucesso!");
                 queryClient.invalidateQueries({ queryKey: clientKeys.allByHotel() });
                 onOpenChange(false);
             } else {
-                toast.error(result.error ?? "Erro ao atualizar cliente");
+                showError("Erro ao atualizar cliente", undefined, "Nao foi possivel atualizar os dados do cliente. Tente novamente.");
             }
         },
         onError: (error) => {
-            toast.error(error instanceof Error ? error.message : "Erro ao atualizar cliente");
+            showError("Erro ao atualizar cliente", error);
         },
     });
 

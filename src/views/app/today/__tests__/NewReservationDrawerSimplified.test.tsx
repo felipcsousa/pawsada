@@ -43,8 +43,12 @@ jest.mock("@/hooks/useReservationSelection", () => ({
     }),
 }));
 
-jest.mock("@/hooks/use-toast", () => ({
+jest.mock("@/lib/feedback", () => ({
     useToast: () => ({ toast: jest.fn() }),
+    showSuccess: jest.fn(),
+    showError: jest.fn(),
+    showQuickSuccess: jest.fn(),
+    showCustom: jest.fn(),
 }));
 
 jest.mock("@/components/ui/drawer", () => ({

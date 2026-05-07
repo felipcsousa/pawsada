@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsBelowLg } from "@/hooks/use-mobile";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import { fetchHotelByOwner, hotelKeys } from "@/domains/hotels";
 import { fetchWingsByHotel, wingKeys } from "@/domains/wings";
 import { 
@@ -43,7 +43,6 @@ import { getCalendarQuickAction } from "./actionRules";
 
 export default function CalendarPage() {
   const { user } = useAuth();
-  const { toast } = useToast();
   const isBelowLg = useIsBelowLg();
   const queryClient = useQueryClient();
 
@@ -103,18 +102,14 @@ export default function CalendarPage() {
       });
     },
     onSuccess: (_, variables) => {
-      toast({ title: "Status atualizado", description: "Reserva atualizada com sucesso." });
+      showSuccess("Status atualizado", "Reserva atualizada com sucesso.");
       invalidateReservationQueries(queryClient, calendarStatusTargets());
       setSelectedReservation((current) =>
         current && current.id === variables.id ? { ...current, status: variables.target } : current,
       );
     },
     onError: (error) => {
-      toast({
-        title: "Não foi possível atualizar",
-        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
-        variant: "destructive",
-      });
+      showError("Nao foi possivel atualizar", error, "Tente novamente em instantes.");
     },
     onSettled: () => {
       setPendingAction(null);
@@ -161,7 +156,7 @@ export default function CalendarPage() {
       return updates.filter(Boolean);
     },
     onSuccess: (updatedReservations) => {
-      toast({ title: "Estadia atualizada", description: "Check-in/check-out registrado com sucesso." });
+      showSuccess("Estadia atualizada", "Check-in/check-out registrado com sucesso.");
       invalidateReservationQueries(queryClient, calendarStayTargets({
         updatedReservationIds: updatedReservations.map((r) => r?.id),
       }));
@@ -172,7 +167,7 @@ export default function CalendarPage() {
       });
     },
     onError: (error) => {
-      let title = "Não foi possível atualizar";
+      let title = "Nao foi possivel atualizar";
       let description = "Tente novamente em instantes.";
 
       if (error instanceof Error) {
@@ -185,20 +180,11 @@ export default function CalendarPage() {
             description = "Este hóspede já fez check-in. Use 'check-out' para finalizar a estadia.";
           } else if (error.message.includes("Hospedado") && error.message.includes("Check-out realizado")) {
             description = "Esta estadia já foi encerrada e não pode ser reaberta.";
-          } else {
-            description = error.message;
           }
-        } else {
-          description = error.message;
         }
       }
 
-      toast({
-        title,
-        description,
-        variant: "destructive",
-        duration: 6000,
-      });
+      showError(title, error, description);
     },
     onSettled: () => {
       setPendingStayAction(null);

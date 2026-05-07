@@ -11,10 +11,14 @@ jest.mock("@/hooks/use-mobile", () => ({
   useIsBelowLg: () => false,
 }));
 
-const mockToast = jest.fn();
-jest.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: mockToast }),
+jest.mock("@/lib/feedback", () => ({
+  showSuccess: jest.fn(),
+  showError: jest.fn(),
+  showCustom: jest.fn(),
+  DURATIONS: { quick: 2500, default: 4000, long: 6000, extended: 8000 },
 }));
+
+import { showSuccess, showError, showCustom } from "@/lib/feedback";
 
 jest.mock("@/domains/hotels", () => ({
   ...jest.requireActual("@/domains/hotels"),
@@ -258,7 +262,6 @@ describe("CalendarPage Quick Actions", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockToast.mockClear();
     
     queryClient = new QueryClient({
       defaultOptions: {
@@ -415,10 +418,7 @@ describe("CalendarPage Quick Actions", () => {
 
       // Should show success toast
       await waitFor(() => {
-        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
-          title: "Status atualizado",
-          description: "Reserva atualizada com sucesso.",
-        }));
+        expect(showSuccess).toHaveBeenCalledWith("Status atualizado", "Reserva atualizada com sucesso.");
       });
 
       // Dialog should close
@@ -455,10 +455,7 @@ describe("CalendarPage Quick Actions", () => {
 
       // Should show error toast
       await waitFor(() => {
-        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
-          title: "Não foi possível atualizar",
-          variant: "destructive",
-        }));
+        expect(showError).toHaveBeenCalledWith("Nao foi possivel atualizar", expect.anything(), "Tente novamente em instantes.");
       });
     });
   });
@@ -505,10 +502,7 @@ describe("CalendarPage Quick Actions", () => {
 
       // Should show success toast
       await waitFor(() => {
-        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
-          title: "Estadia atualizada",
-          description: "Check-in/check-out registrado com sucesso.",
-        }));
+        expect(showSuccess).toHaveBeenCalledWith("Estadia atualizada", "Check-in/check-out registrado com sucesso.");
       });
 
       // Dialog should close
@@ -585,10 +579,11 @@ describe("CalendarPage Quick Actions", () => {
 
       // Should show error toast
       await waitFor(() => {
-        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
-          title: "Não foi possível atualizar",
-          variant: "destructive",
-        }));
+        expect(showError).toHaveBeenCalledWith(
+          "Nao foi possivel atualizar",
+          expect.any(Error),
+          "Tente novamente em instantes."
+        );
       });
     });
   });

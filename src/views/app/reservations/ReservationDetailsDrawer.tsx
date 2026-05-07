@@ -11,7 +11,7 @@ import { CalendarDays, MapPin, PawPrint, ClipboardList, User, Phone } from "luci
 import { ReservationRecord, reservationKeys, fetchReservationEvents } from "@/domains/reservations";
 import { WingWithRelations } from "@/domains/wings";
 import type { HotelRecord } from "@/domains/hotels";
-import { useToast } from "@/hooks/use-toast";
+import { showError } from "@/lib/feedback";
 import { ReservationAction, ReservationStayAction } from "./types";
 import { STATUS_META, STATUS_ACTIONS, SOURCE_LABEL, STAY_STATUS_META, EVENT_TYPE_LABELS } from "./constants";
 import {
@@ -60,7 +60,6 @@ export function ReservationDetailsDrawer({
   isStayUpdating,
   isEditingDetails,
 }: ReservationDetailsDrawerProps) {
-  const { toast } = useToast();
   const reservationId = reservation?.id ?? null;
   const { data: events = [], isLoading: loadingEvents } = useQuery({
     queryKey: reservationKeys.eventsById(reservationId!),
@@ -73,11 +72,7 @@ export function ReservationDetailsDrawer({
       return logReservationMessageSent(payload);
     },
     onError: () => {
-      toast({
-        title: "Não foi possível registrar a mensagem",
-        description: "Tente novamente em instantes.",
-        variant: "destructive",
-      });
+      showError("Nao foi possivel registrar a mensagem", undefined, "Tente novamente em instantes.");
     },
   });
 

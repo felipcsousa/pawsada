@@ -7,7 +7,7 @@ import { Phone, ChevronDown, ChevronUp, CheckCircle2, MessageSquare } from "luci
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
+import { showError } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 import {
     buildMessageContext,
@@ -110,8 +110,6 @@ export function QuickMessagesCard({
     isSending = false,
     onSent,
 }: QuickMessagesCardProps) {
-    const { toast } = useToast();
-
     // All applicable templates for current status/stayStatus
     const templates = useMemo(
         () =>
@@ -194,11 +192,7 @@ export function QuickMessagesCard({
 
     const handleSend = () => {
         if (!activeTemplate || !editedMessage || !whatsappUrl) {
-            toast({
-                title: "Mensagem indisponível",
-                description: "Verifique o número de WhatsApp e o conteúdo da mensagem.",
-                variant: "destructive",
-            });
+            showError("Mensagem indisponível", undefined, "Verifique o numero de WhatsApp e o conteudo da mensagem.");
             return;
         }
         window.open(whatsappUrl, "_blank", "noopener");

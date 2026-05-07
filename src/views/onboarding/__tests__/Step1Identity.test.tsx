@@ -1,7 +1,6 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Step1Identity } from "../steps/Step1Identity";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
-import { toast } from "sonner";
 
 // Mocks
 jest.mock("next/navigation", () => ({
@@ -10,11 +9,10 @@ jest.mock("next/navigation", () => ({
   }),
 }));
 
-jest.mock("sonner", () => ({
-  toast: {
-    success: jest.fn(),
-    error: jest.fn(),
-  },
+jest.mock("@/lib/feedback", () => ({
+  showSuccess: jest.fn(),
+  showError: jest.fn(),
+  showWarning: jest.fn(),
 }));
 
 jest.mock("@/lib/utils/addressUtils", () => ({

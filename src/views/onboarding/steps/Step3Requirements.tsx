@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { OnboardingSummary } from "@/components/onboarding/OnboardingSummary";
 import { useOnboardingStore } from "@/domains/onboarding";
 import { step3Schema, type Step3Data } from "@/domains/onboarding";
-import { toast } from "sonner";
+import { showSuccess, showError, showCustom, DURATIONS } from "@/lib/feedback";
 import { generateSlug } from "@/lib/utils/slug";
 import { checkSlugAvailability, hotelKeys, publishHotel, uploadHotelCover } from "@/domains/hotels";
 import type { HotelDraftInput } from "@/domains/hotels";
@@ -167,11 +167,11 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
 
   const handleSaveDraft = () => {
     if (lastSaveError) {
-      toast.error('Resolva o erro de salvamento automático antes de sair.');
+      showError('Resolva o erro de salvamento automático antes de sair.');
       return;
     }
     updateStep3Data(normalizeStep3Values(getValues()));
-    toast.success('Rascunho salvo! Você pode finalizar depois.');
+    showSuccess('Rascunho salvo!', 'Voce pode finalizar depois.');
     if (onExit) {
       onExit();
     } else {
@@ -181,24 +181,24 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
 
   const onSubmitPublish = async (data: Step3Data) => {
     if (!user) {
-      toast.error('É preciso estar autenticado para publicar.');
+      showError('É preciso estar autenticado para publicar.');
       return;
     }
 
     if (lastSaveError) {
-      toast.error('Resolva o erro de salvamento automático antes de publicar.');
+      showError('Resolva o erro de salvamento automático antes de publicar.');
       return;
     }
 
     if (!step1Data || !step2Data) {
-      toast.error('Dados incompletos. Por favor, complete os passos anteriores.');
+      showError('Dados incompletos. Por favor, complete os passos anteriores.');
       return;
     }
 
     const finalSlug = slugInput || generateSlug(step1Data.hotelName);
 
     if (!finalSlug) {
-      toast.error('Defina um endereço público válido.');
+      showError('Defina um endereço público válido.');
       return;
     }
 
@@ -208,7 +208,7 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
       if (!slugCheck.available) {
         setSlugError('Esse endereço já está em uso.');
         const suggestionText = slugCheck.suggestions.slice(0, 2).join(' ou ');
-        toast.error(`Slug indisponível. Tente: ${suggestionText}`);
+        showCustom(`Slug indisponível. Tente: ${suggestionText}`, { variant: "error" });
         if (slugCheck.suggestions[0]) {
           const suggestion = slugCheck.suggestions[0];
           setSlugInput(suggestion);
@@ -217,7 +217,7 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
         return;
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Não foi possível verificar o slug.');
+      showError('Nao foi possivel verificar o slug.', error);
       return;
     }
 
@@ -227,7 +227,7 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
         coverImageUrl = await uploadHotelCover(data.coverImage, user.id, finalSlug);
         setValue('coverImageUrl', coverImageUrl);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : 'Erro ao enviar a capa');
+        showError('Erro ao enviar a capa', error);
         return;
       }
     }
@@ -236,7 +236,7 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
 
     try {
       if (!step1Data || !step2Data) {
-        toast.error("Dados incompletos para publicar.");
+        showError("Dados incompletos para publicar.");
         return;
       }
 
@@ -269,7 +269,7 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
       if (onFlushDraft) {
         const flushResult = await onFlushDraft();
         if (!flushResult.success) {
-          toast.error(flushResult.error || "Não foi possível salvar as alterações antes de publicar.");
+          showError('Nao foi possivel salvar as alteracoes antes de publicar.', undefined, 'Tente novamente em instantes.');
           return;
         }
       }
@@ -308,7 +308,7 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
 
       await refetchOnboardingStatus();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Não foi possível publicar o hotel.');
+      showError('Nao foi possivel publicar o hotel.', error);
     }
   };
 

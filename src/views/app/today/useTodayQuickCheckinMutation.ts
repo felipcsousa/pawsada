@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import {
   batchUpdateStays,
   invalidateReservationQueries,
@@ -31,7 +31,6 @@ export function useTodayQuickCheckinMutation({
   activitySinceIso,
   setPendingStayAction,
 }: UseTodayQuickCheckinMutationParams) {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const stayMutation = useMutation({
@@ -55,7 +54,7 @@ export function useTodayQuickCheckinMutation({
       );
     },
     onSuccess: (updatedReservations) => {
-      toast({ title: "Check-in registrado", description: "Chegada confirmada com sucesso." });
+      showSuccess("Check-in registrado", "Chegada confirmada com sucesso.");
       Analytics.track("quick_checkin_completed", { reservation_count: updatedReservations.length });
       invalidateReservationQueries(queryClient, todayStayTargets({
         hotelId: hotelRecord?.id,
@@ -66,11 +65,7 @@ export function useTodayQuickCheckinMutation({
       }));
     },
     onError: (error) => {
-      toast({
-        title: "Nao foi possivel registrar",
-        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
-        variant: "destructive",
-      });
+      showError("Nao foi possivel registrar", error, "Tente novamente em instantes.");
       Analytics.track("quick_checkin_failed");
       invalidateReservationQueries(queryClient, todayBaseTargets({
         hotelId: hotelRecord?.id,

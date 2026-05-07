@@ -2,12 +2,14 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import CapacitySettings from "../CapacitySettings";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
 
 // Mock dependencies
 jest.mock("@/hooks/useAuth");
 jest.mock("@tanstack/react-query");
-jest.mock("@/hooks/use-toast");
+jest.mock("@/lib/feedback", () => ({
+  showQuickSuccess: jest.fn(),
+  showError: jest.fn(),
+}));
 jest.mock("@/hooks/use-mobile", () => ({
   useIsMobile: jest.fn(),
 }));
@@ -85,7 +87,6 @@ describe("CapacitySettings", () => {
 
   beforeEach(() => {
     (useAuth as jest.Mock).mockReturnValue({ user: mockUser });
-    (useToast as jest.Mock).mockReturnValue({ toast: jest.fn() });
     (useMutation as jest.Mock).mockReturnValue({
       mutate: jest.fn(),
       isPending: false,
@@ -251,7 +252,6 @@ describe("CapacitySettings - Manual mode", () => {
 
   beforeEach(() => {
     (useAuth as jest.Mock).mockReturnValue({ user: mockUser });
-    (useToast as jest.Mock).mockReturnValue({ toast: jest.fn() });
     (useMutation as jest.Mock).mockReturnValue({
       mutate: jest.fn(),
       isPending: false,

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordStrength } from "@/components/ui/password-strength";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import { supabase } from "@/integrations/supabase/client";
 import { navigateToApp } from "@/domains/platform";
 import { AuthField } from "./components/AuthField";
@@ -43,7 +43,6 @@ const ResetPassword = () => {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [hasActiveRecoverySession, setHasActiveRecoverySession] = useState(false);
 
-  const { toast } = useToast();
   const router = useRouter();
 
   const {
@@ -91,21 +90,14 @@ const ResetPassword = () => {
         throw error;
       }
 
-      toast({
-        title: "Senha atualizada com sucesso!",
-        description: "Você já pode entrar com sua nova senha."
-      });
+      showSuccess("Senha atualizada com sucesso!", "Voce ja pode entrar com sua nova senha.");
 
       navigateToApp("/auth/login", { navigate: router.push, replace: true });
     } catch (error) {
       if (process.env.NODE_ENV !== "production") {
         console.error("Erro ao atualizar senha:", error);
       }
-      toast({
-        title: "Não foi possível atualizar a senha",
-        description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",
-        variant: "destructive"
-      });
+      showError("Não foi possível atualizar a senha", error, "Tente novamente em alguns instantes.");
     } finally {
       setIsLoading(false);
     }

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import {
   invalidateReservationQueries,
   reservationsFullTargets,
@@ -37,7 +37,6 @@ export function useReservationsStatusMutation({
   setSelectedReservation,
   setPendingAction,
 }: UseReservationsStatusMutationParams) {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const statusMutation = useMutation({
@@ -53,7 +52,7 @@ export function useReservationsStatusMutation({
         }),
       ),
     onSuccess: (_, variables) => {
-      toast({ title: "Status atualizado", description: "Reserva atualizada com sucesso." });
+      showSuccess("Status atualizado", "Reserva atualizada com sucesso.");
       invalidateReservationQueries(queryClient, reservationsFullTargets({
         hotelId: hotel?.id,
         startIso,
@@ -68,11 +67,7 @@ export function useReservationsStatusMutation({
       setPendingAction(null);
     },
     onError: (error) => {
-      toast({
-        title: "Não foi possível atualizar",
-        description: error instanceof Error ? error.message : "Tente novamente em instantes.",
-        variant: "destructive",
-      });
+      showError("Nao foi possivel atualizar", error, "Tente novamente em instantes.");
     },
   });
 

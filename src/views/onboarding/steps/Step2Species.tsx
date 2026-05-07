@@ -10,7 +10,7 @@ import { SpeciesToggle3D } from "@/components/onboarding/SpeciesToggle3D";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import type { OnboardingAutosaveResult } from "@/hooks/useOnboardingAutosave";
 import { step2Schema, type Step2Data } from "@/lib/schemas/onboardingSchemas";
-import { toast } from "sonner";
+import { showSuccess, showError, showWarning } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 
 type Step2SpeciesProps = {
@@ -49,7 +49,7 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
     updateStep2Data(data);
     markStepComplete(2);
     setCurrentStep(3);
-    toast.success('Passo 2 concluído!');
+    showSuccess('Passo 2 concluído!');
   };
 
   const handleBack = () => {
@@ -60,7 +60,7 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
 
   const handleSkip = async () => {
     if (!onFlushDraft) {
-      toast.error('Não foi possível salvar agora.');
+      showError('Não foi possível salvar agora.');
       return;
     }
 
@@ -72,14 +72,14 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
     setIsSaving(false);
 
     if (result.success) {
-      toast.success('Progresso salvo!');
+      showSuccess('Progresso salvo!');
       if (onExit) {
         onExit();
       } else {
         router.push('/onboarding');
       }
     } else {
-      toast.error(result.error || 'Erro ao salvar. Tente novamente.');
+      showError('Erro ao salvar. Tente novamente.', undefined, 'Nao foi possivel salvar o progresso. Tente novamente.');
     }
   };
 
@@ -116,7 +116,7 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
                     if (field.value) {
                       const currentSizes = getValues('dogSizes');
                       if (currentSizes && currentSizes.length > 0) {
-                        toast.warning('Portes selecionados foram removidos.');
+                        showWarning('Portes selecionados foram removidos.');
                       }
                       setValue('dogSizes', []);
                     }

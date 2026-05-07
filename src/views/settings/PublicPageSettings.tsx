@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError, showQuickSuccess, showInfo } from "@/lib/feedback";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { fetchHotelByOwner, hotelKeys, updateHotel, uploadHotelCover, uploadHotelLogo } from "@/domains/hotels";
@@ -39,7 +39,6 @@ type FormState = {
 
 const PublicPageSettings = () => {
   const { user } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const { openOnboardingModal } = useOnboardingExperience();
   const { refetch: refetchOnboardingStatus } = useOnboardingStatus();
@@ -82,11 +81,7 @@ const PublicPageSettings = () => {
       triggerDebouncedToast();
     },
     onError: (error) => {
-      toast({
-        title: "Erro ao salvar",
-        description: error instanceof Error ? error.message : "Tente novamente.",
-        variant: "destructive",
-      });
+      showError("Erro ao salvar", error, "Tente novamente.");
     },
   });
 
@@ -97,9 +92,9 @@ const PublicPageSettings = () => {
       clearTimeout(toastTimeoutRef.current);
     }
     toastTimeoutRef.current = setTimeout(() => {
-      toast({ title: "Alterações salvas", duration: 2000 });
+      showQuickSuccess("Alterações salvas");
     }, 2000);
-  }, [toast]);
+  }, []);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -131,19 +126,15 @@ const PublicPageSettings = () => {
     if (!hotel || !user || !e.target.files?.length) return;
     const file = e.target.files[0];
     try {
-      toast({ title: "Enviando imagem...", description: "Aguarde um momento." });
+      showInfo("Enviando imagem...", "Aguarde um momento.");
       const updatedCoverUrl = await uploadHotelCover(file, user.id, hotel.slug);
 
       setFormState((prev) => (prev ? { ...prev, cover_image_url: updatedCoverUrl } : prev));
       mutation.mutate({ cover_image_url: updatedCoverUrl });
 
-      toast({ title: "Capa atualizada com sucesso!" });
+      showSuccess("Capa atualizada com sucesso!");
     } catch (error) {
-      toast({
-        title: "Erro no envio",
-        description: "Não foi possível enviar a imagem. Tente novamente.",
-        variant: "destructive"
-      });
+      showError("Erro no envio", undefined, "Nao foi possivel enviar a imagem. Tente novamente.");
     }
   };
 
@@ -154,7 +145,7 @@ const PublicPageSettings = () => {
     let extractedColor: string | null = null;
 
     try {
-      toast({ title: "Enviando logomarca...", description: "Aguarde um momento." });
+      showInfo("Enviando logomarca...", "Aguarde um momento.");
 
       const previewUrl = URL.createObjectURL(file);
       try {
@@ -178,16 +169,9 @@ const PublicPageSettings = () => {
         ...(extractedColor ? { accent_color: extractedColor } : {}),
       });
 
-      toast({
-        title: "Logomarca atualizada com sucesso!",
-        description: extractedColor ? "Cor de destaque aplicada automaticamente." : undefined,
-      });
+      showSuccess("Logomarca atualizada com sucesso!", extractedColor ? "Cor de destaque aplicada automaticamente." : undefined);
     } catch (error) {
-      toast({
-        title: "Erro no envio",
-        description: "Não foi possível enviar a logomarca. Tente novamente.",
-        variant: "destructive"
-      });
+      showError("Erro no envio", undefined, "Nao foi possivel enviar a logomarca. Tente novamente.");
     }
   };
 
@@ -218,14 +202,14 @@ const PublicPageSettings = () => {
         } catch {
           // Keep the persisted publish state even if the onboarding refresh fails.
         }
-        toast({
-          title: newPublishedState ? "Página publicada!" : "Página despublicada",
-          description: newPublishedState ? "Sua página está visível para visitantes." : "Sua página não está mais visível.",
-        });
+        showSuccess(
+          newPublishedState ? "Página publicada!" : "Página despublicada",
+          newPublishedState ? "Sua página está visível para visitantes." : "Sua página não está mais visível."
+        );
       })
       .catch(() => {
         queryClient.setQueryData(hotelKeys.byOwner(user?.id), hotel);
-        toast({ title: "Erro ao atualizar", variant: "destructive" });
+        showError("Erro ao atualizar");
       })
       .finally(() => {
         setIsPublishing(false);
@@ -320,7 +304,7 @@ const PublicPageSettings = () => {
               className="h-6 w-6 text-ink-400 hover:text-ink-600 rounded-full"
               onClick={async () => {
                 await navigator.clipboard.writeText(publicUrl);
-                toast({ title: "Link copiado" });
+                showQuickSuccess("Link copiado");
               }}
               aria-label="Copiar link da página pública"
             >

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useToast } from "@/hooks/use-toast";
+import { showSuccess, showError } from "@/lib/feedback";
 import { useAuth } from "@/hooks/useAuth";
 import { signUpWithEmail } from "@/domains/platform/auth";
 import { getSafeRedirectPath, navigateToApp } from "@/domains/platform";
@@ -49,7 +49,6 @@ export default function Signup() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { toast } = useToast();
   const { user, loading } = useAuth();
 
   const redirectPath = useMemo(
@@ -86,12 +85,11 @@ export default function Signup() {
 
       const requiresEmailConfirmation = !session && !user?.email_confirmed_at;
 
-      toast({
-        title: "Conta criada com sucesso!",
-        description: requiresEmailConfirmation
+      showSuccess("Conta criada com sucesso!",
+        requiresEmailConfirmation
           ? "Enviamos um e-mail de confirmação. Verifique sua caixa de entrada para concluir o cadastro."
           : "Bem-vindo ao Pawsada. Redirecionando para configuração..."
-      });
+      );
 
       if (requiresEmailConfirmation) {
         navigateToApp("/auth/login", { navigate: router.push, replace: true });
@@ -102,11 +100,7 @@ export default function Signup() {
       if (process.env.NODE_ENV !== "production") {
         console.error("Erro ao criar conta no Supabase:", error);
       }
-      toast({
-        title: "Não foi possível criar a conta",
-        description: error instanceof Error ? error.message : "Tente novamente em alguns instantes.",
-        variant: "destructive"
-      });
+      showError("Não foi possível criar a conta", error, "Tente novamente em alguns instantes.");
     } finally {
       setIsLoading(false);
     }

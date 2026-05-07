@@ -12,10 +12,12 @@ jest.mock("@/hooks/use-mobile", () => ({
   useIsMobile: () => false,
 }));
 
-const mockToast = jest.fn();
-jest.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: mockToast }),
+jest.mock("@/lib/feedback", () => ({
+  showSuccess: jest.fn(),
+  showError: jest.fn(),
 }));
+
+import { showSuccess, showError } from "@/lib/feedback";
 
 jest.mock("@/hooks/useOnboardingStatus", () => ({
   useOnboardingStatus: () => ({
@@ -343,7 +345,6 @@ describe("TodayDashboard – stayMutation partial failure", () => {
     jest.useRealTimers();
     invalidateSpy.mockRestore();
     mockUpdateReservationStay.mockReset();
-    mockToast.mockClear();
     stayDialogOnConfirm = null;
   });
 
@@ -434,11 +435,10 @@ describe("TodayDashboard – stayMutation partial failure", () => {
 
     // Wait for the mutation to settle (error path)
     await waitFor(() => {
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({
-          title: "Nao foi possivel registrar",
-          variant: "destructive",
-        }),
+      expect(showError).toHaveBeenCalledWith(
+        "Nao foi possivel registrar",
+        expect.anything(),
+        "Tente novamente em instantes."
       );
     });
 

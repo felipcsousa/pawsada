@@ -6,13 +6,16 @@ import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { updateHotel, hotelKeys } from "@/domains/hotels";
 
-const toastMock = jest.fn();
-
 jest.mock("@/hooks/useAuth");
 jest.mock("@/hooks/useOnboardingStatus");
-jest.mock("@/hooks/use-toast", () => ({
-  useToast: () => ({ toast: toastMock }),
+jest.mock("@/lib/feedback", () => ({
+  showSuccess: jest.fn(),
+  showError: jest.fn(),
+  showQuickSuccess: jest.fn(),
+  showInfo: jest.fn(),
 }));
+
+import { showSuccess, showError } from "@/lib/feedback";
 jest.mock("@/domains/hotels", () => ({
   ...jest.requireActual("@/domains/hotels"),
   updateHotel: jest.fn(),
@@ -148,15 +151,12 @@ describe("PublicPageSettings publish sync", () => {
     await waitFor(() => {
       expect(refetchOnboardingStatus).toHaveBeenCalledTimes(1);
     });
-    expect(toastMock).not.toHaveBeenCalled();
+    expect(showSuccess).not.toHaveBeenCalled();
 
     resolveRefetch?.();
 
     await waitFor(() => {
-      expect(toastMock).toHaveBeenCalledWith({
-        title: "Página publicada!",
-        description: "Sua página está visível para visitantes.",
-      });
+      expect(showSuccess).toHaveBeenCalledWith("Página publicada!", "Sua página está visível para visitantes.");
     });
   });
 
@@ -255,10 +255,7 @@ describe("PublicPageSettings publish sync", () => {
     await waitFor(() => {
       expect(updateHotel).toHaveBeenCalledWith("hotel-123", { is_published: true });
       expect(refetchOnboardingStatus).toHaveBeenCalledTimes(1);
-      expect(toastMock).toHaveBeenCalledWith({
-        title: "Página publicada!",
-        description: "Sua página está visível para visitantes.",
-      });
+      expect(showSuccess).toHaveBeenCalledWith("Página publicada!", "Sua página está visível para visitantes.");
     });
 
     expect(setQueryData).toHaveBeenCalledTimes(2);
