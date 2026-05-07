@@ -422,6 +422,7 @@ export function ReservationDetailsDrawer({
       <Drawer open={Boolean(reservation)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
         <DrawerContent className="max-h-[90vh] min-h-[60vh] rounded-t-3xl bg-white flex flex-col" aria-describedby={undefined}>
           <DrawerHeader className="px-6 pt-6 pb-2 shrink-0">
+            <DrawerTitle className="sr-only">Detalhes do pedido</DrawerTitle>
             {headerContent}
           </DrawerHeader>
           <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-6">
@@ -440,6 +441,7 @@ export function ReservationDetailsDrawer({
     <Sheet open={Boolean(reservation)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
       <SheetContent className="w-full sm:max-w-2xl p-0 flex flex-col overflow-hidden" aria-describedby={undefined}>
         <SheetHeader className="px-6 pt-6 pb-2 shrink-0 text-left">
+          <SheetTitle className="sr-only">Detalhes do pedido</SheetTitle>
           {headerContent}
         </SheetHeader>
         <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-6">

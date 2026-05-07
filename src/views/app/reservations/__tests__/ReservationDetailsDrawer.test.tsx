@@ -9,9 +9,10 @@ jest.mock("@tanstack/react-query", () => ({
   useMutation: () => ({ mutate: jest.fn(), isPending: false }),
 }));
 
-// Mock use-mobile
+// Mock use-mobile – mutable so tests can toggle mobile/desktop
+let mockIsMobile = false;
 jest.mock("@/hooks/use-mobile", () => ({
-  useIsMobile: () => false,
+  useIsMobile: () => mockIsMobile,
 }));
 
 // Mock use-toast
@@ -179,5 +180,37 @@ describe("ReservationDetailsDrawer – signature status display", () => {
     render(<ReservationDetailsDrawer {...defaultProps} reservation={reservation} />);
 
     expect(screen.queryByText("Assinatura do responsável")).not.toBeInTheDocument();
+  });
+});
+
+describe("ReservationDetailsDrawer – accessible title", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  afterEach(() => {
+    mockIsMobile = false;
+  });
+
+  it("renders a semantic SheetTitle on desktop", () => {
+    mockIsMobile = false;
+    const reservation = makeReservation();
+
+    render(<ReservationDetailsDrawer {...defaultProps} reservation={reservation} />);
+
+    const dialogContent = screen.getByRole("dialog", { hidden: true });
+    expect(dialogContent).toHaveAttribute("aria-labelledby");
+    expect(screen.getByText("Detalhes do pedido")).toBeInTheDocument();
+  });
+
+  it("renders a semantic DrawerTitle on mobile", () => {
+    mockIsMobile = true;
+    const reservation = makeReservation();
+
+    render(<ReservationDetailsDrawer {...defaultProps} reservation={reservation} />);
+
+    const dialogContent = screen.getByRole("dialog", { hidden: true });
+    expect(dialogContent).toHaveAttribute("aria-labelledby");
+    expect(screen.getByText("Detalhes do pedido")).toBeInTheDocument();
   });
 });
