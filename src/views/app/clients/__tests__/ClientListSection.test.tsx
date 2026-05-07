@@ -128,6 +128,27 @@ describe("ClientListSection empty states", () => {
   });
 });
 
+describe("ClientListSection loading state", () => {
+  it("renders Skeleton primitives instead of raw pulse divs while loading", () => {
+    const { container } = render(
+      <ClientListSection
+        clients={[]}
+        isLoading={true}
+        onOpenDetails={jest.fn()}
+        filterLabel="Todos"
+      />
+    );
+
+    // Should use Skeleton component (applies animate-pulse + bg-muted via cn)
+    const skeletons = container.querySelectorAll(".animate-pulse");
+    expect(skeletons.length).toBeGreaterThanOrEqual(5);
+
+    // Should not contain raw bg-ink-50 pulse divs (old pattern)
+    const rawPulseDivs = container.querySelectorAll(".animate-pulse.bg-ink-50");
+    expect(rawPulseDivs.length).toBe(0);
+  });
+});
+
 describe("ClientListSection with clients", () => {
   it("renders client list when clients exist", () => {
     render(

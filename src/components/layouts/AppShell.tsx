@@ -7,6 +7,7 @@ import { LogOut, MoreHorizontal, Settings, UserRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { AppSidebar } from "./AppSidebar";
 import { UserMenuItems } from "./UserMenuItems";
@@ -29,11 +30,52 @@ export const AppShell = ({ children }: AppShellProps) => {
 
 
 
-  // Show loading while checking onboarding status
+  // Show skeleton layout while checking onboarding status
   if (onboardingLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-surface">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+      <div className="flex w-full min-h-screen bg-surface">
+        {/* Sidebar skeleton (desktop) */}
+        <div className="hidden lg:flex w-64 flex-col gap-6 border-r border-ink-200 p-4">
+          <Skeleton className="h-8 w-32 rounded-full" />
+          <div className="space-y-3">
+            {[...Array(5)].map((_, i) => (
+              <Skeleton key={i} className="h-9 w-full rounded-lg" />
+            ))}
+          </div>
+          <div className="mt-auto">
+            <Skeleton className="h-10 w-full rounded-xl" />
+          </div>
+        </div>
+        {/* Main content skeleton */}
+        <div className="flex-1 flex flex-col">
+          <div className="hidden lg:flex h-14 items-center px-4 gap-2 border-b border-ink-200">
+            <Skeleton className="h-8 w-8 rounded" />
+            <Skeleton className="h-5 w-40 rounded-full" />
+          </div>
+          <div className="flex-1 p-6 space-y-6">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-8 w-48 rounded-full" />
+              <Skeleton className="h-10 w-28 rounded-full" />
+            </div>
+            <Skeleton className="h-48 w-full rounded-2xl" />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              {[...Array(3)].map((_, i) => (
+                <Skeleton key={i} className="h-32 w-full rounded-2xl" />
+              ))}
+            </div>
+          </div>
+          {/* Bottom-nav skeleton (mobile/tablet only) */}
+          <div
+            data-testid="loading-bottom-nav"
+            className="lg:hidden fixed bottom-6 left-6 right-6 z-40 rounded-2xl border border-ink-200 bg-surface/90 backdrop-blur-md shadow-e2"
+          >
+            <div className="flex items-center justify-between px-2 py-2">
+              {[...Array(4)].map((_, i) => (
+                <Skeleton key={i} className="mx-auto h-11 w-11 rounded-xl" />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

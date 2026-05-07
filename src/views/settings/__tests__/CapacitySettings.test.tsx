@@ -27,7 +27,7 @@ jest.mock("@/domains/wings", () => ({
 
 // Mock Lucide icons
 jest.mock("lucide-react", () => ({
-  Loader2: () => <div data-testid="loader" />,
+  Loader2: () => <div data-testid="loader" className="animate-spin" />,
   PawPrint: () => <div data-testid="paw-print" />,
   Trash2: () => <div data-testid="trash-2" />,
   CheckCircle2: () => <div data-testid="check-circle" />,
@@ -179,6 +179,40 @@ describe("CapacitySettings", () => {
     render(<CapacitySettings />);
 
     expect(screen.getByText(/capacidade, espécies e preços estão ativas/i)).toBeInTheDocument();
+  });
+
+  it("renders Skeleton placeholders instead of Loader2 spinner while wings are loading (desktop)", () => {
+    (useIsMobile as jest.Mock).mockReturnValue(false);
+    (useQuery as jest.Mock).mockImplementation(({ queryKey }) => {
+      if (queryKey[0] === "hotel:owner") return { data: mockHotel, isLoading: false };
+      if (queryKey[0] === "hotel:wings") return { data: [], isLoading: true };
+      return { data: null, isLoading: false };
+    });
+
+    const { container } = render(<CapacitySettings />);
+
+    // Should NOT render Loader2 spinner (no animate-spin while loading data)
+    expect(container.querySelectorAll(".animate-spin").length).toBe(0);
+
+    // Should render Skeleton placeholders (wing card shapes)
+    const skeletons = container.querySelectorAll(".animate-pulse");
+    expect(skeletons.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("renders Skeleton placeholders while wings are loading (mobile)", () => {
+    (useIsMobile as jest.Mock).mockReturnValue(true);
+    (useQuery as jest.Mock).mockImplementation(({ queryKey }) => {
+      if (queryKey[0] === "hotel:owner") return { data: mockHotel, isLoading: false };
+      if (queryKey[0] === "hotel:wings") return { data: [], isLoading: true };
+      return { data: null, isLoading: false };
+    });
+
+    const { container } = render(<CapacitySettings />);
+
+    expect(container.querySelectorAll(".animate-spin").length).toBe(0);
+
+    const skeletons = container.querySelectorAll(".animate-pulse");
+    expect(skeletons.length).toBeGreaterThanOrEqual(2);
   });
 
   it("shows auto-blocking explanation text on mobile too", () => {

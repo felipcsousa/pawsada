@@ -21,7 +21,7 @@ jest.mock("@/domains/wings", () => ({
   upsertWing: jest.fn(),
 }));
 jest.mock("lucide-react", () => ({
-  Loader2: () => <div data-testid="loader" />,
+  Loader2: () => <div data-testid="loader" className="animate-spin" />,
   PawPrint: () => <div data-testid="paw-print" />,
   Trash2: () => <div data-testid="trash-2" />,
   CheckCircle2: () => <div data-testid="check-circle" />,

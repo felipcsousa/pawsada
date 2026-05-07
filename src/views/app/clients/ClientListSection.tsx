@@ -2,6 +2,7 @@ import type { ClientWithPets } from "@/domains/clients";
 import { CompactClientCard } from "./CompactClientCard";
 import { ClientTable } from "./ClientTable";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Users, SearchX } from "lucide-react";
 
 interface ClientListSectionProps {
@@ -25,7 +26,7 @@ export function ClientListSection({
         return (
             <div className="space-y-4 py-4">
                 {Array.from({ length: 5 }).map((_, i) => (
-                    <div key={i} className="h-20 w-full animate-pulse rounded-2xl bg-ink-50" />
+                    <Skeleton key={i} className="h-20 w-full rounded-2xl" />
                 ))}
             </div>
         );

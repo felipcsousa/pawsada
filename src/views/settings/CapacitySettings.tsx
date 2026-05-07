@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Loader2, PawPrint, Trash2, CheckCircle2, Info } from "lucide-react";
 import {
@@ -308,8 +309,10 @@ export default function CapacitySettings() {
           </div>
 
           {loadingWings ? (
-            <div className="flex items-center gap-2 text-sm text-ink-500">
-              <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
+            <div className="space-y-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-20 w-full rounded-2xl" />
+              ))}
             </div>
           ) : wings.length ? (
             <div className="space-y-3">
@@ -421,8 +424,10 @@ export default function CapacitySettings() {
             </div>
 
             {loadingWings ? (
-              <div className="flex items-center gap-2 text-sm text-ink-500">
-                <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
+              <div className="space-y-3">
+                {Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} className="h-20 w-full rounded-2xl" />
+                ))}
               </div>
             ) : wings.length ? (
               <div className="space-y-3">
