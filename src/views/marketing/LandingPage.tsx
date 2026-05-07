@@ -6,14 +6,11 @@ import Navbar from "@/components/Navbar";
 import {
   Calendar,
   Heart,
-  Star,
   ClipboardCheck,
   Camera,
   Shield,
   FileHeart,
-  Lock,
   CheckCircle2,
-  Clock,
   ArrowRight,
   PlayCircle,
   Check
@@ -49,11 +46,8 @@ const LandingPage = () => {
       <main id="main-content">
       {/* 1. Hero Section */}
       <section className="relative overflow-hidden pt-20 pb-12 lg:pt-40 lg:pb-32 bg-brand-600">
-        {/* Background Patterns */}
-        <div className="absolute inset-0 z-0 opacity-10">
-          <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-white blur-3xl"></div>
-          <div className="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full bg-white blur-3xl"></div>
-        </div>
+        {/* Subtle background gradient */}
+        <div className="absolute inset-0 z-0 bg-gradient-to-b from-brand-700 to-brand-600" />
 
         <div className="container mx-auto px-4 relative z-10">
           <div className="flex flex-col items-center text-center max-w-4xl mx-auto space-y-8">
@@ -213,8 +207,6 @@ const LandingPage = () => {
                   placeholder="blur"
                 />
               </div>
-              {/* Decorative blob */}
-              <div className="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-blue-200/30 blur-3xl rounded-full" />
             </div>
             <div className="order-1 lg:order-2 space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium">
@@ -285,59 +277,75 @@ const LandingPage = () => {
                   placeholder="blur"
                 />
               </div>
-              <div className="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-brand-200/30 blur-3xl rounded-full" />
             </div>
           </div>
 
         </div>
       </section>
 
-      {/* 4. Stats Section */}
+      {/* 4. Product Proof Section */}
       <section className="py-24 bg-white border-y border-ink-100">
         <div className="container mx-auto px-4">
           <div className="text-start md:text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-2xl font-bold text-ink-900 mb-4">Números que geram confiança</h2>
-            <p className="text-ink-500">Junte-se a centenas de hotéis que já modernizaram sua gestão.</p>
+            <h2 className="text-2xl font-bold text-ink-900 mb-4">Tudo funciona. Sem complicação.</h2>
+            <p className="text-ink-500">Cada recurso foi pensado para a rotina real de um hotel pet.</p>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
             <div className="space-y-2 text-center">
-              <div className="text-4xl md:text-5xl font-bold text-brand-600 tabular-nums">5k+</div>
-              <p className="text-sm font-medium text-ink-500 uppercase tracking-wide">Reservas</p>
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center mb-2">
+                <ClipboardCheck className="w-6 h-6 text-blue-600" />
+              </div>
+              <p className="text-sm font-bold text-ink-900">Check-in Digital</p>
+              <p className="text-xs text-ink-500">Assinatura e fotos no tablet</p>
             </div>
             <div className="space-y-2 text-center">
-              <div className="text-4xl md:text-5xl font-bold text-brand-600 tabular-nums">20k+</div>
-              <p className="text-sm font-medium text-ink-500 uppercase tracking-wide">Pets</p>
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-purple-50 flex items-center justify-center mb-2">
+                <Camera className="w-6 h-6 text-purple-600" />
+              </div>
+              <p className="text-sm font-bold text-ink-900">Diário do Pet</p>
+              <p className="text-xs text-ink-500">Link seguro via WhatsApp</p>
             </div>
             <div className="space-y-2 text-center">
-              <div className="text-4xl md:text-5xl font-bold text-brand-600 tabular-nums">98%</div>
-              <p className="text-sm font-medium text-ink-500 uppercase tracking-wide">Satisfação</p>
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-green-50 flex items-center justify-center mb-2">
+                <Calendar className="w-6 h-6 text-green-600" />
+              </div>
+              <p className="text-sm font-bold text-ink-900">Agenda Visual</p>
+              <p className="text-xs text-ink-500">Reservas por cor e status</p>
             </div>
             <div className="space-y-2 text-center">
-              <div className="text-4xl md:text-5xl font-bold text-brand-600 tabular-nums">24/7</div>
-              <p className="text-sm font-medium text-ink-500 uppercase tracking-wide">Suporte</p>
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center mb-2">
+                <Shield className="w-6 h-6 text-amber-600" />
+              </div>
+              <p className="text-sm font-bold text-ink-900">Controle de Vacinas</p>
+              <p className="text-xs text-ink-500">Alertas automáticos</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 5. Testimonial */}
+      {/* 5. How It Works */}
       <section className="py-24 bg-surface overflow-hidden">
         <div className="container mx-auto px-4">
-          {/* Simple centered testimonial */}
-          <div className="max-w-4xl mx-auto text-center space-y-8 relative">
-            <div className="inline-flex text-brand-300">
-              {[1, 2, 3, 4, 5].map(i => <Star key={i} className="w-6 h-6 fill-current" />)}
+          <div className="max-w-3xl mx-auto text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-display font-bold text-ink-900 mb-4">Comece em três passos</h2>
+            <p className="text-lg text-ink-500 font-light">Sem migração complicada. Sem treinamento longo.</p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+            <div className="text-center space-y-4">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl font-bold font-display">1</div>
+              <h3 className="text-lg font-bold text-ink-900">Cadastre seu hotel</h3>
+              <p className="text-sm text-ink-500 leading-relaxed">Crie a conta grátis e configure alas, valores e horários em minutos.</p>
             </div>
-            <h2 className="text-3xl md:text-5xl font-display font-bold text-ink-900 leading-tight">
-              "O Pawsada mudou a forma como gerenciamos tudo aqui. Os tutores ficam encantados com o Check-in e o Diário."
-            </h2>
-            <div className="flex items-center justify-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center font-bold text-lg">AL</div>
-              <div className="text-left">
-                <div className="font-bold text-ink-900">Amanda Lopes</div>
-                <div className="text-sm text-ink-500">Proprietária, Hotel Patinhas Felizes</div>
-              </div>
+            <div className="text-center space-y-4">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl font-bold font-display">2</div>
+              <h3 className="text-lg font-bold text-ink-900">Registre os hóspedes</h3>
+              <p className="text-sm text-ink-500 leading-relaxed">Fichas completas com fotos, vacinas e preferências. Tudo salvo na nuvem.</p>
+            </div>
+            <div className="text-center space-y-4">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center text-2xl font-bold font-display">3</div>
+              <h3 className="text-lg font-bold text-ink-900">Encante os tutores</h3>
+              <p className="text-sm text-ink-500 leading-relaxed">Envie o Diário do Pet com atualizações em tempo real pelo WhatsApp.</p>
             </div>
           </div>
         </div>
@@ -440,10 +448,6 @@ const LandingPage = () => {
       <section className="py-12 px-4">
         <div className="container mx-auto">
           <div className="bg-ink-900 rounded-[2.5rem] p-12 md:p-20 text-center relative overflow-hidden">
-            {/* Background glows */}
-            <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-brand-500/20 blur-[100px] rounded-full pointer-events-none"></div>
-            <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-blue-500/10 blur-[100px] rounded-full pointer-events-none"></div>
-
             <div className="relative z-10 max-w-3xl mx-auto space-y-8">
               <h2 className="text-4xl md:text-5xl font-bold text-white font-display">
                 Modernize seu hotel hoje mesmo
