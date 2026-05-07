@@ -153,7 +153,7 @@ export function QuickCheckinDialog({
                 setSearchTerm("");
                 inputRef.current?.focus();
               }}
-              className="rounded-full p-0.5 text-ink-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 hover:text-ink-600"
+              className="rounded-full p-1.5 text-ink-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 hover:text-ink-600 h-11 w-11 flex items-center justify-center md:h-8 md:w-8 md:p-0.5"
               aria-label="Limpar busca"
             >
               <X className="h-4 w-4" />

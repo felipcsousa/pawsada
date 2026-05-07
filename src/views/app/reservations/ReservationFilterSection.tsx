@@ -54,12 +54,12 @@ export function ReservationFilterSection({
                     aria-label="Buscar reservas por tutor ou pet"
                     value={localSearch}
                     onChange={(event) => setLocalSearch(event.target.value)}
-                    className="w-full rounded-lg border border-ink-200 bg-white py-2 pl-10 pr-10 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400 [&::-webkit-search-cancel-button]:hidden"
+                    className="h-11 w-full rounded-lg border border-ink-200 bg-white pl-10 pr-10 text-sm outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400 [&::-webkit-search-cancel-button]:hidden"
                 />
                 {localSearch && (
                     <button
                         onClick={() => handleClear(mobileInputRef)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full flex items-center justify-center h-11 w-11 -my-1.5 -mr-2 md:h-8 md:w-8 md:-my-0 md:-mr-0"
                         aria-label="Limpar busca"
                     >
                         <X className="h-4 w-4" aria-hidden="true" />
@@ -134,7 +134,7 @@ export function ReservationFilterSection({
                     {localSearch && (
                         <button
                             onClick={() => handleClear(desktopInputRef)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full flex items-center justify-center h-8 w-8"
                             aria-label="Limpar busca"
                         >
                             <X className="h-4 w-4" aria-hidden="true" />

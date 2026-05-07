@@ -75,7 +75,7 @@ export const AppShell = ({ children }: AppShellProps) => {
                       href={href}
                       aria-label={label}
                       className={cn(
-                        "relative flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-[10px] font-medium transition-all duration-200",
+                        "relative flex flex-col items-center gap-1 rounded-xl px-3 py-2.5 min-h-11 min-w-11 text-[10px] font-medium transition-all duration-200",
                         isActive ? "bg-brand-50 text-brand-600" : "text-ink-400 hover:text-ink-600 hover:bg-ink-50"
                       )}
                     >
@@ -94,7 +94,7 @@ export const AppShell = ({ children }: AppShellProps) => {
                   aria-expanded={isMoreOpen}
                   aria-label="Mais"
                   className={cn(
-                    "relative flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-[10px] font-medium transition-all duration-200",
+                    "relative flex flex-col items-center gap-1 rounded-xl px-3 py-2.5 min-h-11 min-w-11 text-[10px] font-medium transition-all duration-200",
                     isMoreOpen ? "bg-brand-50 text-brand-600" : "text-ink-400 hover:text-ink-600 hover:bg-ink-50"
                   )}
                   onClick={() => setIsMoreOpen(true)}

@@ -119,7 +119,7 @@ export default function ClientsPage() {
                             {searchQuery && (
                                 <button
                                     onClick={() => handleClear(desktopInputRef)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full flex items-center justify-center h-8 w-8"
                                     aria-label="Limpar busca"
                                 >
                                     <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -145,12 +145,12 @@ export default function ClientsPage() {
                         placeholder="Buscar por nome, telefone..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-9 pr-9 h-10 text-sm [&::-webkit-search-cancel-button]:hidden"
+                        className="pl-9 pr-9 h-11 md:h-10 text-sm [&::-webkit-search-cancel-button]:hidden"
                     />
                     {searchQuery && (
                         <button
                             onClick={() => handleClear(mobileInputRef)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 rounded-full flex items-center justify-center h-11 w-11 -my-1.5 -mr-2 md:h-8 md:w-8 md:-my-0 md:-mr-0"
                             aria-label="Limpar busca"
                         >
                             <X className="h-4 w-4" aria-hidden="true" />

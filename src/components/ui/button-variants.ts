@@ -13,10 +13,10 @@ export const buttonVariants = cva(
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 px-4 py-2 rounded-xl",
-        sm: "h-9 px-3 rounded-lg text-sm",
+        default: "h-11 md:h-10 px-4 py-2 rounded-xl",
+        sm: "h-11 md:h-9 px-3 rounded-lg text-sm",
         lg: "h-11 px-8 rounded-xl text-base",
-        icon: "h-10 w-10 rounded-xl",
+        icon: "h-11 w-11 md:h-10 md:w-10 rounded-xl",
       },
     },
     defaultVariants: {

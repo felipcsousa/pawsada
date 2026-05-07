@@ -329,7 +329,7 @@ export function NewReservationDrawer({
                     variant="ghost"
                     size="sm"
                     onClick={handleClearTutor}
-                    className="h-6 px-2 text-xs text-ink-500"
+                    className="md:h-6 px-2 text-xs text-ink-500"
                   >
                     Trocar
                   </Button>
@@ -401,7 +401,7 @@ export function NewReservationDrawer({
             <div className="inline-flex items-center rounded-full border border-ink-200 bg-white">
               <button
                 type="button"
-                className="h-8 w-8 rounded-l-full text-lg text-ink-500 transition hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-11 w-11 md:h-8 md:w-8 rounded-l-full text-lg text-ink-500 transition hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => setPetCount((current) => Math.max(1, current - 1))}
                 disabled={petCount <= 1}
                 aria-label="Diminuir quantidade de pets"
@@ -411,7 +411,7 @@ export function NewReservationDrawer({
               <span className="w-12 text-center text-base font-semibold text-ink-900">{petCount}</span>
               <button
                 type="button"
-                className="h-8 w-8 rounded-r-full text-lg text-ink-500 transition hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
+                className="h-11 w-11 md:h-8 md:w-8 rounded-r-full text-lg text-ink-500 transition hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2"
                 onClick={() => setPetCount((current) => current + 1)}
                 aria-label="Aumentar quantidade de pets"
               >

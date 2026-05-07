@@ -305,7 +305,7 @@ function NewClientForm({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-7 w-7 text-ink-400 hover:text-red-500"
+                                    className="h-11 w-11 md:h-7 md:w-7 text-ink-400 hover:text-red-500"
                                     onClick={() => handleRemovePet(index)}
                                     aria-label={`Remover pet ${index + 1}`}
                                 >

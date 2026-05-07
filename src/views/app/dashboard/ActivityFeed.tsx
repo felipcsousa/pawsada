@@ -20,7 +20,7 @@ export function ActivityFeed({ activities, emptyMessage = "Sem atividades regist
         <div className="flex h-full flex-col rounded-2xl border border-ink-100 bg-surface shadow-sm">
             <div className="flex items-center justify-between border-b border-ink-100 px-6 py-4">
                 <h3 className="font-semibold text-ink-900">Atividades Recentes</h3>
-                <Button variant="ghost" size="sm" className="h-8 text-xs text-ink-500 hover:text-ink-900">
+                <Button variant="ghost" size="sm" className="md:h-8 text-xs text-ink-500 hover:text-ink-900">
                     Ver tudo
                 </Button>
             </div>

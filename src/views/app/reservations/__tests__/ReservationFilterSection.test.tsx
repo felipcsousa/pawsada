@@ -91,4 +91,11 @@ describe("ReservationFilterSection", () => {
             expect(input).toHaveAttribute("type", "search");
         });
     });
+
+    it("keeps a 44px mobile search input hit area", () => {
+        render(<ReservationFilterSection {...defaultProps} />);
+
+        const inputs = screen.getAllByPlaceholderText("Buscar tutor ou pet...");
+        expect(inputs.some((input) => input.className.includes("h-11"))).toBe(true);
+    });
 });

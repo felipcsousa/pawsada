@@ -338,7 +338,7 @@ export default function CapacitySettings() {
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-10 w-10 text-ink-400"
+                      className="h-11 w-11 md:h-10 md:w-10 text-ink-400"
                       onClick={(event) => {
                         event.stopPropagation();
                         handleDeleteWing(wing.id);
@@ -460,7 +460,7 @@ export default function CapacitySettings() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="h-8 w-8 text-ink-400"
+                        className="h-11 w-11 md:h-8 md:w-8 text-ink-400"
                         onClick={(event) => {
                           event.stopPropagation();
                           handleDeleteWing(wing.id);
