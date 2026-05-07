@@ -2,7 +2,10 @@ import { useMemo } from "react";
 import { Check, User, Dog, ClipboardCheck, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-
+/**
+ * @deprecated Use OnboardingStepper + OnboardingHeader instead.
+ * The onboarding page is now full-bleed with a horizontal stepper.
+ */
 interface OnboardingSidebarProps {
     currentStep: number;
     completedSteps: number[];

@@ -12,6 +12,7 @@ type HotelRecord = Tables<"hotels">;
 
 interface OnboardingDataState {
   currentStep: 1 | 2 | 3;
+  currentSubStep: 1 | 2;
   completedSteps: number[];
 
   step1Data: Step1Data | null;
@@ -26,6 +27,7 @@ interface OnboardingDataState {
 
 const createDefaultData = (): OnboardingDataState => ({
   currentStep: 1,
+  currentSubStep: 1,
   completedSteps: [],
   step1Data: null,
   step2Data: null,
@@ -41,6 +43,7 @@ interface OnboardingState extends OnboardingDataState {
   ownerId: string | null;
 
   setCurrentStep: (step: 1 | 2 | 3) => void;
+  setCurrentSubStep: (subStep: 1 | 2) => void;
   markStepComplete: (step: number) => void;
   updateStep1Data: (data: Step1Data) => void;
   updateStep2Data: (data: Step2Data) => void;
@@ -130,7 +133,9 @@ export const useOnboardingStore = create<OnboardingState>()(
       ...createDefaultData(),
       ownerId: null,
 
-      setCurrentStep: (step) => set({ currentStep: step }),
+      setCurrentStep: (step) => set({ currentStep: step, currentSubStep: 1 }),
+
+      setCurrentSubStep: (subStep) => set({ currentSubStep: subStep }),
 
       markStepComplete: (step) =>
         set((state) => ({
@@ -240,6 +245,7 @@ export const useOnboardingStore = create<OnboardingState>()(
       })),
       partialize: (state) => ({
         currentStep: state.currentStep,
+        currentSubStep: state.currentSubStep,
         completedSteps: state.completedSteps,
         step1Data: state.step1Data,
         step2Data: state.step2Data,

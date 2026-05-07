@@ -16,22 +16,20 @@ jest.mock("@/domains/hotels", () => ({
   ...jest.requireActual("@/domains/hotels"),
   fetchHotelByOwner: jest.fn(),
 }));
-jest.mock("@/contexts/OnboardingExperienceContext", () => ({
-  useOnboardingExperience: () => ({
-    closeOnboardingModal: jest.fn(),
-  }),
+jest.mock("../steps/Step1aContact", () => ({
+  Step1aContact: () => <div data-testid="step-1a" />,
 }));
-jest.mock("@/components/onboarding/OnboardingSidebar", () => ({
-  OnboardingSidebar: () => <div data-testid="onboarding-sidebar" />,
-}));
-jest.mock("../steps/Step1Identity", () => ({
-  Step1Identity: () => <div data-testid="step-1" />,
+jest.mock("../steps/Step1bAddress", () => ({
+  Step1bAddress: () => <div data-testid="step-1b" />,
 }));
 jest.mock("../steps/Step2Species", () => ({
   Step2Species: () => <div data-testid="step-2" />,
 }));
-jest.mock("../steps/Step3Requirements", () => ({
-  Step3Requirements: () => <div data-testid="step-3" />,
+jest.mock("../steps/Step3aConfig", () => ({
+  Step3aConfig: () => <div data-testid="step-3a" />,
+}));
+jest.mock("../steps/Step3bReview", () => ({
+  Step3bReview: () => <div data-testid="step-3b" />,
 }));
 
 describe("Onboarding auth syncing", () => {
@@ -43,6 +41,7 @@ describe("Onboarding auth syncing", () => {
     (fetchHotelByOwner as jest.Mock).mockResolvedValue(null);
     (useOnboardingStore as jest.Mock).mockReturnValue({
       currentStep: 1,
+      currentSubStep: 1,
       completedSteps: [],
       syncOwner,
       hydrateFromServer,
@@ -76,9 +75,8 @@ describe("Onboarding auth syncing", () => {
 
     render(<Onboarding />);
 
-    // Should show step content, not the spinner
     expect(screen.queryByText("Carregando seus dados...")).not.toBeInTheDocument();
-    expect(screen.getByTestId("step-1")).toBeInTheDocument();
+    expect(screen.getByTestId("step-1a")).toBeInTheDocument();
   });
 
   it("shows spinner while auth is loading", () => {

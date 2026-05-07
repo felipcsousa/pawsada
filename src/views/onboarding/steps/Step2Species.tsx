@@ -20,7 +20,7 @@ type Step2SpeciesProps = {
 
 export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
   const router = useRouter();
-  const { step2Data, updateStep2Data, setCurrentStep, markStepComplete } = useOnboardingStore();
+  const { step2Data, updateStep2Data, setCurrentStep, setCurrentSubStep, markStepComplete } = useOnboardingStore();
   const [isSaving, setIsSaving] = useState(false);
 
   const { control, handleSubmit, formState: { errors, isSubmitting }, watch, setValue, getValues } = useForm<Step2Data>({
@@ -55,6 +55,7 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
   const handleBack = () => {
     const values = getValues();
     updateStep2Data(values);
+    setCurrentSubStep(2);
     setCurrentStep(1);
   };
 
@@ -85,17 +86,17 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
 
 
   return (
-    <div className="space-y-8">
-      <div className="text-center">
-        <h2 className="text-2xl md:text-3xl font-display font-bold text-ink-900 mb-2">
+    <div className="space-y-6">
+      <div className="text-left">
+        <h2 className="text-2xl font-display font-bold text-ink-900 mb-1">
           Quais pets seu hotel aceita?
         </h2>
-        <p className="text-base text-ink-500 font-light">
+        <p className="text-sm text-ink-500 font-light">
           Escolha as espécies e portes atendidos. Isso ajuda a filtrar pedidos e comunicar expectativas.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         {/* Species Selection */}
         <fieldset className="space-y-4 border-none p-0" aria-describedby={errors.acceptsDogs ? "species-error" : undefined}>
           <legend className="text-sm font-medium text-ink-900">
@@ -246,7 +247,7 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
         </div>
 
         {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-6">
+        <div className="flex flex-col sm:flex-row gap-3 pt-4">
           <Button
             type="button"
             variant="outline"

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import Onboarding from "@/views/onboarding/Onboarding";
@@ -6,7 +6,7 @@ import Onboarding from "@/views/onboarding/Onboarding";
 export default function OnboardingPage() {
   return (
     <RequireAuth>
-      <Onboarding variant="page" />
+      <Onboarding />
     </RequireAuth>
   );
 }

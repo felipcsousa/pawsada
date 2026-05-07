@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import Onboarding from "../Onboarding";
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboardingStore } from "@/hooks/useOnboardingStore";
@@ -10,6 +10,7 @@ const syncOwner = jest.fn();
 const hydrateFromServer = jest.fn();
 const useOnboardingStoreMock = {
   currentStep: 1,
+  currentSubStep: 1,
   completedSteps: [],
   syncOwner,
   hydrateFromServer,
@@ -25,13 +26,17 @@ jest.mock("@/domains/hotels", () => ({
   ...jest.requireActual("@/domains/hotels"),
   fetchHotelByOwner: jest.fn(),
 }));
-jest.mock("@/components/onboarding/OnboardingSidebar", () => ({
-  OnboardingSidebar: () => <div data-testid="onboarding-sidebar" />,
+jest.mock("../steps/Step1aContact", () => ({
+  Step1aContact: ({ onExit }: { onExit?: () => void }) => (
+    <div data-testid="step-1a">
+      <button onClick={onExit} data-testid="exit-step-1a">Exit Step 1a</button>
+    </div>
+  ),
 }));
-jest.mock("../steps/Step1Identity", () => ({
-  Step1Identity: ({ onExit }: { onExit?: () => void }) => (
-    <div data-testid="step-1">
-      <button onClick={onExit} data-testid="exit-step-1">Exit Step 1</button>
+jest.mock("../steps/Step1bAddress", () => ({
+  Step1bAddress: ({ onExit }: { onExit?: () => void }) => (
+    <div data-testid="step-1b">
+      <button onClick={onExit} data-testid="exit-step-1b">Exit Step 1b</button>
     </div>
   ),
 }));
@@ -42,10 +47,17 @@ jest.mock("../steps/Step2Species", () => ({
     </div>
   ),
 }));
-jest.mock("../steps/Step3Requirements", () => ({
-  Step3Requirements: ({ onExit }: { onExit?: () => void }) => (
-    <div data-testid="step-3">
-      <button onClick={onExit} data-testid="exit-step-3">Exit Step 3</button>
+jest.mock("../steps/Step3aConfig", () => ({
+  Step3aConfig: ({ onExit }: { onExit?: () => void }) => (
+    <div data-testid="step-3a">
+      <button onClick={onExit} data-testid="exit-step-3a">Exit Step 3a</button>
+    </div>
+  ),
+}));
+jest.mock("../steps/Step3bReview", () => ({
+  Step3bReview: ({ onExit }: { onExit?: () => void }) => (
+    <div data-testid="step-3b">
+      <button onClick={onExit} data-testid="exit-step-3b">Exit Step 3b</button>
     </div>
   ),
 }));
@@ -55,43 +67,43 @@ const mockRouter = {
   replace: jest.fn(),
 } as const;
 
-function renderOnboarding(variant?: "page" | "modal") {
+function renderOnboarding() {
   return render(
     <AppRouterContext.Provider value={mockRouter as AppRouterInstance}>
-      <Onboarding variant={variant} />
+      <Onboarding />
     </AppRouterContext.Provider>
   );
 }
 
-describe("Onboarding page variant – exit navigates to /today", () => {
+describe("Onboarding – exit navigates to /today", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (fetchHotelByOwner as jest.Mock).mockResolvedValue(null);
     (useOnboardingStore as jest.Mock).mockReturnValue(useOnboardingStoreMock);
   });
 
-  it("exits to /today when clicking exit on step 1 (page variant)", async () => {
+  it("exits to /today when clicking exit on step 1a", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: null, loading: false });
 
-    renderOnboarding("page");
+    renderOnboarding();
 
     await waitFor(() => {
-      expect(screen.getByTestId("step-1")).toBeInTheDocument();
+      expect(screen.getByTestId("step-1a")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByTestId("exit-step-1"));
+    fireEvent.click(screen.getByTestId("exit-step-1a"));
 
     expect(mockRouter.push).toHaveBeenCalledWith("/today");
   });
 
-  it("exits to /today when clicking exit on step 2 (page variant)", async () => {
+  it("exits to /today when clicking exit on step 2", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: null, loading: false });
     (useOnboardingStore as jest.Mock).mockReturnValue({
       ...useOnboardingStoreMock,
       currentStep: 2,
     });
 
-    renderOnboarding("page");
+    renderOnboarding();
 
     await waitFor(() => {
       expect(screen.getByTestId("step-2")).toBeInTheDocument();
@@ -102,23 +114,21 @@ describe("Onboarding page variant – exit navigates to /today", () => {
     expect(mockRouter.push).toHaveBeenCalledWith("/today");
   });
 
-  it("exits to /today when clicking exit on step 3 (page variant)", async () => {
+  it("exits to /today when clicking exit on step 3a", async () => {
     (useAuth as jest.Mock).mockReturnValue({ user: null, loading: false });
     (useOnboardingStore as jest.Mock).mockReturnValue({
       ...useOnboardingStoreMock,
       currentStep: 3,
     });
 
-    renderOnboarding("page");
+    renderOnboarding();
 
     await waitFor(() => {
-      expect(screen.getByTestId("step-3")).toBeInTheDocument();
+      expect(screen.getByTestId("step-3a")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByTestId("exit-step-3"));
+    fireEvent.click(screen.getByTestId("exit-step-3a"));
 
     expect(mockRouter.push).toHaveBeenCalledWith("/today");
   });
 });
-
-import { fireEvent } from "@testing-library/react";
