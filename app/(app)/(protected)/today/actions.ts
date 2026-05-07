@@ -49,11 +49,12 @@ export async function createInternalReservation(rawInput: unknown) {
 }
 
 export async function searchTutorsAction(hotelId: string, query: string) {
-  const { hotel } = await requireHotelOwner(hotelId);
+  const { hotel, serverClient } = await requireHotelOwner(hotelId);
 
   return searchTutors({
     hotelId: hotel.id,
     query,
     limit: 10,
+    client: serverClient,
   });
 }
