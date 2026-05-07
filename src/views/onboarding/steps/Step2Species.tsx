@@ -76,7 +76,7 @@ export function Step2Species({ onFlushDraft, onExit }: Step2SpeciesProps) {
       if (onExit) {
         onExit();
       } else {
-        router.push('/today');
+        router.push('/onboarding');
       }
     } else {
       toast.error(result.error || 'Erro ao salvar. Tente novamente.');

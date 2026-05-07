@@ -5,6 +5,9 @@ import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import { fetchHotelByOwner } from "@/domains/hotels";
 
 jest.mock("@/hooks/useAuth");
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: jest.fn() }),
+}));
 jest.mock("@/hooks/useOnboardingStore");
 jest.mock("@/hooks/useOnboardingAutosave", () => ({
   useOnboardingAutosave: () => ({ flushPending: jest.fn() }),

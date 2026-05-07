@@ -190,7 +190,7 @@ export function Step1Identity({ onFlushDraft, onExit }: Step1IdentityProps) {
       if (onExit) {
         onExit();
       } else {
-        router.push('/today');
+        router.push('/onboarding');
       }
     } else {
       toast.error(result.error || 'Erro ao salvar. Tente novamente.');

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { OnboardingSidebar } from "@/components/onboarding/OnboardingSidebar";
 import { useOnboardingStore } from "@/domains/onboarding";
@@ -19,7 +20,22 @@ type OnboardingProps = {
 };
 
 export default function Onboarding({ variant = "page" }: OnboardingProps) {
-  const { closeOnboardingModal } = useOnboardingExperience();
+  const router = useRouter();
+  const isModalVariant = variant === "modal";
+
+  // In modal variant, use the experience context to close the modal.
+  // In page variant, navigate away (e.g., to /today) on exit.
+  let closeOnboardingModal: () => void;
+  try {
+    const experience = useOnboardingExperience();
+    closeOnboardingModal = isModalVariant
+      ? experience.closeOnboardingModal
+      : () => router.push("/today");
+  } catch {
+    // Context not available (e.g., onboarding route page outside protected layout)
+    closeOnboardingModal = () => router.push("/today");
+  }
+
   const { user, loading } = useAuth();
   const {
     currentStep,
@@ -62,10 +78,6 @@ export default function Onboarding({ variant = "page" }: OnboardingProps) {
     }
     loadDraft();
   }, [loading, user?.id, step1Data, hydrateFromServer]);
-
-
-  // Determine layout classes based on variant
-  const isModalVariant = variant === "modal";
 
   // For the page variant, we want a centered container.
   // For the modal variant, we might already be inside a dialog, so we just fill it.

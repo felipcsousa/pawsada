@@ -175,7 +175,7 @@ export function Step3Requirements({ onExit, onFlushDraft }: Step3RequirementsPro
     if (onExit) {
       onExit();
     } else {
-      router.push('/today');
+      router.push('/onboarding');
     }
   };
 

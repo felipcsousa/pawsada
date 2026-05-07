@@ -1,8 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { format } from "date-fns";
-import { Circle, CheckCircle2 } from "lucide-react";
 import { DashboardHeader } from "../dashboard/DashboardHeader";
 import { StatsHero } from "../dashboard/StatsHero";
 import { KpiGrid } from "../dashboard/KpiGrid";
@@ -12,13 +12,11 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { type ReservationRecord } from "@/domains/reservations";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
-import { useOnboardingExperience } from "@/contexts/OnboardingExperienceContext";
-import { cn } from "@/lib/utils";
-import { useOnboardingStore } from "@/hooks/useOnboardingStore";
 import { getActivitySinceIso, getWeekRangeForToday } from "./utils";
 import { PendingStayAction, SignaturePayload } from "../reservations/types";
 import { StayActionDialog } from "../reservations/StayActionDialog";
 import { Analytics } from "@/domains/platform/analytics";
+import { useOnboardingStore } from "@/domains/onboarding";
 import { useTodayPageData } from "./hooks";
 import { useTodayScreenState } from "./screenState";
 import { useTodayViewModel } from "./viewModel";
@@ -98,6 +96,7 @@ const TodayPage = () => {
   const { user } = useAuth();
   const { toast: hookToast } = useToast();
   const screenState = useTodayScreenState();
+  const setCurrentOnboardingStep = useOnboardingStore((state) => state.setCurrentStep);
 
   const { startIso: weekStartIso, endIso: weekEndIso } = useMemo(() => getWeekRangeForToday(), []);
   const activitySinceIso = useMemo(() => getActivitySinceIso(), []);
@@ -134,31 +133,34 @@ const TodayPage = () => {
     todayIso,
   });
 
-  const {
-    hotel: onboardingHotel,
-    hasDraft,
-    hasPublishedHotel,
-    loading: onboardingStatusLoading,
-    tasks: onboardingTasks,
-    readyToPublish,
-    error: onboardingStatusError,
+    const {
+      hotel: onboardingHotel,
+      hasPublishedHotel,
+      tasks,
+      loading: onboardingStatusLoading,
+      readyToPublish,
+      error: onboardingStatusError,
     refetch: refetchOnboardingStatus,
   } = useOnboardingStatus();
-  const { openOnboardingModal } = useOnboardingExperience();
-  const setCurrentOnboardingStep = useOnboardingStore((state) => state.setCurrentStep);
   const activeHotelRecord = hotelRecord ?? onboardingHotel;
-  const shouldShowOnboardingBanner =
+  const shouldShowSetupReminder =
     !onboardingStatusLoading && !hasPublishedHotel && !onboardingStatusError;
-  const bannerTitle = readyToPublish
-    ? "Tudo pronto para publicar"
-    : hasDraft
-      ? "Retome de onde parou"
-      : "Complete seu cadastro em 3 passos";
-  const bannerDescription = readyToPublish
-    ? "Revise os dados e publique sua página para liberar reservas."
-    : hasDraft
-      ? "Finalize os itens abaixo para publicar sua página pública."
-      : "Preencha as informações essenciais para liberar reservas e a página pública.";
+
+  const handleSetupReminderClick = () => {
+    if (readyToPublish) {
+      setCurrentOnboardingStep(3);
+      return;
+    }
+
+    const firstPendingTask = tasks.find((task) => !task.done)?.key;
+    const nextStepByTaskKey: Record<string, 1 | 2 | 3> = {
+      identity: 1,
+      species: 2,
+      publicPage: 3,
+    };
+
+    setCurrentOnboardingStep(nextStepByTaskKey[firstPendingTask ?? "identity"] ?? 1);
+  };
 
   const handleNewBooking = () => {
     if (!activeHotelRecord) {
@@ -209,20 +211,6 @@ const TodayPage = () => {
     });
   };
 
-  const handleOnboardingCta = () => {
-    const stepByTask: Record<string, 1 | 2 | 3> = {
-      identity: 1,
-      species: 2,
-      publicPage: 3,
-    };
-    const targetTask = readyToPublish
-      ? onboardingTasks.find((task) => task.key === "publicPage")
-      : onboardingTasks.find((task) => !task.done) ?? onboardingTasks[0];
-    const nextStep = targetTask ? stepByTask[targetTask.key] ?? 1 : 1;
-    setCurrentOnboardingStep(nextStep);
-    openOnboardingModal();
-  };
-
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 pb-10 pt-6 lg:px-8 lg:py-10">
 
@@ -240,68 +228,27 @@ const TodayPage = () => {
         </section>
       )}
 
-      {shouldShowOnboardingBanner && (
+      {shouldShowSetupReminder && (
         <section className="rounded-3xl border border-brand-200 bg-white/90 px-6 py-5 shadow-e2">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">Onboarding</p>
-              <h2 className="mt-1 text-2xl font-display font-semibold text-ink-900">{bannerTitle}</h2>
-              <p className="mt-2 text-sm text-ink-600">{bannerDescription}</p>
-            </div>
-            <div className="flex flex-col gap-1 lg:items-end">
-              <Button onClick={handleOnboardingCta}>
-                {readyToPublish ? "Publicar agora" : hasDraft ? "Retomar onboarding" : "Começar agora"}
-              </Button>
-              <p className="text-xs text-ink-500">
+              <p className="text-sm font-semibold text-ink-900">
                 {readyToPublish
-                  ? "A revisão e a publicação acontecem aqui mesmo."
-                  : "Vamos guiá-lo passo a passo dentro do produto."}
+                  ? "Tudo pronto para publicar"
+                  : "Complete a configuração do seu hotel"}
+              </p>
+              <p className="mt-1 text-sm text-ink-600">
+                {readyToPublish
+                  ? "Revise os dados e publique sua página para liberar reservas."
+                  : "Preencha as informações essenciais para liberar reservas e a página pública."}
               </p>
             </div>
+            <Button asChild>
+              <Link href="/onboarding" onClick={handleSetupReminderClick}>
+                {readyToPublish ? "Publicar agora" : "Continuar configuração"}
+              </Link>
+            </Button>
           </div>
-          {readyToPublish ? (
-            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-success/40 bg-success/5 p-5">
-              <CheckCircle2 className="h-6 w-6 text-success" aria-hidden="true" />
-              <div>
-                <p className="text-sm font-semibold text-ink-900">Seu cadastro está completo.</p>
-                <p className="mt-1 text-sm text-ink-600">
-                  Clique em &quot;Publicar agora&quot; para colocar sua página no ar.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-5 grid gap-3 md:grid-cols-3">
-              {onboardingTasks.map((task) => (
-                <div
-                  key={task.key}
-                  className={cn(
-                    "rounded-2xl border p-4",
-                    task.done ? "border-success/40 bg-success/5" : "border-ink-100 bg-ink-50/60",
-                  )}
-                >
-                  <div className="flex items-start gap-3">
-                    {task.done ? (
-                      <CheckCircle2 className="mt-0.5 h-5 w-5 text-success" aria-hidden="true" />
-                    ) : (
-                      <Circle className="mt-0.5 h-5 w-5 text-ink-300" aria-hidden="true" />
-                    )}
-                    <div>
-                      <p className="text-sm font-semibold text-ink-900">{task.title}</p>
-                      <p className="mt-1 text-xs text-ink-500">{task.description}</p>
-                      <p
-                        className={cn(
-                          "mt-2 text-xs font-medium",
-                          task.done ? "text-success" : "text-amber-600",
-                        )}
-                      >
-                        {task.done ? "Concluído" : "Pendente"}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </section>
       )}
 
