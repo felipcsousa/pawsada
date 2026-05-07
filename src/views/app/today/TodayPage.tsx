@@ -6,9 +6,6 @@ import { Circle, CheckCircle2 } from "lucide-react";
 import { DashboardHeader } from "../dashboard/DashboardHeader";
 import { StatsHero } from "../dashboard/StatsHero";
 import { KpiGrid } from "../dashboard/KpiGrid";
-import { TimelineCarousel } from "../dashboard/TimelineCarousel";
-import { ActivityFeed } from "../dashboard/ActivityFeed";
-import { OccupancyChart } from "../dashboard/OccupancyChart";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
@@ -32,6 +29,69 @@ const NewReservationDrawer = dynamic(() =>
 );
 const QuickCheckinDialog = dynamic(() =>
   import("./QuickCheckinDialog").then((mod) => mod.QuickCheckinDialog)
+);
+
+// Defer below-fold chart to isolate recharts from initial bundle (~100 kB)
+const OccupancyChart = dynamic(() =>
+  import("../dashboard/OccupancyChart").then((mod) => mod.OccupancyChart),
+  {
+    loading: () => (
+      <div className="flex min-h-[320px] w-full flex-col justify-between rounded-2xl border border-ink-100 bg-surface p-6 shadow-sm">
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <Skeleton className="h-5 w-36 rounded-full" />
+            <Skeleton className="mt-2 h-4 w-48 rounded-full" />
+          </div>
+          <div className="flex gap-3">
+            <Skeleton className="h-4 w-16 rounded-full" />
+            <Skeleton className="h-4 w-12 rounded-full" />
+          </div>
+        </div>
+        <Skeleton className="h-48 w-full rounded-2xl" />
+      </div>
+    ),
+  }
+);
+
+// Defer activity feed (below fold, non-critical)
+const ActivityFeed = dynamic(() =>
+  import("../dashboard/ActivityFeed").then((mod) => mod.ActivityFeed),
+  {
+    loading: () => (
+      <div className="flex h-full flex-col rounded-2xl border border-ink-100 bg-surface p-6 shadow-sm">
+        <div className="flex items-center justify-between border-b border-ink-100 pb-4">
+          <Skeleton className="h-5 w-36 rounded-full" />
+          <Skeleton className="h-8 w-16 rounded-full" />
+        </div>
+        <div className="mt-4 space-y-4">
+          {[0, 1, 2].map((key) => (
+            <div key={key} className="space-y-2">
+              <Skeleton className="h-4 w-2/3 rounded-full" />
+              <Skeleton className="h-3 w-full rounded-full" />
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+  }
+);
+
+// Defer timeline carousel (below fold)
+const TimelineCarousel = dynamic(() =>
+  import("../dashboard/TimelineCarousel").then((mod) => mod.TimelineCarousel),
+  {
+    loading: () => (
+      <div className="w-full">
+        <div className="mb-4 flex items-center justify-between px-1">
+          <Skeleton className="h-4 w-28 rounded-full" />
+          <Skeleton className="h-3 w-16 rounded-full" />
+        </div>
+        <div className="flex h-32 w-full items-center justify-center rounded-2xl border border-dashed border-ink-200 bg-ink-50/50">
+          <Skeleton className="h-4 w-32 rounded-full" />
+        </div>
+      </div>
+    ),
+  }
 );
 
 const TodayPage = () => {
