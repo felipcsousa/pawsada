@@ -1,7 +1,3 @@
 ## 2026-05-02 - [Input Input Purpose & Contextual Keyboards]
 **Learning:** Native `<Input>` components within the `NewReservationDrawer` relying heavily on placeholders for spacing must have explicit `aria-label` tags for screen readers when visible `<Label>` tags act more as section headers than direct 1:1 mappings. Additionally, adding `type="tel"` to phone inputs summons the correct numeric keyboard on mobile devices, providing an invisible but highly effective UX improvement.
 **Action:** Always verify `type` attributes for specific data entry fields (like `tel` or `email`) and explicitly provide `aria-label` when visible labels serve as group headers.
-
-## 2026-05-06 - [Explicit Focus States for Custom Interactive Components]
-**Learning:** Custom interactive components like links acting as buttons or custom accordion toggles (e.g., in `LandingFaq.tsx` and `Navbar.tsx`) often lack explicit focus indicators, making keyboard navigation difficult or impossible to track visually. Native elements rely on browser defaults, but styled components require explicit styling.
-**Action:** Always verify keyboard navigation (`Tab`) visibility and explicitly apply focus utility classes (e.g., `focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2`) to all interactive elements, especially custom links, icon buttons, and toggleable components.

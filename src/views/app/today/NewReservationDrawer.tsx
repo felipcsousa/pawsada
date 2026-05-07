@@ -426,20 +426,28 @@ export function NewReservationDrawer({
           <div className="text-sm font-semibold text-ink-700">Pets nesta reserva</div>
           <p className="mt-2 text-xs text-ink-500">Preencha os nomes para facilitar o atendimento.</p>
           <div className="mt-4 space-y-2">
-            {petForms.map((value, index) => (
-              <Input
-                key={`pet-${index}`}
-                value={value}
-                onChange={(event) =>
-                  setPetForms((current) => {
-                    const next = [...current];
-                    next[index] = event.target.value;
-                    return next;
-                  })
-                }
-                placeholder={`Nome do pet ${index + 1}`}
-              />
-            ))}
+            {petForms.map((value, index) => {
+              const inputId = `today-pet-name-${index}`;
+              return (
+                <div key={inputId} className="space-y-1">
+                  <Label htmlFor={inputId}>
+                    Pet {index + 1}
+                  </Label>
+                  <Input
+                    id={inputId}
+                    value={value}
+                    onChange={(event) =>
+                      setPetForms((current) => {
+                        const next = [...current];
+                        next[index] = event.target.value;
+                        return next;
+                      })
+                    }
+                    placeholder="Nome do pet"
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
