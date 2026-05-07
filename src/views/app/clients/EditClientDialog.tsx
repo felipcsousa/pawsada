@@ -2,21 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-    SheetDescription,
-    SheetFooter,
-} from "@/components/ui/sheet";
-import {
-    Drawer,
-    DrawerContent,
-    DrawerHeader,
-    DrawerTitle,
-    DrawerDescription,
-} from "@/components/ui/drawer";
+import { ResponsiveSurface } from "@/components/ui/responsive-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,7 +11,6 @@ import { Loader2 } from "lucide-react";
 import { updateClientAction, type UpdateClientInput } from "@/domains/clients/actions";
 import { toast } from "sonner";
 import type { ClientWithPets } from "@/domains/clients";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { clientKeys } from "@/domains/clients";
 
 interface EditClientDialogProps {
@@ -35,38 +20,16 @@ interface EditClientDialogProps {
 }
 
 export function EditClientDialog({ client, open, onOpenChange }: EditClientDialogProps) {
-    const isMobile = useIsMobile();
-
-    if (isMobile) {
-        return (
-            <Drawer open={open} onOpenChange={onOpenChange}>
-                <DrawerContent className="max-h-[90vh]">
-                    <div className="overflow-y-auto px-4 pb-8">
-                        <DrawerHeader className="px-0 mb-4">
-                            <DrawerTitle>Editar Cliente</DrawerTitle>
-                            <DrawerDescription>
-                                Atualize as informações do tutor. O WhatsApp não pode ser alterado.
-                            </DrawerDescription>
-                        </DrawerHeader>
-                        <EditClientForm client={client} open={open} onOpenChange={onOpenChange} />
-                    </div>
-                </DrawerContent>
-            </Drawer>
-        );
-    }
-
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="w-full sm:max-w-md overflow-y-auto">
-                <SheetHeader className="mb-6">
-                    <SheetTitle>Editar Cliente</SheetTitle>
-                    <SheetDescription>
-                        Atualize as informações do tutor. O WhatsApp não pode ser alterado.
-                    </SheetDescription>
-                </SheetHeader>
-                <EditClientForm client={client} open={open} onOpenChange={onOpenChange} />
-            </SheetContent>
-        </Sheet>
+        <ResponsiveSurface
+            open={open}
+            onOpenChange={onOpenChange}
+            title="Editar Cliente"
+            description="Atualize as informações do tutor. O WhatsApp não pode ser alterado."
+            desktopVariant="sheet"
+        >
+            <EditClientForm client={client} open={open} onOpenChange={onOpenChange} />
+        </ResponsiveSurface>
     );
 }
 

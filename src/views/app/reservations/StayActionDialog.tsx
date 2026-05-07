@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { ResponsiveSurface } from "@/components/ui/responsive-surface";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -182,9 +180,6 @@ export function StayActionDialog({
     (action === "check_out" && (checkOutDateInvalid || checkOutTimestampInvalid || finalAmountInvalid)) ||
     (action === "no_show" && noShowDateInvalid) ||
     (requiresNote && !note.trim());
-
-  // MUST be called before any early returns (Rules of Hooks)
-  const isMobile = useIsMobile();
 
   if (!pendingAction || !reservation || !action) return null;
 
@@ -370,53 +365,17 @@ export function StayActionDialog({
     </>
   );
 
-  // Mobile: Bottom Drawer
-  if (isMobile) {
-    return (
-      <>
-        <Drawer open={Boolean(pendingAction)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-          <DrawerContent className="max-h-[90vh] rounded-t-3xl flex flex-col">
-            <DrawerHeader className="px-6 pt-6 pb-2 shrink-0 text-left">
-              <DrawerTitle>{actionTitle}</DrawerTitle>
-              <DrawerDescription>{actionDescription}</DrawerDescription>
-            </DrawerHeader>
-            <div className="flex-1 overflow-y-auto px-6 pb-6">
-              {formContent}
-            </div>
-            <DrawerFooter className="border-t border-ink-100 px-6 py-4 shrink-0 gap-2">
-              {footerContent}
-            </DrawerFooter>
-          </DrawerContent>
-        </Drawer>
-        <SignatureCaptureSurface
-          open={isSignatureSurfaceOpen}
-          onOpenChange={setIsSignatureSurfaceOpen}
-          signatureKind={action as "check_in" | "check_out"}
-          signerName={reservation.tutor_name}
-          onSave={(data) => {
-            setSignatureData(data);
-            setIsSignatureSurfaceOpen(false);
-          }}
-        />
-      </>
-    );
-  }
-
-  // Desktop: Dialog
   return (
     <>
-      <Dialog open={Boolean(pendingAction)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-        <DialogContent className="rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>{actionTitle}</DialogTitle>
-            <DialogDescription>{actionDescription}</DialogDescription>
-          </DialogHeader>
-          {formContent}
-          <DialogFooter className="gap-2 pt-2">
-            {footerContent}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ResponsiveSurface
+        open={Boolean(pendingAction)}
+        onOpenChange={(nextOpen) => !nextOpen && onClose()}
+        title={actionTitle}
+        description={actionDescription}
+        footer={footerContent}
+      >
+        {formContent}
+      </ResponsiveSurface>
       <SignatureCaptureSurface
         open={isSignatureSurfaceOpen}
         onOpenChange={setIsSignatureSurfaceOpen}

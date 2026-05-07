@@ -2,20 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-    SheetDescription,
-} from "@/components/ui/sheet";
-import {
-    Drawer,
-    DrawerContent,
-    DrawerHeader,
-    DrawerTitle,
-    DrawerDescription,
-} from "@/components/ui/drawer";
+import { ResponsiveSurface } from "@/components/ui/responsive-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,7 +16,6 @@ import {
 } from "@/domains/clients/actions";
 import { toast } from "sonner";
 import type { Pet } from "@/domains/clients";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { clientKeys } from "@/domains/clients";
 
 interface PetFormDialogProps {
@@ -40,43 +26,22 @@ interface PetFormDialogProps {
 }
 
 export function PetFormDialog({ tutorId, pet, open, onOpenChange }: PetFormDialogProps) {
-    const isMobile = useIsMobile();
     const isEditing = Boolean(pet);
 
-    if (isMobile) {
-        return (
-            <Drawer open={open} onOpenChange={onOpenChange}>
-                <DrawerContent className="max-h-[90vh]">
-                    <div className="overflow-y-auto px-4 pb-8">
-                        <DrawerHeader className="px-0 mb-4">
-                            <DrawerTitle>{isEditing ? "Editar Pet" : "Adicionar Pet"}</DrawerTitle>
-                            <DrawerDescription>
-                                {isEditing
-                                    ? "Atualize as informações do pet."
-                                    : "Adicione um novo pet para este tutor."}
-                            </DrawerDescription>
-                        </DrawerHeader>
-                        <PetForm tutorId={tutorId} pet={pet} open={open} onOpenChange={onOpenChange} />
-                    </div>
-                </DrawerContent>
-            </Drawer>
-        );
-    }
-
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="w-full sm:max-w-md overflow-y-auto">
-                <SheetHeader className="mb-6">
-                    <SheetTitle>{isEditing ? "Editar Pet" : "Adicionar Pet"}</SheetTitle>
-                    <SheetDescription>
-                        {isEditing
-                            ? "Atualize as informações do pet."
-                            : "Adicione um novo pet para este tutor."}
-                    </SheetDescription>
-                </SheetHeader>
-                <PetForm tutorId={tutorId} pet={pet} open={open} onOpenChange={onOpenChange} />
-            </SheetContent>
-        </Sheet>
+        <ResponsiveSurface
+            open={open}
+            onOpenChange={onOpenChange}
+            title={isEditing ? "Editar Pet" : "Adicionar Pet"}
+            description={
+                isEditing
+                    ? "Atualize as informações do pet."
+                    : "Adicione um novo pet para este tutor."
+            }
+            desktopVariant="sheet"
+        >
+            <PetForm tutorId={tutorId} pet={pet} open={open} onOpenChange={onOpenChange} />
+        </ResponsiveSurface>
     );
 }
 

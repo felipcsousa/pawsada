@@ -1,23 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { ResponsiveSurface } from "@/components/ui/responsive-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,7 +37,6 @@ export function SignatureCaptureSurface({
   signerName,
   onSave,
 }: SignatureCaptureSurfaceProps) {
-  const isMobile = useIsMobile();
   const padRef = useRef<SignaturePadHandle>(null);
   const [name, setName] = useState(signerName ?? "");
   const [hasSignature, setHasSignature] = useState(false);
@@ -103,34 +86,7 @@ export function SignatureCaptureSurface({
 
   const canSave = hasSignature && name.trim().length > 0;
 
-  const bodyContent = (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <Label htmlFor="signature-name">Nome do responsavel</Label>
-        <Input
-          id="signature-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Nome completo"
-          autoComplete="off"
-        />
-      </div>
-
-      <SignaturePad
-        ref={padRef}
-        onChange={setHasSignature}
-        height={200}
-      />
-
-      <div className="rounded-xl border border-ink-100 bg-ink-50/60 px-3 py-2">
-        <p className="text-[11px] leading-relaxed text-ink-500">
-          {consentText}
-        </p>
-      </div>
-    </div>
-  );
-
-  const footerContent = (
+  const footer = (
     <>
       <Button
         type="button"
@@ -151,37 +107,38 @@ export function SignatureCaptureSurface({
     </>
   );
 
-  if (isMobile) {
-    return (
-      <Drawer open={open} onOpenChange={handleOpenChange}>
-        <DrawerContent className="max-h-[92vh] rounded-t-3xl flex flex-col">
-          <DrawerHeader className="px-6 pt-6 pb-2 shrink-0 text-left">
-            <DrawerTitle>{title}</DrawerTitle>
-            <DrawerDescription>{description}</DrawerDescription>
-          </DrawerHeader>
-          <div className="flex-1 overflow-y-auto px-6 pb-6">
-            {bodyContent}
-          </div>
-          <DrawerFooter className="border-t border-ink-100 px-6 py-4 shrink-0 gap-2">
-            {footerContent}
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="rounded-2xl">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        {bodyContent}
-        <DialogFooter className="gap-2 pt-2">
-          {footerContent}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ResponsiveSurface
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={title}
+      description={description}
+      footer={footer}
+    >
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <Label htmlFor="signature-name">Nome do responsavel</Label>
+          <Input
+            id="signature-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Nome completo"
+            autoComplete="off"
+          />
+        </div>
+
+        <SignaturePad
+          ref={padRef}
+          onChange={setHasSignature}
+          height={200}
+        />
+
+        <div className="rounded-xl border border-ink-100 bg-ink-50/60 px-3 py-2">
+          <p className="text-[11px] leading-relaxed text-ink-500">
+            {consentText}
+          </p>
+        </div>
+      </div>
+    </ResponsiveSurface>
   );
 }

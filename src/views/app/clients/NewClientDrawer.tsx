@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter } from "@/components/ui/drawer";
+import { ResponsiveSurface } from "@/components/ui/responsive-surface";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MaskedInput } from "@/components/ui/masked-input";
@@ -13,7 +12,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, Trash2, Dog, Cat, Loader2 } from "lucide-react";
 import { createClientAction, type CreateClientInput } from "@/domains/clients/actions";
 import { toast } from "sonner";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { clientKeys } from "@/domains/clients";
 
 type PetDraft = {
@@ -28,7 +26,6 @@ interface NewClientDrawerProps {
 }
 
 export function NewClientDrawer({ open, onOpenChange }: NewClientDrawerProps) {
-    const isMobile = useIsMobile();
     const [fullName, setFullName] = useState("");
     const [whatsapp, setWhatsapp] = useState("");
     const [email, setEmail] = useState("");
@@ -57,66 +54,31 @@ export function NewClientDrawer({ open, onOpenChange }: NewClientDrawerProps) {
         setPets(updated);
     };
 
-    if (isMobile) {
-        return (
-            <Drawer open={open} onOpenChange={onOpenChange}>
-                <DrawerContent className="max-h-[90vh]">
-                    <div className="overflow-y-auto px-4 pb-8">
-                        <DrawerHeader className="px-0 mb-4">
-                            <DrawerTitle>Novo Cliente</DrawerTitle>
-                            <DrawerDescription>
-                                Cadastre um novo tutor e seus pets.
-                            </DrawerDescription>
-                        </DrawerHeader>
-                        <NewClientForm
-                            onOpenChange={onOpenChange}
-                            fullName={fullName}
-                            setFullName={setFullName}
-                            whatsapp={whatsapp}
-                            setWhatsapp={setWhatsapp}
-                            email={email}
-                            setEmail={setEmail}
-                            notes={notes}
-                            setNotes={setNotes}
-                            pets={pets}
-                            handleAddPet={handleAddPet}
-                            handleRemovePet={handleRemovePet}
-                            handlePetChange={handlePetChange}
-                            resetForm={resetForm}
-                        />
-                    </div>
-                </DrawerContent>
-            </Drawer>
-        );
-    }
-
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="w-full sm:max-w-md overflow-y-auto">
-                <SheetHeader className="mb-6">
-                    <SheetTitle>Novo Cliente</SheetTitle>
-                    <SheetDescription>
-                        Cadastre um novo tutor e seus pets.
-                    </SheetDescription>
-                </SheetHeader>
-                <NewClientForm
-                    onOpenChange={onOpenChange}
-                    fullName={fullName}
-                    setFullName={setFullName}
-                    whatsapp={whatsapp}
-                    setWhatsapp={setWhatsapp}
-                    email={email}
-                    setEmail={setEmail}
-                    notes={notes}
-                    setNotes={setNotes}
-                    pets={pets}
-                    handleAddPet={handleAddPet}
-                    handleRemovePet={handleRemovePet}
-                    handlePetChange={handlePetChange}
-                    resetForm={resetForm}
-                />
-            </SheetContent>
-        </Sheet>
+        <ResponsiveSurface
+            open={open}
+            onOpenChange={onOpenChange}
+            title="Novo Cliente"
+            description="Cadastre um novo tutor e seus pets."
+            desktopVariant="sheet"
+        >
+            <NewClientForm
+                onOpenChange={onOpenChange}
+                fullName={fullName}
+                setFullName={setFullName}
+                whatsapp={whatsapp}
+                setWhatsapp={setWhatsapp}
+                email={email}
+                setEmail={setEmail}
+                notes={notes}
+                setNotes={setNotes}
+                pets={pets}
+                handleAddPet={handleAddPet}
+                handleRemovePet={handleRemovePet}
+                handlePetChange={handlePetChange}
+                resetForm={resetForm}
+            />
+        </ResponsiveSurface>
     );
 }
 

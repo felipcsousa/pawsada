@@ -1,12 +1,10 @@
 import { useState, useEffect } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { ResponsiveSurface } from "@/components/ui/responsive-surface";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PendingAction } from "./types";
 import { STATUS_META } from "./constants";
-import { useIsMobile } from "@/hooks/use-mobile";
 
 interface StatusChangeDialogProps {
   pendingAction: PendingAction | null;
@@ -21,7 +19,6 @@ export function StatusChangeDialog({
   onConfirm,
   isSubmitting,
 }: StatusChangeDialogProps) {
-  const isMobile = useIsMobile();
   const [note, setNote] = useState("");
 
   useEffect(() => {
@@ -34,13 +31,12 @@ export function StatusChangeDialog({
   const targetStatus = STATUS_META[pendingAction.action.target];
   const disableSubmit = isSubmitting || (requiresNote && !note.trim());
 
-  const content = (
-    <StatusChangeForm
-      pendingAction={pendingAction}
-      note={note}
-      setNote={setNote}
-      requiresNote={requiresNote}
-    />
+  const description = (
+    <>
+      O pedido de {pendingAction.reservation.tutor_name} ficará marcado como{" "}
+      <span className="font-semibold text-ink-900">{targetStatus?.label}</span>.{" "}
+      {targetStatus?.description}
+    </>
   );
 
   const footer = (
@@ -48,7 +44,7 @@ export function StatusChangeDialog({
       <Button
         type="button"
         variant="outline"
-        className="rounded-full flex-1"
+        className="rounded-full"
         onClick={onClose}
         disabled={isSubmitting}
       >
@@ -56,7 +52,7 @@ export function StatusChangeDialog({
       </Button>
       <Button
         type="button"
-        className="rounded-full flex-1"
+        className="rounded-full"
         onClick={() => onConfirm(note.trim() ? note.trim() : null)}
         disabled={disableSubmit}
       >
@@ -65,46 +61,21 @@ export function StatusChangeDialog({
     </>
   );
 
-  if (isMobile) {
-    return (
-      <Drawer open={Boolean(pendingAction)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-        <DrawerContent>
-          <div className="px-4 pb-8 space-y-6">
-            <DrawerHeader className="px-0 pt-6">
-              <DrawerTitle>{pendingAction.action.label}</DrawerTitle>
-              <DrawerDescription>
-                O pedido de {pendingAction.reservation.tutor_name} ficará marcado como{" "}
-                <span className="font-semibold text-ink-900">{targetStatus?.label}</span>.{" "}
-                {targetStatus?.description}
-              </DrawerDescription>
-            </DrawerHeader>
-            {content}
-            <DrawerFooter className="px-0 flex-row gap-2">
-              {footer}
-            </DrawerFooter>
-          </div>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
   return (
-    <Dialog open={Boolean(pendingAction)} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
-      <DialogContent className="rounded-2xl">
-        <DialogHeader>
-          <DialogTitle>{pendingAction.action.label}</DialogTitle>
-          <DialogDescription>
-            O pedido de {pendingAction.reservation.tutor_name} ficará marcado como{" "}
-            <span className="font-semibold text-ink-900">{targetStatus?.label}</span>.{" "}
-            {targetStatus?.description}
-          </DialogDescription>
-        </DialogHeader>
-        {content}
-        <DialogFooter className="gap-2 pt-2">
-          {footer}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ResponsiveSurface
+      open={Boolean(pendingAction)}
+      onOpenChange={(nextOpen) => !nextOpen && onClose()}
+      title={pendingAction.action.label}
+      description={description}
+      footer={footer}
+    >
+      <StatusChangeForm
+        pendingAction={pendingAction}
+        note={note}
+        setNote={setNote}
+        requiresNote={requiresNote}
+      />
+    </ResponsiveSurface>
   );
 }
 
