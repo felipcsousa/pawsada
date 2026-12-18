@@ -4,6 +4,12 @@ Aplicação web mobile-first para **gestão de hotéis e creches pet**: onboardi
 
 **Demo:** [pawsada.vercel.app](https://pawsada.vercel.app) · **Stack:** Next.js (App Router), React, TypeScript, Tailwind CSS, shadcn/ui, Supabase (Postgres, Auth, RLS), Jest + Testing Library.
 
+## Galeria
+
+![Landing page do Pawsada](docs/screenshots/landing.png)
+
+*Página inicial em produção: [pawsada.vercel.app](https://pawsada.vercel.app).*
+
 ## Principais fluxos
 
 - **Onboarding da operação:** configuração inicial do hotel, áreas e capacidade em poucos passos.
@@ -71,6 +77,26 @@ supabase/               migrations, functions e config
 docs/                   guias de design, UI, conteúdo, planos e arquivos históricos
 workers/rate-limit/     worker de rate limit para Cloudflare
 ```
+
+## Exemplos
+
+Configuração local mínima:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL="https://<seu-projeto>.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY="<sua-anon-key>"
+NEXT_PUBLIC_APP_ORIGIN="http://localhost:3000"
+```
+
+Comandos mais usados:
+
+```bash
+npm run dev                  # app em http://localhost:3000
+npm test -- reservations     # roda uma fatia da suíte
+npm run test:coverage        # cobertura completa
+```
+
+Rotas principais: `/hotel/[slug]` (página pública por estabelecimento), `/auth/login`, `/onboarding`, `/today`, `/calendar`, `/clients`, `/reservations` e `/settings`.
 
 ## Documentação
 
